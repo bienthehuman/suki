@@ -1,5 +1,5 @@
 # Development image for the API. Production image arrives in slice 0.6.
-FROM php:8.4-cli-bookworm
+FROM php:8.6-cli-bookworm
 
 COPY --from=mlocati/php-extension-installer:2 /usr/bin/install-php-extensions /usr/local/bin/
 RUN install-php-extensions pdo_mysql pdo_pgsql redis intl zip pcntl bcmath opcache \
