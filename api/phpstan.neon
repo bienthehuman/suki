@@ -9,3 +9,11 @@ parameters:
         - config
         - database
         - routes
+
+    ignoreErrors:
+        # Role and grant DDL can't use bound parameters. Every identifier passes
+        # DatabaseRoles::assertIdentifier() and every password is PDO-quoted.
+        -
+            identifier: argument.type
+            message: '#unprepared\(\) expects literal-string#'
+            path: app/Support/Database/DatabaseRoles.php

@@ -17,7 +17,7 @@
 | Folder | Runs on | Purpose |
 |---|---|---|
 | `tests/Unit` | SQLite, in memory | Pure logic: `Money`, `PriceResolver`, the transition table |
-| `tests/Feature` | All four databases | Actions and HTTP endpoints through the real database |
+| `tests/Feature` | All four databases | Actions and HTTP endpoints through the real database, migrated as `owner` and run as `app` |
 | `tests/Concurrency` | All four databases | Real parallel processes (tests 1–3) |
 | `tests/Docs` | SQLite | Doc-match tests: permission matrix, transition table, problem types |
 

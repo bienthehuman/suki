@@ -90,10 +90,12 @@ From the skeleton onwards, the app never connects as the database owner.
 
 | Role | Used by | Rights |
 |---|---|---|
-| `owner` | Migrations only | DDL |
-| `app` | The running app, queue workers, tests | `SELECT, INSERT, UPDATE, DELETE` on everything **except** `stock_movements` and `audit_logs` (`SELECT, INSERT` only), and `idempotency_keys` (`DELETE` allowed for pruning) |
+| `owner` | Migrations only (`php artisan migrate --database=owner`) | Owns the schema; DDL |
+| `app` | The running app, queue workers, tests (the default connection) | `SELECT, INSERT, UPDATE, DELETE` on every table **except** the append-only ones in `config('database.append_only')` (`stock_movements`, `audit_logs`), where it has `SELECT, INSERT` only. No DDL |
 
-Each dialect has its own grant script in `api/database/db-init/`. A test on every database proves that `UPDATE stock_movements` fails as `app`.
+- `php artisan db:bootstrap` creates the database and both roles as the server superuser. It's for dev and CI only; production roles are created by the operator (`DEPLOY.md`, slice 0.6).
+- `App\Support\Database\DatabaseRoles` re-applies the app role's grants after every migration run (a `MigrationsEnded` listener), because `migrate:fresh` recreates tables. `php artisan db:grants` runs it by hand.
+- Tests migrate as `owner` and run as `app`, so a missing grant fails in CI rather than in production. `AppRoleGrantsTest` proves on all four databases that the app role can't update or delete audit rows, or change the schema.
 
 ## Hosting
 
