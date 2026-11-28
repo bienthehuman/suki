@@ -1,0 +1,11 @@
+# Root-level ignores. The API's own ignores live in api/.gitignore.
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
+/.idea
+/.vscode/*
+!/.vscode/extensions.json
+node_modules/
+*.log
