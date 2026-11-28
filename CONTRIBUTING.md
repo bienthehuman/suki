@@ -13,13 +13,15 @@ make test DB=pgsql   # ... or mariadb, pgsql, sqlsrv (starts that database on de
 make unit    # unit tests only, no database
 make lint    # Pint (format check) + Larastan (level 9)
 make fmt     # fix formatting
+make openapi # regenerate api/openapi.json after changing the API (and add to docs/API_CHANGELOG.md)
 make shell   # shell inside the app container
 make down    # stop (keeps data); `make reset` also deletes it
 ```
 
 | Service | URL on the host |
 |---|---|
-| API | http://localhost:8280 |
+| API | http://localhost:8280/api/v1 |
+| API reference (OpenAPI) | http://localhost:8280/docs/api |
 | Mailpit (mail catcher) | http://localhost:8225 |
 | MySQL | `127.0.0.1:13306` |
 | MariaDB, PostgreSQL, SQL Server (on demand) | `127.0.0.1:13307`, `15432`, `11433` |
