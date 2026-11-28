@@ -17,3 +17,8 @@ updates:
     directory: /docker/php
     schedule:
       interval: weekly
+    ignore:
+      # PHP is pinned to 8.4 (docs/ARCHITECTURE.md, D17); a minor bump is a
+      # deliberate change, made together with composer.json's platform pin.
+      - dependency-name: php
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
