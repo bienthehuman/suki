@@ -14,7 +14,9 @@ Read [docs/README.md](docs/README.md) first. The docs are the source of truth; u
 - **Larastan** analyses `app`, `config`, `database`, `routes` and `bootstrap`. Pest test files are excluded, because PHPStan can't see the rebound `$this` in Pest closures.
 - **The container mounts the whole repo** at `/var/www` (working dir `/var/www/api`), so tests can read `docs/`.
 - **Changed the API?** Run `make openapi`, commit `api/openapi.json`, and add an entry to `docs/API_CHANGELOG.md`; the `openapi` CI job checks both.
+- **`make openapi` needs a database:** Scramble reads columns for model-backed resources. It rebuilds its own MySQL database, `suki_openapi`, every run.
 - **Errors:** throw a `ProblemException` subclass (it names its `ProblemType`) for business-rule failures. Adding a `ProblemType` case means adding its row to the `problem-types` table in `docs/API.md`. `ProblemRenderer` runs *before* Laravel converts framework exceptions, so new framework exception kinds may need mapping there.
+- **Auth in tests:** cookie login needs an `Origin` listed in `sanctum.stateful`. Guards cache the user between requests in one test, so call `app('auth')->forgetGuards()`. CSRF checks are skipped unless the environment is changed from `testing`.
 - Use `--compact` (or `make test`) for test output, to keep logs short.
 
 ## Rules

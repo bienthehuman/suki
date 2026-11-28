@@ -94,6 +94,8 @@ Playbook rule: walk every role through every step during design. ✓ = does it, 
 | React web app | Sanctum SPA cookie auth on the same site | CSRF via `/sanctum/csrf-cookie`. Secure, HttpOnly, SameSite=Lax cookies |
 | Warehouse app | Sanctum personal access token, one per device | `POST /auth/tokens` with `device_name`. Only `warehouse` users can mint tokens (decision). Tokens expire after 30 days of non-use |
 
-- Login is rate-limited to 5 attempts per minute per email and IP.
-- Inactive users and users of inactive customers can't log in, and their sessions and tokens are revoked on deactivation.
-- Demo logins are seeded only when `APP_ENV` is `local` or `demo`.
+- Login and token minting share a limit of 5 attempts per minute per email and IP.
+- A wrong password, an unknown email and an inactive account give the same answer, and an unknown email still costs a hash, so accounts can't be enumerated.
+- Each device has one token: logging in again with the same `device_name` replaces it.
+- Inactive users and users of inactive customers can't log in, and their sessions and tokens are revoked on deactivation. `EnsureActiveUser` also checks on every request.
+- Demo logins are seeded only when `APP_ENV` is `local` or `demo`, with the password in `DEMO_PASSWORD`.

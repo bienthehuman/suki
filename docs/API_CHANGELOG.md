@@ -4,6 +4,12 @@ Every change to the published contract (`api/openapi.json`) gets an entry here. 
 
 Until v1 ships, minor versions may break. After that, `/api/v1` only grows.
 
+## 0.2.0 (2026-11-29)
+
+- `POST /auth/login`, `POST /auth/logout`, `GET /me` (cookie sessions for the web app).
+- `POST /auth/tokens`, `DELETE /auth/tokens/current` (device tokens, warehouse users only).
+- 400 and 429 responses are documented as problems, like every other error.
+
 ## 0.1.0 (2026-11-29)
 
 - `GET /api/v1`: API name, version and reference link.

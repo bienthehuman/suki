@@ -22,3 +22,23 @@ it('documents errors in the spec with the problem shape the API sends', function
             ->and($schema['properties']['type']['examples'][0] ?? $schema['properties']['type']['example'] ?? '')->toEndWith("/problems/{$slug}");
     }
 });
+
+it('documents every error of every endpoint as a problem', function () {
+    $spec = $this->getJson('/docs/api.json')->assertOk()->json();
+    $checked = 0;
+
+    foreach ($spec['paths'] as $path => $operations) {
+        foreach ($operations as $method => $operation) {
+            foreach ($operation['responses'] ?? [] as $status => $response) {
+                if ((int) $status < 400) {
+                    continue;
+                }
+                $response = isset($response['$ref']) ? $spec['components']['responses'][basename($response['$ref'])] : $response;
+                expect(array_keys($response['content']))->toBe(['application/problem+json'], "{$method} {$path} {$status}");
+                $checked++;
+            }
+        }
+    }
+
+    expect($checked)->toBeGreaterThan(5);
+});

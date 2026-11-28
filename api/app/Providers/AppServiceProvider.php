@@ -4,13 +4,21 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Auth\Permission;
+use App\Models\User;
 use App\Support\Database\DatabaseRoles;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Events\MigrationsEnded;
 use Illuminate\Foundation\Events\DiagnosingHealth;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
+use Laravel\Sanctum\PersonalAccessToken;
+use Laravel\Sanctum\Sanctum;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -36,5 +44,22 @@ class AppServiceProvider extends ServiceProvider
 
         // The API reference at /docs/api is public, in every environment.
         Gate::define('viewApiDocs', fn (?object $user = null): bool => true);
+
+        foreach (Permission::cases() as $permission) {
+            Gate::define($permission->value, fn (User $user): bool => $user->hasPermission($permission));
+        }
+
+        // Login and token minting share one budget per email and IP.
+        RateLimiter::for('login', function (Request $request): Limit {
+            $email = $request->input('email');
+
+            return Limit::perMinute(5)->by(Str::lower(trim(is_string($email) ? $email : '')).'|'.$request->ip());
+        });
+
+        // Device tokens die after 30 days without use.
+        Sanctum::authenticateAccessTokensUsing(
+            fn (PersonalAccessToken $token, bool $valid): bool => $valid
+                && ($token->last_used_at ?? $token->created_at)?->isAfter(now()->subDays(30)) === true,
+        );
     }
 }

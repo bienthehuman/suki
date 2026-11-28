@@ -28,6 +28,8 @@ return [
     |
     */
 
+    'demo_password' => env('DEMO_PASSWORD'),
+
     'env' => env('APP_ENV', 'production'),
 
     /*
