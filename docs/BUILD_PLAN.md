@@ -1,0 +1,172 @@
+# Build plan
+
+> Status: **accepted** (2026-11-28).
+
+## How we work
+
+- **Docs are the source of truth.** A change in design updates the docs in the same PR.
+- **One slice = one branch + one PR**, squash-merged. Each slice has a definition of done below. Ideas that come up mid-slice go to the [backlog](#backlog), never into the slice.
+- **Plan around review checkpoints, not weeks.** Slices are grouped into review batches, ordered by risk and dependency. A batch ends with a gate.
+- **Every PR lists "decisions to check"**: design calls made inside the slice. Only choices that are costly to reverse are asked about up front.
+- **Every gate ends with an automated demo and a release tag.** At the PoC gate the demo is the acceptance tests in CI on all four databases. From v1 it's a Playwright run per role.
+- **Conventional-commit PR titles.** No AI attribution in commits or PRs. Past clients stay anonymous.
+
+## Phase 0: Foundation
+
+### Batch 0A: design (this PR)
+
+| Slice | Scope | Done when |
+|---|---|---|
+| 0.1 Design docs | Everything in `docs/` | Docs accepted, and every decision below answered or accepted as written |
+
+### Batch 0B: walking skeleton
+
+| Slice | Scope | Done when |
+|---|---|---|
+| 0.2 Repo and scaffold | Laravel 13 in `api/`, `compose.yaml` (MySQL, Redis, Mailpit), Pest, Larastan, Pint, repo hygiene files (see checklist) | `make up && make test` passes on a fresh clone |
+| 0.3 Four-database CI | GitHub Actions matrix (mysql, mariadb, pgsql, sqlsrv, sqlite unit), owner and `app` DB roles per dialect, Larastan and Pint jobs | All jobs green. A test proves `app` can't update an append-only table. `main` protected with these as required checks |
+| 0.4 API shell | `/api/v1` routing, problem-details handler, cursor-pagination helper, security headers, Scramble at `/docs/api` with the committed spec and a drift check, `/up` health check | Error-shape, header and drift tests pass |
+| 0.5 Auth and RBAC | Users, roles, `Permission` enum, `RolePermissions` with the doc-match test, Sanctum SPA login and device tokens, login rate limit, `audit_logs` writer | Doc-match tests for the permission matrix and transition table pass. Login works for each seeded role |
+| 0.6 Production stack and Codespaces | `compose.prod.yaml`, CI boot and smoke test, `.devcontainer/`, `DEPLOY.md` stub | The prod stack boots in CI and the smoke test passes. Codespaces opens to a working API |
+
+**Gate 0:** tag `v0.1.0`.
+
+## Phase 1: PoC (the hard core, API and tests only)
+
+### Batch 1A: ledger and schema
+
+| Slice | Scope | Tests |
+|---|---|---|
+| 1.1 Full schema | Migrations for the whole [data model](DATA_MODEL.md), CHECK constraints, `Money`, factories | One test per CHECK proves it fires on all four |
+| 1.2 Ledger | `PostStockMovement`, receipts, adjustments, reversals, counts, `stock:reconcile` with both invariants | **7** (seeded random workload) |
+| 1.3 Demo seeders | 300+ products, 40 customers, price lists. History is built through actions later, in 1.7 | Seed then reconcile is clean |
+
+### Batch 1B: submit (the highest-risk batch)
+
+| Slice | Scope | Tests |
+|---|---|---|
+| 1.4 Reservations under concurrency | `ReserveStock`, `ReleaseStock`, the naive version for comparison, the parallel-process test harness | **1** (20 parallel requests for the last 5 units, naive vs real, recorded), **2** |
+| 1.5 Pricing and credit | `PriceResolver` tiers, exposure query, customer lock | **3**, **4** |
+| 1.6 Drafts and submit | `CreateDraftOrder`, `ReplaceDraftLines`, `SubmitOrder` with all four rules in one transaction; 409 lists every short line | Submit-path feature tests |
+
+### Batch 1C: lifecycle and authorization
+
+| Slice | Scope | Tests |
+|---|---|---|
+| 1.7 Lifecycle | Transition table; approve, reject, cancel, pick lists (claim, assign, pick, unpick), pack, unpack, ship, invoice, mark paid, void. Six-month order history seeded through the actions | **5**, **6** |
+| 1.8 Policies and scoping | Policies, customer global scope, sales-rep scope, 404-outside-scope, warehouse price hiding | **8**, plus an IDOR test per scoped resource |
+
+**PoC gate:** tests 1–8 green on all four databases. Tag `v0.5.0`. Stop and review before investing in the UI.
+
+## Phase 2: v1 (portfolio-ready)
+
+Design system doc (tokens, light and dark, type, components, UX states) accepted **before** batch 2A starts.
+
+| Batch | Slices |
+|---|---|
+| 2A Web shell | Vite app, login, layout per role, design system and style-guide page, axe gate in Playwright (light and dark) |
+| 2B Customer and sales | Catalog with resolved prices, cart and draft, submit with short-line fixes, order status; sales-manager approval queue; customer holds |
+| 2C Warehouse and admin | Warehouse dashboard (pick lists, receive, count); admin for products, price lists, users, stock corrections |
+| 2D Back office | Queued CSV import with error report (**11**), PDF invoices, low-stock alerts, audit-log viewer, returns |
+| 2E Reports and warehouse API | Sales by customer and month, AR aging, low stock; `ReportQueries` per dialect with the identical-results test; `--plan` output; idempotency middleware; warehouse endpoints hardened (**9**, **10**) |
+| 2F Ship it | Playwright customer flow (**12**) and a run per role, README, guarantees section, ADRs final, `DEPLOY.md`, demo video, CI badges, coverage for `Actions/` |
+
+**v1 gate:** the [portfolio checklist](#portfolio-ready-checklist) is complete. Tag `v1.0.0`.
+
+**Afterwards:** the MAUI warehouse app, as a separate repo generating its client from `api/openapi.json`.
+
+## Acceptance tests
+
+| # | Scenario | Pass condition | Stage |
+|---|---|---|---|
+| 1 | 20 parallel submits for the last 5 units | Exactly 5 units reserved; every other request gets 409; the CHECK never trips. The naive version is shown overselling | PoC |
+| 2 | Two multi-line orders lock the same products in opposite line order | Both finish with no deadlock | PoC |
+| 3 | Two orders submitted at once, each within credit but together over the limit | One `approved`, one `pending_approval` | PoC |
+| 4 | Price list changes after an order is submitted | Order lines keep the old price | PoC |
+| 5 | Invalid transition, e.g. ship a draft | 409; status unchanged | PoC |
+| 6 | Cancel an approved order | Reservation released; available restored | PoC |
+| 7 | Ledger invariant after a seeded random workload | `on_hand` equals the sum of movements for every product | PoC |
+| 8 | Customer A requests customer B's order by ID | 404; no data leaks | PoC |
+| 9 | Pick request replayed with the same Idempotency-Key | One pick recorded; same response returned | v1 |
+| 10 | Wrong barcode scanned for a pick line | 422; nothing recorded | v1 |
+| 11 | CSV import of 5,000 products with 20 bad rows | 4,980 imported; a downloadable error report lists the 20 rows | v1 |
+| 12 | Customer flow: browse, order, submit, see status | Playwright end-to-end test passes | v1 |
+
+## Decisions to check
+
+Calls made in these docs. All accepted as written on 2026-11-28.
+
+| # | Decision | Where | Why |
+|---|---|---|---|
+| D1 | The lifecycle states and transitions as drawn (no stored `submitted` status; `picking` starts on the first pick) | [LIFECYCLE.md](LIFECYCLE.md) | The original diagram wasn't available |
+| D2 | `pending_approval` orders count toward credit exposure | LIFECYCLE, DATA_MODEL | Otherwise a customer can stack pending orders |
+| D3 | Approving doesn't re-run the credit check | LIFECYCLE | The manager's approval *is* the override |
+| D4 | A count may not bring `on_hand` below `reserved` (409); a manager resolves it | LIFECYCLE | Keeps the CHECK constraint true without silent un-reservation |
+| D5 | Invoicing is an explicit sales-manager or admin action, not automatic on ship | LIFECYCLE, API | Shows the `shipped` exposure state; can become automatic later |
+| D6 | Sales reps are scoped to customers where `sales_rep_id = me`; managers see all | RBAC | The plan didn't say. Gives the IDOR tests a second scope |
+| D7 | Warehouse users self-claim pick lists; managers and admins can assign | RBAC, API | The plan has `assigned=me` but no role that assigns |
+| D8 | Warehouse staff see no prices or totals | RBAC | Least privilege |
+| D9 | Customers see their own available credit | RBAC | Useful in the cart. Easy to remove |
+| D10 | Only `warehouse` users can mint device tokens | RBAC | The device token exists only for the warehouse app |
+| D11 | `stock_levels` rows are created up front for every product × warehouse | DATA_MODEL | Avoids non-portable upserts on the hot path |
+| D12 | `total = subtotal`, with no tax yet | DATA_MODEL | Tax isn't in the plan. The columns allow adding it |
+| D13 | Gapless order and invoice numbers via a `number_sequences` table | DATA_MODEL | Portable, and invoice numbering is usually audited |
+| D14 | Returns: warehouse records, sales manager approves; no credit notes | DATA_MODEL | Credit notes are accounting, a non-goal |
+| D15 | `orders.version` optimistic lock on draft line edits | DATA_MODEL, API | Two users of one customer editing the same draft |
+| D16 | Admins can't place, approve or pick orders | RBAC | Separation of duties |
+| D17 | PHP 8.4 in Docker and CI (local CLI is 8.3) | ARCHITECTURE | Current, and supported by `pdo_sqlsrv` |
+| D18 | No paid host; CI-booted prod stack plus Codespaces | ADR 0007 | Agreed at kickoff |
+
+## Phase 0 baseline checklist
+
+From the new-project playbook. Ticked as slices land.
+
+**Repo and GitHub**
+- [ ] README (what it is, stack, run, test, badges), `.gitignore`, `.gitattributes`, `.editorconfig`, `.env.example`, version pins (`.nvmrc`, `composer.json` platform, `packageManager`) — 0.2
+- [ ] `main` protected: PRs required, squash only, force-push blocked, strict required checks matching the CI job names — 0.3
+- [ ] `.github/pull_request_template.md` (summary, test plan, decisions to check) — 0.2
+- [ ] CI on every PR: lint, static analysis, format check, unit, integration on four databases, OpenAPI drift; e2e from 2A — 0.3/0.4
+- [ ] LICENSE, SECURITY.md, CONTRIBUTING.md, CLAUDE.md (environment quirks), Dependabot — 0.2
+
+**Product shell** (from batch 2A)
+- [ ] SVG favicon, a title per route, app name and tagline, theme-color, 404 and error pages
+- [ ] Design system accepted before screens
+- [ ] UX states on every screen: loading, empty, error, forbidden, confirm-destructive, toasts; sentence case; focus styles; show/hide on password fields
+- [ ] axe gate (light and dark) and a keyboard pass from the first screens
+- [ ] Responsive: staff screens desktop-first; customer portal and warehouse screens work on phones too
+
+**Backend and data**
+- [ ] Health endpoint, API reference page, problem-details errors with codes, one list and pagination contract — 0.4
+- [ ] Auth, RBAC (permissions in code), append-only audit log, restricted DB role — 0.3/0.5
+- [ ] Security headers, rate limits on auth, secure cookies, no secrets in the repo, demo users only in `local`/`demo` — 0.4/0.5
+- [ ] Docker Compose (DB, Redis, mail catcher), seeded demo data, one command for e2e on a fresh DB — 0.2/1.3
+
+**Delivery**
+- [ ] Deploy target chosen (ADR 0007), prod stack booted in CI, release tag per gate, demo logins and a nightly reset in Codespaces — 0.6
+- [x] Docs index, ADRs, conventions, this build plan with its backlog — 0.1
+
+## Portfolio-ready checklist
+
+- [ ] "Open in Codespaces" button with a demo login for each role, listed in the README
+- [ ] Deployable but not hosted: `compose.prod.yaml`, deploy script, `DEPLOY.md`. Seeded data that looks real: 300+ products, 40 customers, six months of orders and invoices
+- [ ] README opens with one sentence saying this mirrors private professional work, then a 3-minute video, the architecture diagram and a one-command setup
+- [ ] "Guarantees" section: no overselling, prices frozen at submit, credit enforced under concurrency, each linked to its test
+- [ ] ADRs 0001–0007 accepted
+- [ ] Report queries with execution-plan output and the index each one relies on
+- [ ] CI badges per database, Larastan and Pint; the tested database versions listed; coverage shown for `Actions/`
+- [ ] OpenAPI docs at `/docs/api`, with the spec committed
+- [ ] "What I'd do next at scale": multi-warehouse allocation, read replicas for reports, event-driven notifications
+- [ ] A non-goals section with one line each: payments, shipping carriers, multi-currency, accounting/GL, multi-tenant SaaS
+
+## Backlog
+
+Ideas that came up and don't belong in a current slice.
+
+| Idea | Origin | Target |
+|---|---|---|
+| Amend an approved order's lines (re-reserve the difference) | D4 resolution path | v1 (2B) |
+| Stale-pending report: orders waiting for approval more than N hours | ADR 0002 | v1 (2E) |
+| VAT line on orders and invoices | D12 | After v1 |
+| Automatic invoicing on ship (config flag) | D5 | After v1 |
+| Partial shipments and backorders | Lifecycle design | After v1 |
+| MAUI warehouse app | Kickoff | After v1, separate repo |

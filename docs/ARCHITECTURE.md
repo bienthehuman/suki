@@ -1,0 +1,107 @@
+# Architecture
+
+> Status: **accepted** (2026-11-28).
+
+## Shape
+
+API-first client–server. One Laravel API is the single source of truth, and every business rule lives there, so no client can bypass it.
+
+```mermaid
+flowchart LR
+    subgraph Clients
+        WEB[React web app<br/>customer, sales, warehouse, admin]
+        MAUI[MAUI warehouse app<br/>separate repo, later]
+    end
+    subgraph API[Laravel API /api/v1]
+        HTTP[Controllers<br/>thin] --> ACT[Actions<br/>business rules + transactions]
+        JOB[Queued jobs<br/>imports, PDFs, alerts] --> ACT
+        CLI[Artisan commands<br/>stock:reconcile, reports] --> ACT
+        ACT --> DB[(MySQL / MariaDB /<br/>PostgreSQL / SQL Server)]
+    end
+    WEB -- Sanctum cookie --> HTTP
+    MAUI -- device token +<br/>Idempotency-Key --> HTTP
+    ACT -. queue, cache .-> REDIS[(Redis + Horizon)]
+```
+
+## Stack
+
+| Layer | Choice | Version policy |
+|---|---|---|
+| Language | PHP 8.4 in Docker and CI | Pinned in `composer.json` `config.platform` and the Dockerfile |
+| API | Laravel 13, versioned under `/api/v1` | Current major |
+| Auth | Sanctum: SPA cookies for the web, personal access tokens for devices | |
+| Database | MySQL 8.4 LTS (primary), MariaDB, PostgreSQL, SQL Server | Versions in [DB_PORTABILITY.md](DB_PORTABILITY.md). SQLite only for fast unit tests |
+| Queue and cache | Redis + Horizon | Database queue driver as the small-setup fallback |
+| Web client | React + TypeScript + Vite, TanStack Query, React Router | Node version in `.nvmrc` |
+| OpenAPI | Scramble, spec committed at `api/openapi.json` | CI fails on drift without a version note |
+| PDFs | Blade view rendered by a Chromium-based renderer | DomPDF fallback |
+| Quality | Pest 5, Larastan (level 9), Pint, Vitest, Playwright + axe | |
+| Infra | Docker Compose, GitHub Actions, devcontainer for Codespaces | |
+
+## Repository layout
+
+```
+/
+├─ api/                      Laravel app
+│  ├─ app/
+│  │  ├─ Actions/            one class per business operation (the folder a reviewer reads)
+│  │  │  ├─ Orders/          CreateDraftOrder, ReplaceDraftLines, SubmitOrder, ApproveOrder, ...
+│  │  │  ├─ Stock/           PostStockMovement, ReserveStock, ReleaseStock, RecordCount, ...
+│  │  │  └─ Invoices/        InvoiceOrder, MarkInvoicePaid, VoidInvoice
+│  │  ├─ Domain/             value objects and rules with no I/O: Money, PriceResolver, OrderTransitions
+│  │  ├─ Http/               thin controllers, form requests, resources, middleware
+│  │  ├─ Policies/
+│  │  ├─ Reports/            ReportQueries interface + one implementation per dialect
+│  │  └─ Auth/               Permission enum, RolePermissions
+│  ├─ database/              migrations, seeders, factories, db-init/ (role scripts per dialect)
+│  └─ tests/                 Unit, Feature, Concurrency (real parallel processes)
+├─ web/                      React app
+├─ docs/                     this folder
+├─ docker/                   Dockerfiles, compose overrides
+├─ compose.yaml              dev stack
+├─ compose.prod.yaml         production stack (booted and smoke-tested in CI)
+└─ .devcontainer/
+```
+
+## Action classes
+
+- One class per business operation, with one public `handle()` method.
+- **Each action owns its transaction**: `DB::transaction(fn, attempts: 3)`, so a deadlock retries instead of failing. Actions called from inside another action (for example `ReserveStock` inside `SubmitOrder`) join the outer transaction and never open their own.
+- **Each action writes its own audit log row** inside the same transaction.
+- Controllers, jobs, commands, seeders and tests all call the same actions. The seeder builds six months of history through the actions with a fixed clock, so the demo data obeys every invariant.
+- Business-rule failures throw domain exceptions (`InsufficientStock`, `InvalidTransition`, `CreditCheckFailed`, ...), which one exception handler maps to the error shape in [API.md](API.md).
+
+## Concurrency strategy
+
+| Problem | Mechanism | Test |
+|---|---|---|
+| Overselling | Atomic conditional `UPDATE stock_levels SET reserved = reserved + ? WHERE on_hand - reserved >= ?` | 1 |
+| Deadlocks between multi-line orders | Lock rows in one global order: customers → stock_levels by product_id → orders → pick lists | 2 |
+| Two orders both passing the credit check | `lockForUpdate()` on the customer row before computing exposure | 3 |
+| Lost updates on draft edits | `orders.version` checked on `PUT /lines` (409 on mismatch) | — |
+| Mobile retries | Idempotency-Key middleware (v1) | 9 |
+| Last line of defence | CHECK constraints on `stock_levels` | All |
+
+The concurrency tests run real parallel PHP processes against a real database in CI, because Laravel's in-process HTTP tests run one at a time and can't catch races.
+
+## Database roles
+
+From the skeleton onwards, the app never connects as the database owner.
+
+| Role | Used by | Rights |
+|---|---|---|
+| `owner` | Migrations only | DDL |
+| `app` | The running app, queue workers, tests | `SELECT, INSERT, UPDATE, DELETE` on everything **except** `stock_movements` and `audit_logs` (`SELECT, INSERT` only), and `idempotency_keys` (`DELETE` allowed for pruning) |
+
+Each dialect has its own grant script in `api/database/db-init/`. A test on every database proves that `UPDATE stock_movements` fails as `app`.
+
+## Hosting
+
+No paid host ([ADR 0007](adr/0007-codespaces-demo-no-paid-host.md)). The demo runs in Codespaces with seeded data. The production stack is proven by CI: `compose.prod.yaml` is built and booted on every PR, then a smoke test hits `/up`, logs in as a demo user and places an order.
+
+## Security baseline
+
+- Security headers (CSP, HSTS in production, `X-Content-Type-Options`, `Referrer-Policy`, frame denial) set by middleware, with a test asserting them.
+- Rate limits on login and token minting.
+- No secrets in the repo: `.env.example` only.
+- Uploaded CSVs and generated PDFs live on a private disk and are served through signed, expiring URLs.

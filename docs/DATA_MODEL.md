@@ -1,0 +1,81 @@
+# Data model
+
+> Status: **accepted** (2026-11-28). Changes from the original plan are marked **(new)**. Open choices are marked **(decision)**.
+
+## Ground rules
+
+1. **Money is integer centavos.** Every money column is `BIGINT` holding centavos, read and written through the `Money` value object. Floats never touch money. There is one currency, PHP, set in config; multi-currency is a non-goal.
+2. **Stock is a ledger.** `stock_movements` is append-only, and `stock_levels` is a read model that changes only inside `PostStockMovement` (on_hand) or `ReserveStock`/`ReleaseStock` (reserved).
+3. **Statuses are strings plus a CHECK**, not native enums, so the same migration runs on all four databases ([DB_PORTABILITY.md](DB_PORTABILITY.md)).
+4. **JSON columns hold audit data only** and are never queried inside.
+5. **SKUs and barcodes are normalised to upper case on write**, so lookups behave the same under every collation.
+6. **Nothing is hard-deleted that history points at.** Products, customers, users and price lists are deactivated, not deleted.
+7. **Append-only tables are enforced by the database.** The app's DB role has no `UPDATE` or `DELETE` on `stock_movements` or `audit_logs` (see [ARCHITECTURE.md › Database roles](ARCHITECTURE.md#database-roles)).
+
+## Tables
+
+| Table | Key columns | Constraints and notes |
+|---|---|---|
+| `customers` | id, code (unique), name, credit_limit, payment_terms_days, price_list_id (nullable), sales_rep_id (nullable) **(new)**, is_on_hold, hold_reason, is_active | `credit_limit >= 0`, `payment_terms_days >= 0`. `sales_rep_id` is the rep who owns the account (decision) |
+| `users` | id, name, email (unique), password, role, customer_id (nullable), is_active, last_login_at | `role` CHECK in the five roles. CHECK: `customer_id IS NOT NULL` exactly when `role = 'customer'` |
+| `products` | id, sku (unique), barcode (unique, nullable), name, unit, base_price, reorder_point, is_active | `base_price >= 0`, `reorder_point >= 0`. SKU and barcode stored upper case |
+| `warehouses` | id, code (unique), name, is_active | One warehouse seeded; the model supports several |
+| `price_lists` | id, name, is_active | |
+| `price_list_items` | id, price_list_id, product_id, min_qty, unit_price | Unique `(price_list_id, product_id, min_qty)`. `min_qty >= 1`, `unit_price >= 0` |
+| `stock_levels` | product_id, warehouse_id, on_hand, reserved | PK `(product_id, warehouse_id)`. `CHECK (on_hand >= 0 AND reserved >= 0 AND reserved <= on_hand)`. A row is created for every product × warehouse when either is created, so reservations and movements never need an upsert (decision) |
+| `stock_movements` | id, product_id, warehouse_id, qty (signed), type, reason (nullable), reference_type, reference_id, reverses_movement_id (nullable) **(new)**, created_by, created_at | Append-only. `type` CHECK in `receipt, shipment, return, adjustment, count`. `qty <> 0`. Index `(product_id, warehouse_id)` |
+| `orders` | id, number (unique), customer_id, warehouse_id, status, subtotal, total, placed_by, submitted_at, approved_by, approved_at, rejected_by, rejection_reason, cancelled_by, cancelled_at, cancellation_reason, shipped_at, created_at, updated_at, version | `status` CHECK in the lifecycle states. `total >= 0`. `version` is an optimistic-lock counter for draft edits (decision) |
+| `order_lines` | id, order_id, product_id, qty, unit_price, line_total | `qty > 0`. Unique `(order_id, product_id)`. Prices are null while the order is a draft and are copied in at submit (test 4) |
+| `pick_lists` | id, order_id (unique), warehouse_id, status, assigned_to (nullable), created_at, voided_at | `status` CHECK in `open, picked, voided` |
+| `pick_list_lines` | id, pick_list_id, order_line_id, qty_to_pick, qty_picked, picked_by, picked_at | `0 <= qty_picked <= qty_to_pick` |
+| `invoices` | id, order_id, number (unique), amount, issued_at, due_date, paid_at (nullable), paid_recorded_by, voided_at (nullable) **(new)**, void_reason | At most one non-void invoice per order (enforced in `InvoiceOrder` under a lock, since partial unique indexes aren't portable) |
+| `number_sequences` **(new)** | name, period, next_value | PK `(name, period)`. Gapless order and invoice numbers (`SO-2026-000123`, `INV-2026-000045`), allocated under `lockForUpdate` inside the calling transaction |
+| `audit_logs` | id, actor_id, action, subject_type, subject_id, before JSON, after JSON, ip, user_agent, created_at | Append-only. Written by every action class |
+| `idempotency_keys` | key, user_id, method, path, request_hash, response_status, response_body JSON, created_at | PK `(user_id, key)`. Pruned after 7 days by a scheduled job (the only delete on this table) |
+| `import_runs` **(new, v1)** | id, type, file_path, status, total_rows, imported_rows, failed_rows, error_report_path, created_by | Queued CSV import (test 11) |
+
+Not listed: Laravel's own tables (`personal_access_tokens`, `sessions`, `jobs`, `failed_jobs`, `cache`).
+
+### Totals
+
+`total = subtotal` for now: tax and discounts are out of scope. The two columns are kept so adding VAT later needs no migration on `orders` (decision).
+
+### Credit exposure
+
+```
+exposure(customer) =
+    sum(invoices.amount where paid_at is null and voided_at is null)
+  + sum(orders.total where status in (pending_approval, approved, picking, packed, shipped))
+```
+
+`SubmitOrder` locks the customer row first, then computes exposure, so two simultaneous orders can't both see the old figure (test 3). The order is sent for approval if `exposure + this order > credit_limit` or `is_on_hold`.
+
+## Invariants
+
+Each one is tested in CI on all four databases and checked nightly by `stock:reconcile`:
+
+1. `stock_levels.on_hand = sum(stock_movements.qty)` for every product × warehouse (test 7).
+2. `stock_levels.reserved = sum(order_lines.qty)` over orders in reserving statuses, for every product × warehouse.
+3. `reserved <= on_hand`, and both are non-negative (CHECK constraint; a test proves it fires).
+
+## Correction paths
+
+Playbook rule: every write has a designed way to undo or correct it.
+
+| Write | Correction | Who | How |
+|---|---|---|---|
+| Draft order lines | Replace lines, or cancel the draft | Owner | `PUT /orders/{id}/lines`, `POST /orders/{id}/cancel` |
+| Submitted order | Cancel (before ship) | Owner until `approved`; sales manager until `packed` | Releases the reservation and voids the pick list |
+| Approved order quantities | Amend lines (v1 backlog) | Sales manager | Re-reserves the difference under the same rules as submit |
+| Pick recorded | Un-pick a line | Warehouse staff | `POST /pick-lists/{id}/lines/{line}/unpick`, allowed until packed |
+| Pack | Unpack | Warehouse staff | `packed → picking` |
+| Ship | Return | Warehouse staff records, sales manager approves (decision) | `return` movement (+qty) referencing the order. Credit notes are accounting, a non-goal |
+| Stock receipt | Reversal | Admin | Posts an `adjustment` movement with the opposite qty and `reverses_movement_id`. The original is never edited. A movement can be reversed once |
+| Stock count | Another count, or a reversal | Warehouse staff, admin | Counts post differences, so a recount simply posts the new difference |
+| Adjustment | Reversal | Admin | Same as receipt |
+| Invoice | Void | Admin | Sets `voided_at` and the reason, moves the order back to `shipped` |
+| Invoice marked paid | Un-mark | Admin | Clears `paid_at`; the audit log keeps both events |
+| Customer hold | Release hold | Sales manager | Toggle with a reason, audited |
+| Price list item | Edit or remove | Admin | Doesn't affect submitted orders (prices are copied). The audit log keeps the old value |
+| Product, customer, user | Deactivate or reactivate | Admin | `is_active`, never deleted |
+| CSV import (v1) | None needed | Admin | Rows are upserts by SKU. A bad import is fixed by importing a corrected file |
