@@ -1,0 +1,99 @@
+# Roles and permissions
+
+> Status: **accepted** (2026-11-28). Items marked **(decision)** are in [BUILD_PLAN.md › Decisions to check](BUILD_PLAN.md#decisions-to-check).
+
+## Model
+
+- **Permissions are in code** (`App\Auth\Permission`, a string-backed enum). **Roles are a fixed set** stored on `users.role`. The role → permission map below is the source of truth: a test parses the table between the markers and asserts it equals the map in `App\Auth\RolePermissions`.
+- **Policies** do every check. Controllers call `authorize()`, and actions never trust the caller.
+- **Scope before permission.** Records outside a user's scope return **404**, not 403, so IDs can't be probed (test 8). A permission failure on a record inside scope returns 403.
+
+## Roles
+
+| Role | Who | Scope |
+|---|---|---|
+| `admin` | Runs the system: catalog, price lists, users, stock corrections | Everything |
+| `sales_manager` | Approves credit exceptions, manages holds, invoices | All customers |
+| `sales_rep` | Places and follows orders for their accounts | Customers where `customers.sales_rep_id = me` (decision) |
+| `warehouse` | Receives, picks, packs, ships, counts | Pick lists and stock in their warehouse. Sees order lines and quantities, **no prices or totals** |
+| `customer` | A buyer at a customer company | Their own `customer_id`, enforced by a global query scope. Every user of the same customer sees all of that customer's orders |
+
+## Permission matrix
+
+<!-- permission-matrix:start -->
+| Permission | admin | sales_manager | sales_rep | warehouse | customer |
+|---|---|---|---|---|---|
+| `catalog.view` | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `catalog.manage` | ✓ | | | | |
+| `price_lists.manage` | ✓ | | | | |
+| `customers.view` | ✓ | ✓ | ✓ | | |
+| `customers.manage` | ✓ | | | | |
+| `customers.hold` | ✓ | ✓ | | | |
+| `orders.view` | ✓ | ✓ | ✓ | | ✓ |
+| `orders.create` | | | ✓ | | ✓ |
+| `orders.submit` | | | ✓ | | ✓ |
+| `orders.cancel_own` | | | ✓ | | ✓ |
+| `orders.cancel_any` | ✓ | ✓ | | | |
+| `orders.approve` | | ✓ | | | |
+| `orders.invoice` | ✓ | ✓ | | | |
+| `pick_lists.work` | | | | ✓ | |
+| `pick_lists.assign` | ✓ | ✓ | | | |
+| `orders.pack_ship` | | | | ✓ | |
+| `stock.view` | ✓ | ✓ | ✓ | ✓ | |
+| `stock.receive` | | | | ✓ | |
+| `stock.count` | | | | ✓ | |
+| `stock.adjust` | ✓ | | | | |
+| `returns.record` | | | | ✓ | |
+| `returns.approve` | | ✓ | | | |
+| `invoices.view` | ✓ | ✓ | ✓ | | ✓ |
+| `invoices.mark_paid` | ✓ | ✓ | | | |
+| `invoices.unmark_paid` | ✓ | | | | |
+| `invoices.void` | ✓ | | | | |
+| `reports.view` | ✓ | ✓ | | | |
+| `imports.run` | ✓ | | | | |
+| `users.manage` | ✓ | | | | |
+| `audit.view` | ✓ | | | | |
+| `devices.token` | | | | ✓ | |
+<!-- permission-matrix:end -->
+
+Admins deliberately can't place, approve or pick orders: separation of duties keeps the demo honest. `orders.approve` is held by sales managers only, as the plan requires.
+
+## Roles × main-flow steps
+
+Playbook rule: walk every role through every step during design. ✓ = does it, 👁 = can see it, — = no access (404 for scoped records).
+
+| Step | admin | sales_manager | sales_rep | warehouse | customer |
+|---|---|---|---|---|---|
+| Browse catalog | ✓ base price | ✓ base price | ✓ sees the customer's resolved price when ordering for them | ✓ no prices | ✓ own resolved price and tiers |
+| Create and edit draft | — | — | ✓ for assigned customers | — | ✓ |
+| Submit | — | — | ✓ | — | ✓ |
+| See credit exposure | 👁 | 👁 | 👁 own accounts | — | 👁 own available credit (decision) |
+| Approve or reject pending | 👁 | ✓ | 👁 | — | 👁 status only |
+| Assign pick list | ✓ | ✓ | — | ✓ claims an open one for themselves (decision) | — |
+| Pick, unpick | — | — | — | ✓ | — |
+| Pack, unpack, ship | — | — | — | ✓ | — |
+| Cancel before picking starts (draft, pending, approved) | ✓ | ✓ | ✓ | — | ✓ |
+| Cancel while picking or packed | ✓ | ✓ | — | — | — |
+| Invoice | ✓ | ✓ | — | — | — |
+| Mark invoice paid | ✓ | ✓ | — | — | — |
+| Void invoice | ✓ | — | — | — | — |
+| Receive stock | — | — | — | ✓ | — |
+| Cycle count | — | — | — | ✓ | — |
+| Adjust or reverse stock | ✓ | — | — | — | — |
+| Record return | — | — | — | ✓ | — |
+| Approve return | — | ✓ | — | — | — |
+| Put customer on hold | ✓ | ✓ | — | — | — |
+| Reports | ✓ | ✓ | — | — | — |
+| CSV import | ✓ | — | — | — | — |
+| View audit log | ✓ | — | — | — | — |
+
+## Authentication
+
+| Client | Mechanism | Notes |
+|---|---|---|
+| React web app | Sanctum SPA cookie auth on the same site | CSRF via `/sanctum/csrf-cookie`. Secure, HttpOnly, SameSite=Lax cookies |
+| Warehouse app | Sanctum personal access token, one per device | `POST /auth/tokens` with `device_name`. Only `warehouse` users can mint tokens (decision). Tokens expire after 30 days of non-use |
+
+- Login is rate-limited to 5 attempts per minute per email and IP.
+- Inactive users and users of inactive customers can't log in, and their sessions and tokens are revoked on deactivation.
+- Demo logins are seeded only when `APP_ENV` is `local` or `demo`.

@@ -1,0 +1,54 @@
+# Database portability
+
+> Status: **accepted** (2026-11-28). Image tags will be confirmed and pinned in slice 0.3.
+
+The same codebase runs and passes the full test suite on MySQL, MariaDB, PostgreSQL and SQL Server. CI proves it on every push. This is the project's strongest evidence of hands-on work across these databases.
+
+## CI matrix
+
+One GitHub Actions job per database, each running that database as a service container. Every test runs on every database, **including the concurrency tests**.
+
+| Job name (a required check) | Image | Notes |
+|---|---|---|
+| `test (mysql)` | `mysql:8.4` (LTS) | Primary. CHECK constraints enforced since 8.0.16 |
+| `test (mariadb)` | `mariadb:11.8` (LTS) | |
+| `test (pgsql)` | `postgres:17` | |
+| `test (sqlsrv)` | `mcr.microsoft.com/mssql/server:2022-latest` | Needs `pdo_sqlsrv` (installed by `setup-php`) and the ODBC driver. The slowest job, so it gets a longer timeout |
+| `unit (sqlite)` | — | Fast unit tests with no DB-specific behaviour |
+
+Local runs: `make test DB=pgsql` (and so on) starts the matching container from `compose.yaml` profiles.
+
+## Rules that keep it portable
+
+| Area | Where the four differ | Rule |
+|---|---|---|
+| Reservations | — | The conditional `UPDATE ... WHERE on_hand - reserved >= ?` works the same everywhere. That's why it was chosen ([ADR 0003](adr/0003-conditional-update-for-reservations.md)) |
+| Row locks | `FOR UPDATE` on MySQL, MariaDB and PostgreSQL; lock hints on SQL Server | Always `lockForUpdate()`. Laravel writes the right syntax for each |
+| Isolation | MySQL and MariaDB default to REPEATABLE READ; PostgreSQL and SQL Server to READ COMMITTED | Correctness never depends on the default level. Writes use `DB::transaction(fn, attempts: 3)` so deadlocks retry |
+| CHECK constraints | Enforced on all four | The last line of defence. A test proves each one fires |
+| Enums and JSON | Native types differ | Statuses are strings plus a CHECK. JSON holds audit data only and is never queried inside |
+| Text matching | MySQL and MariaDB collations are case-insensitive by default; PostgreSQL isn't | SKUs and barcodes upper-cased on write. Catalog search lower-cases both sides. A search test runs on all four |
+| Partial and filtered unique indexes | Supported on PostgreSQL and SQL Server only | Not used. "One live invoice per order" is enforced in the action under a lock |
+| Upserts | Syntax and lock behaviour differ | Avoided on hot paths: `stock_levels` rows are created up front ([DATA_MODEL.md](DATA_MODEL.md)) |
+| Sequences | Each dialect has its own | `number_sequences` table with `lockForUpdate()` |
+| Grants | Syntax differs | One role script per dialect in `api/database/db-init/`, and a test that `app` can't update the ledger |
+| Reports | Date bucketing and some functions differ | One `ReportQueries` interface, one SQL file per dialect, and one test asserting identical results on the same seed data |
+| Identifiers | Reserved words differ (`order`, `user`, `count`) | Table names are plural and column names avoid reserved words |
+
+## Execution plans (v1 bonus)
+
+`php artisan report:ar-aging --plan` saves each dialect's execution plan:
+
+- PostgreSQL: `EXPLAIN (ANALYZE, BUFFERS)`
+- MySQL and MariaDB: `EXPLAIN ANALYZE` (MySQL) and `ANALYZE FORMAT=JSON` (MariaDB)
+- SQL Server: showplan XML
+
+The plans are committed next to the queries in `api/app/Reports/plans/`, with the index each query relies on.
+
+## Known risks
+
+The buffer week in the original plan exists for these:
+
+- **SQL Server.** Lock escalation under the concurrency tests, `increment()` with `whereRaw` under lock hints, and slow container start-up in CI.
+- **MariaDB.** Diverges from MySQL on JSON (stored as `LONGTEXT`) and on `EXPLAIN ANALYZE`.
+- **Collation.** SQL Server's default is case-insensitive, like MySQL's, so the search test must cover all four.
