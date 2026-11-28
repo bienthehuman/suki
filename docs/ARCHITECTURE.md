@@ -107,6 +107,6 @@ No paid host ([ADR 0007](adr/0007-codespaces-demo-no-paid-host.md)). The demo ru
 
 - Security headers on every response (`App\Http\Middleware\SecurityHeaders`, asserted in `ShellTest`): `nosniff`, frame denial, `Referrer-Policy: no-referrer`, COOP/CORP, a minimal `Permissions-Policy`, and a CSP of `default-src 'none'`. The one exception is the API reference page at `/docs/api`, which may load Stoplight Elements from unpkg. HSTS is sent over HTTPS in production. `X-Powered-By` is stripped.
 - `/up` pings the database, so it fails when the database is unreachable.
-- Rate limits on login and token minting.
+- Login and token minting share one limit of 5 attempts a minute per email and IP.
 - No secrets in the repo: `.env.example` only.
 - Uploaded CSVs and generated PDFs live on a private disk and are served through signed, expiring URLs.

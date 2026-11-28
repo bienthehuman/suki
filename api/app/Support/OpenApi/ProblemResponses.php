@@ -7,6 +7,7 @@ namespace App\Support\OpenApi;
 use App\Http\Problems\ProblemException;
 use App\Http\Problems\ProblemType;
 use Dedoc\Scramble\Extensions\ExceptionToResponseExtension;
+use Dedoc\Scramble\Support\ExceptionToResponseExtensions\HttpExceptionToResponseExtension;
 use Dedoc\Scramble\Support\Generator\Reference;
 use Dedoc\Scramble\Support\Generator\Response;
 use Dedoc\Scramble\Support\Generator\Schema;
@@ -18,6 +19,7 @@ use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\RecordsNotFoundException;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
@@ -76,7 +78,16 @@ final class ProblemResponses extends ExceptionToResponseExtension
             $type->isInstanceOf(AccessDeniedHttpException::class) => ProblemType::Forbidden,
             $type->isInstanceOf(RecordsNotFoundException::class),
             $type->isInstanceOf(NotFoundHttpException::class) => ProblemType::NotFound,
+            // abort() and throttling: let Scramble infer the status, then use our shape.
+            $type->isInstanceOf(HttpException::class) => $this->httpProblemType($type),
             default => null,
         };
+    }
+
+    private function httpProblemType(ObjectType $type): ?ProblemType
+    {
+        $inferred = (new HttpExceptionToResponseExtension($this->infer, $this->openApiTransformer, $this->components))->toResponse($type);
+
+        return is_int($inferred?->code) ? ProblemType::forStatus($inferred->code) : null;
     }
 }

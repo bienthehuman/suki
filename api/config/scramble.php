@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Support\OpenApi\ProblemResponses;
 use Dedoc\Scramble\Http\Middleware\RestrictedDocsAccess;
 use Dedoc\Scramble\OpenApiVersion;
+use Dedoc\Scramble\SecurityDocumentation\MiddlewareAuthSecurityStrategy;
 
 return [
     /*
@@ -55,7 +56,7 @@ return [
          * API version.
          */
         // Bump together with an entry in docs/API_CHANGELOG.md (CI checks it).
-        'version' => '0.1.0',
+        'version' => '0.2.0',
 
         /*
          * Description rendered on the home page of the API documentation (`/docs/api`).
@@ -207,5 +208,5 @@ return [
      * ],
      */
     // 'security_strategy' => \Dedoc\Scramble\SecurityDocumentation\MiddlewareAuthSecurityStrategy::class,
-    'security_strategy' => null,
+    'security_strategy' => MiddlewareAuthSecurityStrategy::class,
 ];

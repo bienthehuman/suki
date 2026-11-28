@@ -4,24 +4,37 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
+use App\Auth\Role;
+use App\Models\Customer;
 use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use RuntimeException;
 
+/** One demo login per role: <role>@suki.test. Refuses to run outside local and demo. */
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-        // User::factory(10)->create();
+        $password = config('app.demo_password');
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        if (! app()->environment('local', 'demo') || ! is_string($password) || $password === '') {
+            throw new RuntimeException('Demo users are only seeded when APP_ENV is local or demo and DEMO_PASSWORD is set.');
+        }
+
+        $customer = Customer::query()->firstOrCreate(
+            ['code' => 'DEMO'],
+            ['name' => 'Demo Customer', 'credit_limit' => 10_000_000, 'payment_terms_days' => 30],
+        );
+
+        foreach (Role::cases() as $role) {
+            User::query()->firstOrNew(['email' => $role->value.'@suki.test'])->forceFill([
+                'name' => 'Demo '.str_replace('_', ' ', $role->value),
+                'password' => $password,
+                'role' => $role,
+                'customer_id' => $role === Role::Customer ? $customer->id : null,
+            ])->save();
+        }
+
+        $customer->update(['sales_rep_id' => User::query()->where('role', Role::SalesRep)->value('id')]);
     }
 }

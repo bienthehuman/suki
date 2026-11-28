@@ -30,6 +30,12 @@ Every database has two roles, the same on all four: `suki_owner` (migrations) an
 
 The ports avoid the usual 8000, 8025 and 3306 so Suki runs alongside other projects. Override them in a root `.env` (see `.env.example`).
 
+## Demo logins
+
+`docker compose exec app php artisan db:seed` creates one user per role: `admin@suki.test`, `sales_manager@suki.test`, `sales_rep@suki.test`, `warehouse@suki.test`, `customer@suki.test`. The password is `DEMO_PASSWORD` in `api/.env`.
+
+An `api/.env` from before slice 0.5 needs `SANCTUM_STATEFUL_DOMAINS`, `CORS_ALLOWED_ORIGINS` and `DEMO_PASSWORD` copied from `api/.env.example`.
+
 ## Workflow
 
 One slice per branch and PR, as planned in [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md). Conventions are in [docs/CONVENTIONS.md](docs/CONVENTIONS.md): conventional-commit PR titles, squash merges, and a "decisions to check" section in every PR.

@@ -2,7 +2,7 @@
     "openapi": "3.1.2",
     "info": {
         "title": "Suki API reference",
-        "version": "0.1.0",
+        "version": "0.2.0",
         "description": "B2B ordering and inventory API. Every error is an RFC 9457 problem: `{type, title, status, detail, errors}`. Lists use cursor pagination: `?cursor=&limit=` returns `{data, meta: {next_cursor, prev_cursor, limit}}`. See docs/API.md in the repository."
     },
     "servers": [
@@ -10,7 +10,113 @@
             "url": "http://localhost:8280/api/v1"
         }
     ],
+    "security": [
+        {
+            "http": []
+        }
+    ],
     "paths": {
+        "/auth/tokens": {
+            "post": {
+                "operationId": "v1.auth.tokens.store",
+                "summary": "Issue a device token",
+                "tags": [
+                    "DeviceToken"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/DeviceTokenRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "token": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "token"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem.forbidden"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Problem.too-many-requests"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Problem.validation"
+                    }
+                },
+                "security": []
+            }
+        },
+        "/auth/tokens/current": {
+            "delete": {
+                "operationId": "v1.auth.tokens.destroy",
+                "summary": "Log this device out",
+                "tags": [
+                    "DeviceToken"
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Problem.bad-request"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem.unauthenticated"
+                    }
+                }
+            }
+        },
+        "/me": {
+            "get": {
+                "operationId": "v1.me",
+                "summary": "The current user, with role and permissions",
+                "tags": [
+                    "Me"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`UserResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/UserResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem.unauthenticated"
+                    }
+                }
+            }
+        },
         "/": {
             "get": {
                 "operationId": "v1.meta",
@@ -57,6 +163,625 @@
                     }
                 },
                 "security": []
+            }
+        },
+        "/auth/login": {
+            "post": {
+                "operationId": "v1.auth.login",
+                "summary": "Log in (web)",
+                "tags": [
+                    "Session"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/LoginRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`UserResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/UserResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Problem.bad-request"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Problem.too-many-requests"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Problem.validation"
+                    }
+                },
+                "security": []
+            }
+        },
+        "/auth/logout": {
+            "post": {
+                "operationId": "v1.auth.logout",
+                "summary": "Log out (web)",
+                "tags": [
+                    "Session"
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Problem.bad-request"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem.unauthenticated"
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "securitySchemes": {
+            "http": {
+                "type": "http",
+                "scheme": "bearer"
+            }
+        },
+        "schemas": {
+            "DeviceTokenRequest": {
+                "type": "object",
+                "properties": {
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "maxLength": 255
+                    },
+                    "password": {
+                        "type": "string",
+                        "maxLength": 255
+                    },
+                    "device_name": {
+                        "type": "string",
+                        "maxLength": 100
+                    }
+                },
+                "required": [
+                    "email",
+                    "password",
+                    "device_name"
+                ],
+                "title": "DeviceTokenRequest"
+            },
+            "LoginRequest": {
+                "type": "object",
+                "properties": {
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "maxLength": 255
+                    },
+                    "password": {
+                        "type": "string",
+                        "maxLength": 255
+                    }
+                },
+                "required": [
+                    "email",
+                    "password"
+                ],
+                "title": "LoginRequest"
+            },
+            "Permission": {
+                "type": "string",
+                "description": "Mirrors the permission matrix in docs/RBAC.md (doc-matched by a test).\n",
+                "enum": [
+                    "catalog.view",
+                    "catalog.manage",
+                    "price_lists.manage",
+                    "customers.view",
+                    "customers.manage",
+                    "customers.hold",
+                    "orders.view",
+                    "orders.create",
+                    "orders.submit",
+                    "orders.cancel_own",
+                    "orders.cancel_any",
+                    "orders.approve",
+                    "orders.invoice",
+                    "pick_lists.work",
+                    "pick_lists.assign",
+                    "orders.pack_ship",
+                    "stock.view",
+                    "stock.receive",
+                    "stock.count",
+                    "stock.adjust",
+                    "returns.record",
+                    "returns.approve",
+                    "invoices.view",
+                    "invoices.mark_paid",
+                    "invoices.unmark_paid",
+                    "invoices.void",
+                    "reports.view",
+                    "imports.run",
+                    "users.manage",
+                    "audit.view",
+                    "devices.token"
+                ],
+                "title": "Permission"
+            },
+            "Role": {
+                "type": "string",
+                "enum": [
+                    "admin",
+                    "sales_manager",
+                    "sales_rep",
+                    "warehouse",
+                    "customer"
+                ],
+                "title": "Role"
+            },
+            "UserResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "email": {
+                        "type": "string"
+                    },
+                    "role": {
+                        "$ref": "#/components/schemas/Role"
+                    },
+                    "customer_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "permissions": {
+                        "anyOf": [
+                            {
+                                "type": "array",
+                                "prefixItems": [
+                                    {
+                                        "$ref": "#/components/schemas/Permission"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/Permission"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/Permission"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/Permission"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/Permission"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/Permission"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/Permission"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/Permission"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/Permission"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/Permission"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/Permission"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/Permission"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/Permission"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/Permission"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/Permission"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/Permission"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/Permission"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/Permission"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/Permission"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/Permission"
+                                    }
+                                ],
+                                "minItems": 20,
+                                "maxItems": 20
+                            },
+                            {
+                                "type": "array",
+                                "prefixItems": [
+                                    {
+                                        "$ref": "#/components/schemas/Permission"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/Permission"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/Permission"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/Permission"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/Permission"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/Permission"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/Permission"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/Permission"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/Permission"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/Permission"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/Permission"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/Permission"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/Permission"
+                                    }
+                                ],
+                                "minItems": 13,
+                                "maxItems": 13
+                            },
+                            {
+                                "type": "array",
+                                "prefixItems": [
+                                    {
+                                        "$ref": "#/components/schemas/Permission"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/Permission"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/Permission"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/Permission"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/Permission"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/Permission"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/Permission"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/Permission"
+                                    }
+                                ],
+                                "minItems": 8,
+                                "maxItems": 8
+                            },
+                            {
+                                "type": "array",
+                                "prefixItems": [
+                                    {
+                                        "$ref": "#/components/schemas/Permission"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/Permission"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/Permission"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/Permission"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/Permission"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/Permission"
+                                    }
+                                ],
+                                "minItems": 6,
+                                "maxItems": 6
+                            }
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "name",
+                    "email",
+                    "role",
+                    "customer_id",
+                    "permissions"
+                ],
+                "title": "UserResource"
+            }
+        },
+        "responses": {
+            "Problem.bad-request": {
+                "description": "Bad request",
+                "content": {
+                    "application/problem+json": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "type": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "description": "Identifies the problem type; resolves to its description.",
+                                    "examples": [
+                                        "http://localhost:8280/problems/bad-request"
+                                    ]
+                                },
+                                "title": {
+                                    "type": "string",
+                                    "examples": [
+                                        "Bad request"
+                                    ]
+                                },
+                                "status": {
+                                    "type": "integer",
+                                    "examples": [
+                                        400
+                                    ]
+                                },
+                                "detail": {
+                                    "type": "string",
+                                    "description": "What went wrong, for this request."
+                                },
+                                "errors": {
+                                    "type": "object",
+                                    "description": "Details specific to this problem type. Empty when there are none."
+                                }
+                            },
+                            "required": [
+                                "type",
+                                "title",
+                                "status",
+                                "detail",
+                                "errors"
+                            ]
+                        }
+                    }
+                }
+            },
+            "Problem.too-many-requests": {
+                "description": "Too many requests",
+                "content": {
+                    "application/problem+json": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "type": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "description": "Identifies the problem type; resolves to its description.",
+                                    "examples": [
+                                        "http://localhost:8280/problems/too-many-requests"
+                                    ]
+                                },
+                                "title": {
+                                    "type": "string",
+                                    "examples": [
+                                        "Too many requests"
+                                    ]
+                                },
+                                "status": {
+                                    "type": "integer",
+                                    "examples": [
+                                        429
+                                    ]
+                                },
+                                "detail": {
+                                    "type": "string",
+                                    "description": "What went wrong, for this request."
+                                },
+                                "errors": {
+                                    "type": "object",
+                                    "description": "Details specific to this problem type. Empty when there are none."
+                                }
+                            },
+                            "required": [
+                                "type",
+                                "title",
+                                "status",
+                                "detail",
+                                "errors"
+                            ]
+                        }
+                    }
+                }
+            },
+            "Problem.validation": {
+                "description": "Validation failed",
+                "content": {
+                    "application/problem+json": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "type": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "description": "Identifies the problem type; resolves to its description.",
+                                    "examples": [
+                                        "http://localhost:8280/problems/validation"
+                                    ]
+                                },
+                                "title": {
+                                    "type": "string",
+                                    "examples": [
+                                        "Validation failed"
+                                    ]
+                                },
+                                "status": {
+                                    "type": "integer",
+                                    "examples": [
+                                        422
+                                    ]
+                                },
+                                "detail": {
+                                    "type": "string",
+                                    "description": "What went wrong, for this request."
+                                },
+                                "errors": {
+                                    "type": "object",
+                                    "description": "Each invalid field, with its messages.",
+                                    "additionalProperties": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            },
+                            "required": [
+                                "type",
+                                "title",
+                                "status",
+                                "detail",
+                                "errors"
+                            ]
+                        }
+                    }
+                }
+            },
+            "Problem.forbidden": {
+                "description": "Not allowed",
+                "content": {
+                    "application/problem+json": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "type": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "description": "Identifies the problem type; resolves to its description.",
+                                    "examples": [
+                                        "http://localhost:8280/problems/forbidden"
+                                    ]
+                                },
+                                "title": {
+                                    "type": "string",
+                                    "examples": [
+                                        "Not allowed"
+                                    ]
+                                },
+                                "status": {
+                                    "type": "integer",
+                                    "examples": [
+                                        403
+                                    ]
+                                },
+                                "detail": {
+                                    "type": "string",
+                                    "description": "What went wrong, for this request."
+                                },
+                                "errors": {
+                                    "type": "object",
+                                    "description": "Details specific to this problem type. Empty when there are none."
+                                }
+                            },
+                            "required": [
+                                "type",
+                                "title",
+                                "status",
+                                "detail",
+                                "errors"
+                            ]
+                        }
+                    }
+                }
+            },
+            "Problem.unauthenticated": {
+                "description": "Not logged in",
+                "content": {
+                    "application/problem+json": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "type": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "description": "Identifies the problem type; resolves to its description.",
+                                    "examples": [
+                                        "http://localhost:8280/problems/unauthenticated"
+                                    ]
+                                },
+                                "title": {
+                                    "type": "string",
+                                    "examples": [
+                                        "Not logged in"
+                                    ]
+                                },
+                                "status": {
+                                    "type": "integer",
+                                    "examples": [
+                                        401
+                                    ]
+                                },
+                                "detail": {
+                                    "type": "string",
+                                    "description": "What went wrong, for this request."
+                                },
+                                "errors": {
+                                    "type": "object",
+                                    "description": "Details specific to this problem type. Empty when there are none."
+                                }
+                            },
+                            "required": [
+                                "type",
+                                "title",
+                                "status",
+                                "detail",
+                                "errors"
+                            ]
+                        }
+                    }
+                }
             }
         }
     }
