@@ -1,6 +1,6 @@
 # Build plan
 
-> Status: **accepted** (2026-11-28). Working name "Suki" until the name is chosen.
+> Status: **accepted** (2026-11-28).
 
 ## How we work
 
