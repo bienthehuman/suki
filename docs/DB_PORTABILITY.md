@@ -14,9 +14,10 @@ One GitHub Actions job per database, each running that database as a service con
 | `test (mariadb)` | `mariadb:11.8` (LTS) | |
 | `test (pgsql)` | `postgres:17` | |
 | `test (sqlsrv)` | `mcr.microsoft.com/mssql/server:2022-latest` | Needs `pdo_sqlsrv` (installed by `setup-php`) and the ODBC driver. The slowest job, so it gets a longer timeout |
-| `unit (sqlite)` | — | Fast unit tests with no DB-specific behaviour |
+| `unit` | — | Fast unit tests that never touch a database |
+| `pint`, `larastan` | — | Format check and static analysis (level 9) |
 
-Local runs: `make test DB=pgsql` (and so on) starts the matching container from `compose.yaml` profiles.
+CI and local runs use the same command: `make test DB=pgsql` (and so on) starts the matching container from its `compose.yaml` profile, runs `db:bootstrap`, then the suite inside the app container. The tests themselves run as the restricted app role (see [ARCHITECTURE.md › Database roles](ARCHITECTURE.md#database-roles)).
 
 ## Rules that keep it portable
 
@@ -31,7 +32,7 @@ Local runs: `make test DB=pgsql` (and so on) starts the matching container from 
 | Partial and filtered unique indexes | Supported on PostgreSQL and SQL Server only | Not used. "One live invoice per order" is enforced in the action under a lock |
 | Upserts | Syntax and lock behaviour differ | Avoided on hot paths: `stock_levels` rows are created up front ([DATA_MODEL.md](DATA_MODEL.md)) |
 | Sequences | Each dialect has its own | `number_sequences` table with `lockForUpdate()` |
-| Grants | Syntax differs | One role script per dialect in `api/database/db-init/`, and a test that `app` can't update the ledger |
+| Grants | Syntax differs, and so does what survives `DROP TABLE` | `App\Support\Database\DatabaseRoles` holds one implementation per dialect, re-applied after every migration run. MySQL and MariaDB need a database-level `SELECT` before the app role can even connect, and keep table grants after a drop (so they're reset first). PostgreSQL uses schema-wide grants plus `REVOKE` on append-only tables. SQL Server uses a schema grant plus `DENY`. `AppRoleGrantsTest` proves it on all four |
 | Reports | Date bucketing and some functions differ | One `ReportQueries` interface, one SQL file per dialect, and one test asserting identical results on the same seed data |
 | Identifiers | Reserved words differ (`order`, `user`, `count`) | Table names are plural and column names avoid reserved words |
 

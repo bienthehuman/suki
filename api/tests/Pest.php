@@ -2,13 +2,14 @@
 
 declare(strict_types=1);
 
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\RefreshDatabaseAsOwner;
 use Tests\TestCase;
 
 /*
 | Feature tests boot the app and run against a real database (MySQL locally,
-| all four dialects in CI). Unit tests are plain PHP with no framework.
+| all four dialects in CI): migrations as the owner role, tests as the app role.
+| Unit tests are plain PHP with no framework.
 */
 pest()->extend(TestCase::class)
-    ->use(RefreshDatabase::class)
+    ->use(RefreshDatabaseAsOwner::class)
     ->in('Feature');

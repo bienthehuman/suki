@@ -2,7 +2,7 @@
 FROM php:8.4-cli-bookworm
 
 COPY --from=mlocati/php-extension-installer:2 /usr/bin/install-php-extensions /usr/local/bin/
-RUN install-php-extensions pdo_mysql pdo_pgsql redis intl zip pcntl bcmath opcache \
+RUN install-php-extensions pdo_mysql pdo_pgsql pdo_sqlsrv redis intl zip pcntl bcmath opcache \
     && apt-get update && apt-get install -y --no-install-recommends git unzip default-mysql-client \
     && rm -rf /var/lib/apt/lists/*
 

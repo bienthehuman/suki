@@ -1,46 +1,73 @@
 # Everything runs inside the `app` container (PHP 8.4). The host needs only Docker and make.
 COMPOSE := docker compose
+# Build the image with the host user's ids so files in the bind mount stay editable.
+export HOST_UID ?= $(shell id -u)
+export HOST_GID ?= $(shell id -g)
 APP     := $(COMPOSE) exec -T app
 RUN     := $(COMPOSE) run --rm --no-deps -T app
 
-.PHONY: up down reset shell test lint fmt fmt-check stan migrate fresh help
+# Which database `make test` runs against: mysql (default), mariadb, pgsql or sqlsrv.
+DB ?= mysql
+DB_ENV_mysql   := -e DB_CONNECTION=mysql   -e DB_HOST=mysql   -e DB_PORT=3306 -e DB_ROOT_USERNAME=root     -e DB_ROOT_PASSWORD=root
+DB_ENV_mariadb := -e DB_CONNECTION=mariadb -e DB_HOST=mariadb -e DB_PORT=3306 -e DB_ROOT_USERNAME=root     -e DB_ROOT_PASSWORD=root
+DB_ENV_pgsql   := -e DB_CONNECTION=pgsql   -e DB_HOST=pgsql   -e DB_PORT=5432 -e DB_ROOT_USERNAME=postgres -e DB_ROOT_PASSWORD=postgres
+DB_ENV_sqlsrv  := -e DB_CONNECTION=sqlsrv  -e DB_HOST=sqlsrv  -e DB_PORT=1433 -e DB_ROOT_USERNAME=sa       -e DB_ROOT_PASSWORD=Suki-Dev-Root-1 -e DB_TRUST_SERVER_CERTIFICATE=true
+TEST_RUN := $(COMPOSE) run --rm --no-deps -T $(DB_ENV_$(DB)) -e DB_DATABASE=suki_test app
 
-up: ## Build and start the stack, install dependencies, migrate
+ifeq ($(DB_ENV_$(DB)),)
+$(error Unknown DB=$(DB). Use mysql, mariadb, pgsql or sqlsrv)
+endif
+
+.PHONY: up deps image install down reset shell test unit lint fmt fmt-check stan migrate fresh help
+
+up: deps ## Build and start the stack, install dependencies, create roles, migrate
+	$(COMPOSE) up -d --wait
+	$(APP) php artisan db:bootstrap --database=suki --database=suki_test
+	$(APP) php artisan migrate --database=owner --force
+
+deps: image install ## Build the image, install dependencies, create .env and the app key
+
+image: ## Build the app image
 	$(COMPOSE) build
+
+install: ## Install Composer dependencies, create .env and the app key (image must exist)
 	$(RUN) composer install --no-interaction --no-progress
 	$(RUN) sh -c '[ -f .env ] || cp .env.example .env'
 	$(RUN) sh -c 'grep -q "^APP_KEY=base64" .env || php artisan key:generate --no-interaction'
-	$(COMPOSE) up -d --wait
-	$(APP) php artisan migrate --force
 
 down: ## Stop the stack (keeps data)
-	$(COMPOSE) down
+	$(COMPOSE) --profile '*' down
 
 reset: ## Stop the stack and delete its data
-	$(COMPOSE) down -v
+	$(COMPOSE) --profile '*' down -v
 
 shell: ## Open a shell in the app container
 	$(COMPOSE) exec app bash
 
-test: ## Run the test suite against MySQL
-	$(APP) php artisan test --compact
+test: ## Run the full suite against DB (default mysql), e.g. `make test DB=pgsql`
+	$(COMPOSE) --profile $(DB) up -d --wait $(DB)
+	$(TEST_RUN) php artisan db:bootstrap
+	$(TEST_RUN) php artisan test --compact $(ARGS)
+
+unit: ## Run only the unit tests (no database)
+	$(RUN) vendor/bin/pest --testsuite=Unit --compact
 
 lint: fmt-check stan ## Format check and static analysis
 
 fmt: ## Format PHP with Pint
-	$(APP) vendor/bin/pint
+	$(RUN) vendor/bin/pint
 
 fmt-check:
-	$(APP) vendor/bin/pint --test
+	$(RUN) vendor/bin/pint --test
 
 stan: ## Larastan
-	$(APP) vendor/bin/phpstan analyse --no-progress --memory-limit=1G
+	$(RUN) vendor/bin/phpstan analyse --no-progress --memory-limit=1G
 
-migrate:
-	$(APP) php artisan migrate
+migrate: ## Run migrations as the owner role
+	$(APP) php artisan migrate --database=owner
 
 fresh: ## Drop all tables and re-run migrations and seeders
-	$(APP) php artisan migrate:fresh --seed
+	$(APP) php artisan migrate:fresh --database=owner --seed
 
 help:
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-10s %s\n", $$1, $$2}'

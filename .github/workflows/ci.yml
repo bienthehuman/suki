@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  pint:
+    name: pint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - run: make fmt-check
+
+  larastan:
+    name: larastan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - run: make stan
+
+  unit:
+    name: unit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - run: make unit
+
+  # The full suite, including the concurrency tests from slice 1.4, on each
+  # database. Same `make test DB=...` as locally. See docs/DB_PORTABILITY.md.
+  test:
+    name: test (${{ matrix.db }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        db: [mysql, mariadb, pgsql, sqlsrv]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - name: Database version
+        run: |
+          docker compose --profile ${{ matrix.db }} up -d --wait ${{ matrix.db }}
+          docker compose --profile ${{ matrix.db }} images ${{ matrix.db }}
+      - run: make test DB=${{ matrix.db }}
+      - name: Database logs on failure
+        if: failure()
+        run: docker compose --profile ${{ matrix.db }} logs ${{ matrix.db }} | tail -100

@@ -1,5 +1,7 @@
 # Suki
 
+[![CI](https://github.com/bienthehuman/suki/actions/workflows/ci.yml/badge.svg)](https://github.com/bienthehuman/suki/actions/workflows/ci.yml)
+
 *Suki* is Filipino for a loyal regular customer: the people a distributor serves every week.
 
 A B2B ordering and inventory platform for a distributor. Customers order against their own prices and credit limits, and stock can never be oversold. This is the public twin of private professional work.
@@ -8,7 +10,7 @@ A B2B ordering and inventory platform for a distributor. Customers order against
 
 ## Stack
 
-A Laravel 13 API (PHP 8.4) is the single source of truth, used by a React + TypeScript web client and, later, a MAUI warehouse app. The test suite is built to run on MySQL, MariaDB, PostgreSQL and SQL Server.
+A Laravel 13 API (PHP 8.4) is the single source of truth, used by a React + TypeScript web client and, later, a MAUI warehouse app. Every push runs the full test suite on MySQL 8.4, MariaDB 11.8, PostgreSQL 17 and SQL Server 2022. The app connects as a restricted database role that can't alter the schema or rewrite append-only tables.
 
 ## Run it
 

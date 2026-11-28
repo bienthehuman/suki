@@ -1,13 +1,16 @@
 # Development stack. `make up` starts it; see CONTRIBUTING.md.
+# MySQL is the default database. MariaDB, PostgreSQL and SQL Server start only
+# when asked for (`make test DB=pgsql`), through their profiles.
 name: suki
 
 services:
   app:
+    image: suki-app
     build:
       context: docker/php
       args:
-        UID: ${UID:-1000}
-        GID: ${GID:-1000}
+        UID: ${HOST_UID:-1000}
+        GID: ${HOST_GID:-1000}
     command: php artisan serve --host=0.0.0.0 --port=8000
     volumes:
       - ./api:/var/www/api
@@ -26,20 +29,56 @@ services:
   mysql:
     image: mysql:8.4
     environment:
-      MYSQL_DATABASE: suki
-      MYSQL_USER: suki
-      MYSQL_PASSWORD: secret
       MYSQL_ROOT_PASSWORD: root
     volumes:
       - mysql-data:/var/lib/mysql
-      - ./docker/mysql/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     ports:
       - "127.0.0.1:${MYSQL_PORT:-13306}:3306"
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot"]
       interval: 3s
       timeout: 5s
-      retries: 30
+      retries: 40
+
+  mariadb:
+    image: mariadb:11.8
+    profiles: [mariadb]
+    environment:
+      MARIADB_ROOT_PASSWORD: root
+    ports:
+      - "127.0.0.1:${MARIADB_PORT:-13307}:3306"
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 3s
+      retries: 40
+
+  pgsql:
+    image: postgres:17
+    profiles: [pgsql]
+    environment:
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "127.0.0.1:${PGSQL_PORT:-15432}:5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 3s
+      retries: 40
+
+  sqlsrv:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    profiles: [sqlsrv]
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: Suki-Dev-Root-1
+      MSSQL_PID: Developer
+    ports:
+      - "127.0.0.1:${SQLSRV_PORT:-11433}:1433"
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$${MSSQL_SA_PASSWORD}\" -Q 'SELECT 1' -b -o /dev/null"]
+      interval: 5s
+      timeout: 10s
+      retries: 40
+      start_period: 20s
 
   redis:
     image: redis:7.4-alpine
