@@ -18,7 +18,7 @@ ifeq ($(DB_ENV_$(DB)),)
 $(error Unknown DB=$(DB). Use mysql, mariadb, pgsql or sqlsrv)
 endif
 
-.PHONY: up deps image install down reset shell test unit lint fmt fmt-check stan migrate fresh help
+.PHONY: up deps image install down reset shell test unit lint fmt fmt-check stan openapi migrate fresh help
 
 up: deps ## Build and start the stack, install dependencies, create roles, migrate
 	$(COMPOSE) up -d --wait
@@ -62,6 +62,9 @@ fmt-check:
 
 stan: ## Larastan
 	$(RUN) vendor/bin/phpstan analyse --no-progress --memory-limit=1G
+
+openapi: ## Regenerate api/openapi.json from the code (commit the result)
+	$(RUN) php artisan scramble:export --path=openapi.json
 
 migrate: ## Run migrations as the owner role
 	$(APP) php artisan migrate --database=owner
