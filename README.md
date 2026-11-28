@@ -23,6 +23,12 @@ make test
 
 The API is at http://localhost:8280/api/v1, with its OpenAPI reference at http://localhost:8280/docs/api. See [CONTRIBUTING.md](CONTRIBUTING.md) for every command and port.
 
+To try it without installing anything, [open it in Codespaces](https://codespaces.new/bienthehuman/suki). The demo logins are in [CONTRIBUTING.md](CONTRIBUTING.md#demo-logins).
+
+## Deploy it
+
+See [DEPLOY.md](DEPLOY.md). CI boots the production stack on every pull request.
+
 ## Licence
 
 [MIT](LICENSE)

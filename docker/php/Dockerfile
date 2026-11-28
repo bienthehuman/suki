@@ -6,6 +6,8 @@ RUN install-php-extensions pdo_mysql pdo_pgsql pdo_sqlsrv redis intl zip pcntl b
     && apt-get update && apt-get install -y --no-install-recommends git unzip default-mysql-client \
     && rm -rf /var/lib/apt/lists/*
 
+RUN echo "expose_php=Off" > "$PHP_INI_DIR/conf.d/zz-suki.ini"
+
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 # Match the host user so files written in the bind mount stay editable.

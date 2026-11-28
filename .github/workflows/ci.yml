@@ -36,12 +36,21 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - uses: ./.github/actions/setup
       - name: Spec is current, and changes come with a changelog entry
         run: scripts/check-openapi.sh ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
+
+  # Boots compose.prod.yaml from nothing and checks it from outside and inside.
+  production:
+    name: production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - run: scripts/ci-production.sh
 
   unit:
     name: unit

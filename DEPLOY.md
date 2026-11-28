@@ -1,0 +1,45 @@
+# Deploying Suki
+
+Suki isn't hosted ([ADR 0007](docs/adr/0007-codespaces-demo-no-paid-host.md)), but the production stack is built, booted and checked in CI on every pull request. It runs on any Linux host with Docker Compose v2, a domain pointing at it, and ports 80 and 443 open.
+
+## First deploy
+
+```bash
+(umask 077 && scripts/generate-secrets.sh api.example.com > .env.production)
+```
+
+```bash
+scripts/deploy.sh
+```
+
+```bash
+scripts/smoke.sh https://api.example.com
+```
+
+FrankenPHP (Caddy) obtains and renews the HTTPS certificate. **Back up `.env.production`**: MySQL creates its roles from it only when its volume is empty, and changing `APP_KEY` invalidates sessions.
+
+## Later deploys
+
+Pull, then run `scripts/deploy.sh` again. It builds, migrates, and replaces the app container; it never deletes data. Migrations run while the old version is still serving, so they must be compatible with it. There is a short interruption while the container is replaced, and no automatic rollback.
+
+## Web client on another host
+
+Set `WEB_DOMAIN` (for example `app.example.com`). It must share the API's parent domain, because login uses same-site cookies.
+
+## Roles and secrets
+
+| Container | Knows |
+|---|---|
+| `mysql` | root, owner and app passwords |
+| `migrate` (one-off) | owner and app passwords, `APP_KEY` |
+| `app` | app password, `APP_KEY` |
+
+The app runs as an ordinary user with every Linux capability dropped, and its database role can't change the schema or rewrite append-only tables. Anyone who can run Docker on the host can read every secret.
+
+## Not covered yet
+
+- **Backups.** Schedule `mysqldump` before holding real data.
+- **A TLS-terminating proxy in front.** Trusted proxies aren't configured, so client IPs (and the login rate limit) would be wrong. Let Caddy terminate TLS.
+- **Queue workers and the scheduler.** They join the stack with the first job.
+- **Databases other than MySQL** in the production stack.
+- **Per-IP login limit.** The limit is per email and IP. Add one before exposing this publicly (see the backlog).
