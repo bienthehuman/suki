@@ -1,0 +1,63 @@
+{
+    "openapi": "3.1.2",
+    "info": {
+        "title": "Suki API reference",
+        "version": "0.1.0",
+        "description": "B2B ordering and inventory API. Every error is an RFC 9457 problem: `{type, title, status, detail, errors}`. Lists use cursor pagination: `?cursor=&limit=` returns `{data, meta: {next_cursor, prev_cursor, limit}}`. See docs/API.md in the repository."
+    },
+    "servers": [
+        {
+            "url": "http://localhost:8280/api/v1"
+        }
+    ],
+    "paths": {
+        "/": {
+            "get": {
+                "operationId": "v1.meta",
+                "description": "Name and version of this API, and where its reference lives.",
+                "summary": "API information",
+                "tags": [
+                    "Meta"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "name": {
+                                            "type": "string",
+                                            "examples": [
+                                                "Suki"
+                                            ]
+                                        },
+                                        "version": {
+                                            "type": "string",
+                                            "examples": [
+                                                "0.1.0"
+                                            ]
+                                        },
+                                        "docs": {
+                                            "type": "string",
+                                            "examples": [
+                                                "http://localhost:8280/docs/api"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "name",
+                                        "version",
+                                        "docs"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": []
+            }
+        }
+    }
+}

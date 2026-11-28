@@ -13,7 +13,8 @@ services:
         GID: ${HOST_GID:-1000}
     command: php artisan serve --host=0.0.0.0 --port=8000
     volumes:
-      - ./api:/var/www/api
+      # The whole repo, so tests can read docs/ (doc-match tests).
+      - .:/var/www
     ports:
       - "127.0.0.1:${APP_PORT:-8280}:8000"
     depends_on:

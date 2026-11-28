@@ -31,6 +31,18 @@ jobs:
       - uses: ./.github/actions/setup
       - run: make stan
 
+  openapi:
+    name: openapi
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+      - name: Spec is current, and changes come with a changelog entry
+        run: scripts/check-openapi.sh ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
+
   unit:
     name: unit
     runs-on: ubuntu-24.04

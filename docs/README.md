@@ -8,6 +8,7 @@
 | [LIFECYCLE.md](LIFECYCLE.md) | Order states and the transition table |
 | [RBAC.md](RBAC.md) | Roles, permission matrix, roles × flow steps, authentication |
 | [API.md](API.md) | Error shape, pagination, idempotency, endpoints |
+| [API_CHANGELOG.md](API_CHANGELOG.md) | Every change to the published OpenAPI contract |
 | [DB_PORTABILITY.md](DB_PORTABILITY.md) | The four-database CI matrix and the rules that keep it portable |
 | [CONVENTIONS.md](CONVENTIONS.md) | Code, tests, git and docs conventions |
 | [adr/](adr/) | Architecture decision records 0001–0007 |

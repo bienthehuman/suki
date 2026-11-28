@@ -25,7 +25,7 @@
 |---|---|---|
 | 0.2 Repo and scaffold ✓ | Laravel 13 in `api/`, `compose.yaml` (MySQL, Redis, Mailpit), Pest, Larastan, Pint, repo hygiene files (see checklist) | `make up && make test` passes on a fresh clone |
 | 0.3 Four-database CI ✓ | GitHub Actions matrix (mysql, mariadb, pgsql, sqlsrv, sqlite unit), owner and `app` DB roles per dialect, Larastan and Pint jobs | All jobs green. A test proves `app` can't update an append-only table. `main` protected with these as required checks |
-| 0.4 API shell | `/api/v1` routing, problem-details handler, cursor-pagination helper, security headers, Scramble at `/docs/api` with the committed spec and a drift check, `/up` health check | Error-shape, header and drift tests pass |
+| 0.4 API shell ✓ | `/api/v1` routing, problem-details handler, cursor-pagination helper, security headers, Scramble at `/docs/api` with the committed spec and a drift check, `/up` health check | Error-shape, header and drift tests pass |
 | 0.5 Auth and RBAC | Users, roles, `Permission` enum, `RolePermissions` with the doc-match test, Sanctum SPA login and device tokens, login rate limit, `audit_logs` writer | Doc-match tests for the permission matrix and transition table pass. Login works for each seeded role |
 | 0.6 Production stack and Codespaces | `compose.prod.yaml`, CI boot and smoke test, `.devcontainer/`, `DEPLOY.md` stub | The prod stack boots in CI and the smoke test passes. Codespaces opens to a working API |
 
@@ -125,7 +125,7 @@ From the new-project playbook. Ticked as slices land.
 - [x] README (what it is, stack, run, test), `.gitignore`, `.gitattributes`, `.editorconfig`, `.env.example`, version pins (`.nvmrc`, `composer.json` platform) — 0.2. Badges land with CI in 0.3; `packageManager` with the web app in 2A
 - [x] `main` protected: PRs required, squash only, force-push blocked, strict required checks matching the CI job names — 0.3
 - [x] `.github/pull_request_template.md` (summary, test plan, decisions to check) — 0.2
-- [ ] CI on every PR: lint, static analysis, format check, unit, integration on four databases (done in 0.3), OpenAPI drift (0.4); e2e from 2A
+- [x] CI on every PR: lint, static analysis, format check, unit, integration on four databases (0.3), OpenAPI drift (0.4). e2e joins from 2A
 - [x] LICENSE, SECURITY.md, CONTRIBUTING.md, CLAUDE.md (environment quirks), Dependabot — 0.2
 
 **Product shell** (from batch 2A)
@@ -136,9 +136,9 @@ From the new-project playbook. Ticked as slices land.
 - [ ] Responsive: staff screens desktop-first; customer portal and warehouse screens work on phones too
 
 **Backend and data**
-- [ ] Health endpoint, API reference page, problem-details errors with codes, one list and pagination contract — 0.4
+- [x] Health endpoint, API reference page, problem-details errors with codes, one list and pagination contract — 0.4
 - [ ] Auth, RBAC (permissions in code), append-only audit log, restricted DB role (done in 0.3) — 0.5
-- [ ] Security headers, rate limits on auth, secure cookies, no secrets in the repo, demo users only in `local`/`demo` — 0.4/0.5
+- [ ] Security headers (done in 0.4), rate limits on auth, secure cookies, no secrets in the repo, demo users only in `local`/`demo` — 0.5
 - [ ] Docker Compose (DB, Redis, mail catcher), seeded demo data, one command for e2e on a fresh DB — 0.2/1.3
 
 **Delivery**

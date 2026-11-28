@@ -49,10 +49,12 @@ flowchart LR
 │  │  │  ├─ Stock/           PostStockMovement, ReserveStock, ReleaseStock, RecordCount, ...
 │  │  │  └─ Invoices/        InvoiceOrder, MarkInvoicePaid, VoidInvoice
 │  │  ├─ Domain/             value objects and rules with no I/O: Money, PriceResolver, OrderTransitions
-│  │  ├─ Http/               thin controllers, form requests, resources, middleware
+│  │  ├─ Http/               thin controllers, form requests, resources, middleware,
+│  │  │                      Problems/ (error catalog + renderer), Pagination/ (CursorPage)
 │  │  ├─ Policies/
 │  │  ├─ Reports/            ReportQueries interface + one implementation per dialect
-│  │  └─ Auth/               Permission enum, RolePermissions
+│  │  ├─ Auth/               Permission enum, RolePermissions
+│  │  └─ Support/            infrastructure: Database/ (roles and grants), OpenApi/ (Scramble extensions)
 │  ├─ database/              migrations, seeders, factories, db-init/ (role scripts per dialect)
 │  └─ tests/                 Unit, Feature, Concurrency (real parallel processes)
 ├─ web/                      React app
@@ -103,7 +105,8 @@ No paid host ([ADR 0007](adr/0007-codespaces-demo-no-paid-host.md)). The demo ru
 
 ## Security baseline
 
-- Security headers (CSP, HSTS in production, `X-Content-Type-Options`, `Referrer-Policy`, frame denial) set by middleware, with a test asserting them.
+- Security headers on every response (`App\Http\Middleware\SecurityHeaders`, asserted in `ShellTest`): `nosniff`, frame denial, `Referrer-Policy: no-referrer`, COOP/CORP, a minimal `Permissions-Policy`, and a CSP of `default-src 'none'`. The one exception is the API reference page at `/docs/api`, which may load Stoplight Elements from unpkg. HSTS is sent over HTTPS in production. `X-Powered-By` is stripped.
+- `/up` pings the database, so it fails when the database is unreachable.
 - Rate limits on login and token minting.
 - No secrets in the repo: `.env.example` only.
 - Uploaded CSVs and generated PDFs live on a private disk and are served through signed, expiring URLs.
