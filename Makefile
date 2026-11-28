@@ -1,14 +1,16 @@
 # Everything runs inside the `app` container (PHP 8.4). The host needs only Docker and make.
 COMPOSE := docker compose
 APP     := $(COMPOSE) exec -T app
+RUN     := $(COMPOSE) run --rm --no-deps -T app
 
 .PHONY: up down reset shell test lint fmt fmt-check stan migrate fresh help
 
 up: ## Build and start the stack, install dependencies, migrate
-	$(COMPOSE) up -d --build --wait
-	$(APP) composer install --no-interaction --no-progress
-	$(APP) sh -c '[ -f .env ] || cp .env.example .env'
-	$(APP) sh -c 'grep -q "^APP_KEY=base64" .env || php artisan key:generate --no-interaction'
+	$(COMPOSE) build
+	$(RUN) composer install --no-interaction --no-progress
+	$(RUN) sh -c '[ -f .env ] || cp .env.example .env'
+	$(RUN) sh -c 'grep -q "^APP_KEY=base64" .env || php artisan key:generate --no-interaction'
+	$(COMPOSE) up -d --wait
 	$(APP) php artisan migrate --force
 
 down: ## Stop the stack (keeps data)
