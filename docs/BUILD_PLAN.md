@@ -23,7 +23,7 @@
 
 | Slice | Scope | Done when |
 |---|---|---|
-| 0.2 Repo and scaffold | Laravel 13 in `api/`, `compose.yaml` (MySQL, Redis, Mailpit), Pest, Larastan, Pint, repo hygiene files (see checklist) | `make up && make test` passes on a fresh clone |
+| 0.2 Repo and scaffold ✓ | Laravel 13 in `api/`, `compose.yaml` (MySQL, Redis, Mailpit), Pest, Larastan, Pint, repo hygiene files (see checklist) | `make up && make test` passes on a fresh clone |
 | 0.3 Four-database CI | GitHub Actions matrix (mysql, mariadb, pgsql, sqlsrv, sqlite unit), owner and `app` DB roles per dialect, Larastan and Pint jobs | All jobs green. A test proves `app` can't update an append-only table. `main` protected with these as required checks |
 | 0.4 API shell | `/api/v1` routing, problem-details handler, cursor-pagination helper, security headers, Scramble at `/docs/api` with the committed spec and a drift check, `/up` health check | Error-shape, header and drift tests pass |
 | 0.5 Auth and RBAC | Users, roles, `Permission` enum, `RolePermissions` with the doc-match test, Sanctum SPA login and device tokens, login rate limit, `audit_logs` writer | Doc-match tests for the permission matrix and transition table pass. Login works for each seeded role |
@@ -122,11 +122,11 @@ Calls made in these docs. All accepted as written on 2026-11-28.
 From the new-project playbook. Ticked as slices land.
 
 **Repo and GitHub**
-- [ ] README (what it is, stack, run, test, badges), `.gitignore`, `.gitattributes`, `.editorconfig`, `.env.example`, version pins (`.nvmrc`, `composer.json` platform, `packageManager`) — 0.2
+- [x] README (what it is, stack, run, test), `.gitignore`, `.gitattributes`, `.editorconfig`, `.env.example`, version pins (`.nvmrc`, `composer.json` platform) — 0.2. Badges land with CI in 0.3; `packageManager` with the web app in 2A
 - [ ] `main` protected: PRs required, squash only, force-push blocked, strict required checks matching the CI job names — 0.3
-- [ ] `.github/pull_request_template.md` (summary, test plan, decisions to check) — 0.2
+- [x] `.github/pull_request_template.md` (summary, test plan, decisions to check) — 0.2
 - [ ] CI on every PR: lint, static analysis, format check, unit, integration on four databases, OpenAPI drift; e2e from 2A — 0.3/0.4
-- [ ] LICENSE, SECURITY.md, CONTRIBUTING.md, CLAUDE.md (environment quirks), Dependabot — 0.2
+- [x] LICENSE, SECURITY.md, CONTRIBUTING.md, CLAUDE.md (environment quirks), Dependabot — 0.2
 
 **Product shell** (from batch 2A)
 - [ ] SVG favicon, a title per route, app name and tagline, theme-color, 404 and error pages
