@@ -14,6 +14,10 @@ DB_ENV_pgsql   := -e DB_CONNECTION=pgsql   -e DB_HOST=pgsql   -e DB_PORT=5432 -e
 DB_ENV_sqlsrv  := -e DB_CONNECTION=sqlsrv  -e DB_HOST=sqlsrv  -e DB_PORT=1433 -e DB_ROOT_USERNAME=sa       -e DB_ROOT_PASSWORD=Suki-Dev-Root-1 -e DB_TRUST_SERVER_CERTIFICATE=true
 TEST_RUN := $(COMPOSE) run --rm --no-deps -T $(DB_ENV_$(DB)) -e DB_DATABASE=suki_test app
 
+# Scramble reads column types from a live schema. Always MySQL, in a database of
+# its own that is rebuilt each time, so the spec never depends on dev data.
+OPENAPI_RUN := $(COMPOSE) run --rm --no-deps -T $(DB_ENV_mysql) -e DB_DATABASE=suki_openapi app
+
 ifeq ($(DB_ENV_$(DB)),)
 $(error Unknown DB=$(DB). Use mysql, mariadb, pgsql or sqlsrv)
 endif
@@ -64,7 +68,10 @@ stan: ## Larastan
 	$(RUN) vendor/bin/phpstan analyse --no-progress --memory-limit=1G
 
 openapi: ## Regenerate api/openapi.json from the code (commit the result)
-	$(RUN) php artisan scramble:export --path=openapi.json
+	$(COMPOSE) up -d --wait mysql
+	$(OPENAPI_RUN) php artisan db:bootstrap
+	$(OPENAPI_RUN) php artisan migrate:fresh --database=owner --force
+	$(OPENAPI_RUN) php artisan scramble:export --path=openapi.json
 
 migrate: ## Run migrations as the owner role
 	$(APP) php artisan migrate --database=owner
