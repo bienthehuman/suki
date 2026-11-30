@@ -4,6 +4,10 @@ Every change to the published contract (`api/openapi.json`) gets an entry here. 
 
 Until v1 ships, minor versions may break. After that, `/api/v1` only grows.
 
+## 0.2.1 (2026-11-30)
+
+- `UserResource.permissions` is documented as a list of `Permission`. It was a set of fixed-length tuples, one per role. Responses are unchanged.
+
 ## 0.2.0 (2026-11-29)
 
 - `POST /auth/login`, `POST /auth/logout`, `GET /me` (cookie sessions for the web app).

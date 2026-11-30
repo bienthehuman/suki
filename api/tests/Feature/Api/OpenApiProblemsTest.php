@@ -42,3 +42,8 @@ it('documents every error of every endpoint as a problem', function () {
 
     expect($checked)->toBeGreaterThan(5);
 });
+
+it('documents permissions as a plain list, so adding one never breaks a client', function () {
+    expect($this->getJson('/docs/api.json')->json('components.schemas.UserResource.properties.permissions'))
+        ->toBe(['type' => 'array', 'items' => ['$ref' => '#/components/schemas/Permission']]);
+});
