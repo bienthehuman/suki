@@ -18,7 +18,7 @@
 |---|---|---|
 | `tests/Unit` | SQLite, in memory | Pure logic: `Money`, `PriceResolver`, the transition table |
 | `tests/Feature` | All four databases | Actions and HTTP endpoints through the real database, migrated as `owner` and run as `app` |
-| `tests/Concurrency` | All four databases | Real parallel processes (tests 1–3) |
+| `tests/Concurrency` | All four databases | Real parallel processes (`Tests\Concurrency\Parallel`), with committed data |
 | `tests/Unit/Docs` | No database | Doc-match tests: problem types (0.4), permission matrix and transition table (0.5). They read `docs/` directly |
 
 - Every acceptance test is named after its number, e.g. `it('T1: reserves exactly the last 5 units under 20 parallel submits')`, so the README can link straight to it.

@@ -15,4 +15,10 @@ enum OrderStatus: string
     case Invoiced = 'invoiced';
     case Cancelled = 'cancelled';
     case Rejected = 'rejected';
+
+    /** @return list<self> statuses whose orders hold a stock reservation (docs/LIFECYCLE.md) */
+    public static function reserving(): array
+    {
+        return [self::PendingApproval, self::Approved, self::Picking, self::Packed];
+    }
 }

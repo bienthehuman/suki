@@ -32,7 +32,7 @@ Set `WEB_DOMAIN` (for example `app.example.com`). It must share the API's parent
 |---|---|
 | `mysql` | root, owner and app passwords |
 | `migrate` (one-off) | owner and app passwords, `APP_KEY` |
-| `app` | app password, `APP_KEY` |
+| `app`, `scheduler` | app password, `APP_KEY` |
 
 The app runs as an ordinary user with every Linux capability dropped, and its database role can't change the schema or rewrite append-only tables. Anyone who can run Docker on the host can read every secret.
 
@@ -40,6 +40,7 @@ The app runs as an ordinary user with every Linux capability dropped, and its da
 
 - **Backups.** Schedule `mysqldump` before holding real data.
 - **A TLS-terminating proxy in front.** Trusted proxies aren't configured, so client IPs (and the login rate limit) would be wrong. Let Caddy terminate TLS.
-- **Queue workers and the scheduler.** They join the stack with the first job.
+- **Queue workers.** They join the stack with the first queued job.
+- **Alerting.** `stock:reconcile` runs nightly and logs drift as critical; nothing forwards that log.
 - **Databases other than MySQL** in the production stack.
 - **Per-IP login limit.** The limit is per email and IP. Add one before exposing this publicly (see the backlog).

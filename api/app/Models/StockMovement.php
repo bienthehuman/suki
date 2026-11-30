@@ -28,6 +28,6 @@ class StockMovement extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['qty' => 'integer', 'type' => MovementType::class, 'created_at' => 'datetime'];
+        return ['product_id' => 'integer', 'warehouse_id' => 'integer', 'reverses_movement_id' => 'integer', 'created_by' => 'integer', 'qty' => 'integer', 'type' => MovementType::class, 'created_at' => 'datetime'];
     }
 }

@@ -38,14 +38,14 @@
 | Slice | Scope | Tests |
 |---|---|---|
 | 1.1 Full schema ✓ | Migrations for the rest of the [data model](DATA_MODEL.md) (`customers`, `users` and `audit_logs` exist since 0.5; `customers.price_list_id` is added here), CHECK constraints, `Money`, factories | One test per CHECK proves it fires on all four |
-| 1.2 Ledger | `PostStockMovement`, receipts, adjustments, reversals, counts, `stock:reconcile` with both invariants | **7** (seeded random workload) |
+| 1.2 Ledger ✓ | `PostStockMovement`, receipts, adjustments, reversals, counts, `stock:reconcile` with both invariants | **7** (seeded random workload) |
 | 1.3 Demo seeders | 300+ products, 40 customers, price lists. History is built through actions later, in 1.7 | Seed then reconcile is clean |
 
 ### Batch 1B: submit (the highest-risk batch)
 
 | Slice | Scope | Tests |
 |---|---|---|
-| 1.4 Reservations under concurrency | `ReserveStock`, `ReleaseStock`, the naive version for comparison, the parallel-process test harness | **1** (20 parallel requests for the last 5 units, naive vs real, recorded), **2** |
+| 1.4 Reservations under concurrency | `ReserveStock`, `ReleaseStock`, the naive version for comparison (the parallel-process harness exists since 1.2) | **1** (20 parallel requests for the last 5 units, naive vs real, recorded), **2** |
 | 1.5 Pricing and credit | `PriceResolver` tiers, exposure query, customer lock | **3**, **4** |
 | 1.6 Drafts and submit | `CreateDraftOrder`, `ReplaceDraftLines`, `SubmitOrder` with all four rules in one transaction; 409 lists every short line | Submit-path feature tests |
 
@@ -166,7 +166,9 @@ Ideas that came up and don't belong in a current slice.
 |---|---|---|
 | Per-IP login limit (today: per email and IP) | 0.5 | Before any public hosting |
 | Trusted proxies, backups | 0.6 | Before any public hosting |
-| Queue worker and scheduler in `compose.prod.yaml` | 0.6 | With the first job (1.2 or 2D) |
+| Queue worker in `compose.prod.yaml` | 0.6 | With the first queued job (2D) |
+| Endpoints for receipts, counts, adjustments, reversals, products and warehouses | 1.2 (actions only) | 1.8, with policies |
+| Stop receiving inactive products | 1.2 | 1.8 |
 | Smoke test places an order | 0.6 (ARCHITECTURE) | 1.6 |
 | Amend an approved order's lines (re-reserve the difference) | D4 resolution path | v1 (2B) |
 | Stale-pending report: orders waiting for approval more than N hours | ADR 0002 | v1 (2E) |

@@ -28,6 +28,6 @@ class Customer extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['credit_limit' => MoneyCast::class, 'is_on_hold' => 'boolean', 'is_active' => 'boolean'];
+        return ['price_list_id' => 'integer', 'sales_rep_id' => 'integer', 'credit_limit' => MoneyCast::class, 'is_on_hold' => 'boolean', 'is_active' => 'boolean'];
     }
 }

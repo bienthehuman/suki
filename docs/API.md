@@ -40,6 +40,7 @@ Each `type` is a URI ending in the slug below (`https://<app>/problems/<slug>`) 
 | `invalid-transition` | 409 | Invalid status change | The order's status doesn't allow this action |
 | `stale-draft` | 409 | Draft changed elsewhere | `version` on a draft edit doesn't match |
 | `count-below-reserved` | 409 | Count below reserved stock | A count would leave less on hand than is reserved |
+| `already-reversed` | 409 | Already reversed | The stock movement was reversed before |
 | `already-invoiced` | 409 | Already invoiced | The order already has a live invoice |
 | `validation` | 422 | Validation failed | Input fails validation; `errors` maps each field to its messages |
 | `barcode-mismatch` | 422 | Barcode does not match | Scanned barcode isn't the pick line's product |

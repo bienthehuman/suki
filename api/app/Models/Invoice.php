@@ -40,6 +40,6 @@ class Invoice extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['amount' => MoneyCast::class, 'issued_at' => 'datetime', 'due_date' => 'date', 'paid_at' => 'datetime', 'voided_at' => 'datetime'];
+        return ['order_id' => 'integer', 'amount' => MoneyCast::class, 'issued_at' => 'datetime', 'due_date' => 'date', 'paid_at' => 'datetime', 'voided_at' => 'datetime'];
     }
 }

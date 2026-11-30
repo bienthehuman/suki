@@ -93,7 +93,7 @@ From the skeleton onwards, the app never connects as the database owner.
 | Role | Used by | Rights |
 |---|---|---|
 | `owner` | Migrations only (`php artisan migrate --database=owner`) | Owns the schema; DDL |
-| `app` | The running app, queue workers, tests (the default connection) | `SELECT, INSERT, UPDATE, DELETE` on every table **except** the append-only ones in `config('database.append_only')` (`stock_movements`, `audit_logs`), where it has `SELECT, INSERT` only. No DDL |
+| `app` | The running app, queue workers, tests (the default connection) | `SELECT, INSERT, UPDATE, DELETE` on every table **except** the append-only ones in `config('database.append_only')` (`stock_movements`, `stock_reversals`, `audit_logs`), where it has `SELECT, INSERT` only. No DDL |
 
 - `php artisan db:bootstrap` creates the database and both roles as the server superuser. It's for dev and CI only; in production, MySQL's first start creates the roles (`docker/prod/mysql-init.sh`, see [DEPLOY.md](../DEPLOY.md)).
 - `App\Support\Database\DatabaseRoles` re-applies the app role's grants after every migration run (a `MigrationsEnded` listener), because `migrate:fresh` recreates tables. `php artisan db:grants` runs it by hand.

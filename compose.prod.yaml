@@ -51,6 +51,16 @@ services:
       timeout: 5s
       retries: 24
 
+  # Runs routes/console.php, including the nightly stock:reconcile. Drift is logged as critical.
+  scheduler:
+    <<: *app
+    environment: *app-env
+    command: php artisan schedule:work
+    healthcheck: { disable: true }
+    depends_on:
+      mysql: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
   # One-off: `docker compose run --rm migrate`. The only place with the owner role.
   migrate:
     <<: *app

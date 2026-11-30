@@ -165,7 +165,7 @@ return [
     | Tables the app role may only SELECT and INSERT. Grants are re-applied
     | after every migration run (App\Support\Database\DatabaseRoles).
     */
-    'append_only' => ['audit_logs', 'stock_movements'],
+    'append_only' => ['audit_logs', 'stock_movements', 'stock_reversals'],
 
     'migrations' => [
         'table' => 'migrations',

@@ -36,6 +36,6 @@ class PickListLine extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['qty_to_pick' => 'integer', 'qty_picked' => 'integer', 'picked_at' => 'datetime'];
+        return ['pick_list_id' => 'integer', 'order_line_id' => 'integer', 'qty_to_pick' => 'integer', 'qty_picked' => 'integer', 'picked_at' => 'datetime'];
     }
 }
