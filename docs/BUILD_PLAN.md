@@ -27,7 +27,7 @@
 | 0.3 Four-database CI ✓ | GitHub Actions matrix (mysql, mariadb, pgsql, sqlsrv, sqlite unit), owner and `app` DB roles per dialect, Larastan and Pint jobs | All jobs green. A test proves `app` can't update an append-only table. `main` protected with these as required checks |
 | 0.4 API shell ✓ | `/api/v1` routing, problem-details handler, cursor-pagination helper, security headers, Scramble at `/docs/api` with the committed spec and a drift check, `/up` health check | Error-shape, header and drift tests pass |
 | 0.5 Auth and RBAC ✓ | Users, roles, `Permission` enum, `RolePermissions` with the doc-match test, Sanctum SPA login and device tokens, login rate limit, `audit_logs` writer | Doc-match tests for the permission matrix and transition table pass. Login works for each seeded role |
-| 0.6 Production stack and Codespaces (Codespaces starts; login and "Try it" there not yet confirmed) | `compose.prod.yaml`, CI boot and smoke test, `.devcontainer/`, `DEPLOY.md` stub | The prod stack boots in CI and the smoke test passes. Codespaces opens to a working API |
+| 0.6 Production stack and Codespaces ✓ | `compose.prod.yaml`, CI boot and smoke test, `.devcontainer/`, `DEPLOY.md` stub | The prod stack boots in CI and the smoke test passes. Codespaces opens to a working API |
 
 **Gate 0:** tag `v0.1.0`.
 
@@ -142,7 +142,7 @@ From the new-project playbook. Ticked as slices land.
 - [ ] Docker Compose (DB, Redis, mail catcher), seeded demo data, one command for e2e on a fresh DB — 0.2/1.3
 
 **Delivery**
-- [ ] Deploy target chosen (ADR 0007), prod stack booted in CI, release tag per gate, demo logins in Codespaces — 0.6. Each codespace is private to its user and rebuilt from scratch, so a nightly reset isn't needed
+- [x] Deploy target chosen (ADR 0007), prod stack booted in CI, release tag per gate (from `v0.1.0`), demo logins in Codespaces — 0.6. Each codespace is private to its user and rebuilt from scratch, so a nightly reset isn't needed
 - [x] Docs index, ADRs, conventions, this build plan with its backlog — 0.1
 
 ## Portfolio-ready checklist

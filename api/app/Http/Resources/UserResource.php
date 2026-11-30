@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources;
 
+use App\Auth\Permission;
 use App\Auth\RolePermissions;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -21,6 +22,7 @@ final class UserResource extends JsonResource
             'email' => $this->email,
             'role' => $this->role,
             'customer_id' => $this->customer_id,
+            /** @var list<Permission> */
             'permissions' => RolePermissions::for($this->role),
         ];
     }
