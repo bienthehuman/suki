@@ -16,6 +16,7 @@ Read [docs/README.md](docs/README.md) first. The docs are the source of truth; u
 - **Changed the API?** Run `make openapi`, commit `api/openapi.json`, and add an entry to `docs/API_CHANGELOG.md`; the `openapi` CI job checks both.
 - **`make openapi` needs a database:** Scramble reads columns for model-backed resources. It rebuilds its own MySQL database, `suki_openapi`, every run.
 - **Production stack:** `scripts/ci-production.sh` boots it in its own compose project on ports 28080/28443 and removes only that. Header checks belong in `scripts/smoke.sh`: in-process tests can't see what PHP or Caddy adds.
+- **`make up` on an empty volume** must create the DB roles before the app starts (its health check uses the app role). The `fresh-setup` CI job covers it; your own volume will hide a break.
 - **Errors:** throw a `ProblemException` subclass (it names its `ProblemType`) for business-rule failures. Adding a `ProblemType` case means adding its row to the `problem-types` table in `docs/API.md`. `ProblemRenderer` runs *before* Laravel converts framework exceptions, so new framework exception kinds may need mapping there.
 - **Auth in tests:** cookie login needs an `Origin` listed in `sanctum.stateful`. Guards cache the user between requests in one test, so call `app('auth')->forgetGuards()`. CSRF checks are skipped unless the environment is changed from `testing`.
 - Use `--compact` (or `make test`) for test output, to keep logs short.
