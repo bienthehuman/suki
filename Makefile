@@ -16,7 +16,7 @@ TEST_RUN := $(COMPOSE) run --rm --no-deps -T $(DB_ENV_$(DB)) -e DB_DATABASE=suki
 
 # Scramble reads column types from a live schema. Always MySQL, in a database of
 # its own that is rebuilt each time, so the spec never depends on dev data.
-OPENAPI_RUN := $(COMPOSE) run --rm --no-deps -T $(DB_ENV_mysql) -e DB_DATABASE=suki_openapi app
+OPENAPI_RUN := $(COMPOSE) run --rm --no-deps -T $(DB_ENV_mysql) -e DB_DATABASE=suki_openapi -e APP_URL=http://localhost:8280 app
 
 ifeq ($(DB_ENV_$(DB)),)
 $(error Unknown DB=$(DB). Use mysql, mariadb, pgsql or sqlsrv)
