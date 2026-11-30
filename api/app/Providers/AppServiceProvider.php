@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\PersonalAccessToken;
@@ -29,6 +30,12 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Build URLs from APP_URL, never from the request: the Host header is
+        // client-controlled, and behind Codespaces' proxy it says localhost.
+        $url = config()->string('app.url');
+        URL::useOrigin($url);
+        URL::forceScheme(str_starts_with($url, 'https://') ? 'https' : 'http');
+
         // Migrations run as the owner role. Afterwards, (re)grant the app role,
         // since migrate:fresh recreates tables and some dialects drop their grants.
         Event::listen(MigrationsEnded::class, function (): void {

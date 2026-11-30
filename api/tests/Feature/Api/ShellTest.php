@@ -16,6 +16,14 @@ it('serves the API reference and its OpenAPI 3.1 document publicly', function ()
     expect($this->getJson('/docs/api.json')->json('openapi'))->toStartWith('3.1');
 });
 
+it('builds links from APP_URL, not from the Host header', function () {
+    $app = config('app.url');
+
+    $this->getJson('http://evil.example/api/v1')->assertOk()->assertJsonPath('docs', $app.'/docs/api');
+    $this->getJson('http://evil.example/docs/api.json')->assertOk()->assertJsonPath('servers.0.url', $app.'/api/v1');
+    $this->get('http://evil.example/')->assertRedirect($app.'/docs/api');
+});
+
 it('redirects / to the API reference', function () {
     $this->get('/')->assertRedirect('/docs/api');
 });
