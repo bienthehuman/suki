@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Factories;
 
+use App\Domain\Money;
 use App\Models\Customer;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -16,7 +17,7 @@ class CustomerFactory extends Factory
         return [
             'code' => fake()->unique()->bothify('CUST-####??'),
             'name' => fake()->company(),
-            'credit_limit' => 10_000_000,
+            'credit_limit' => Money::centavos(10_000_000),
             'payment_terms_days' => 30,
         ];
     }

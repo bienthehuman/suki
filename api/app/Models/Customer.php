@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Casts\MoneyCast;
+use App\Domain\Money;
 use Database\Factories\CustomerFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -11,9 +13,13 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * @property int $id
+ * @property Money $credit_limit
+ * @property int|null $price_list_id
+ * @property int|null $sales_rep_id
+ * @property bool $is_on_hold
  * @property bool $is_active
  */
-#[Fillable(['code', 'name', 'credit_limit', 'payment_terms_days', 'sales_rep_id'])]
+#[Fillable(['code', 'name', 'credit_limit', 'payment_terms_days', 'sales_rep_id', 'price_list_id'])]
 class Customer extends Model
 {
     /** @use HasFactory<CustomerFactory> */
@@ -22,6 +28,6 @@ class Customer extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['credit_limit' => 'integer', 'is_on_hold' => 'boolean', 'is_active' => 'boolean'];
+        return ['credit_limit' => MoneyCast::class, 'is_on_hold' => 'boolean', 'is_active' => 'boolean'];
     }
 }

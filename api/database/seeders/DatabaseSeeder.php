@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Database\Seeders;
 
 use App\Auth\Role;
+use App\Domain\Money;
 use App\Models\Customer;
 use App\Models\User;
+use App\Models\Warehouse;
 use Illuminate\Database\Seeder;
 use RuntimeException;
 
@@ -23,8 +25,10 @@ class DatabaseSeeder extends Seeder
 
         $customer = Customer::query()->firstOrCreate(
             ['code' => 'DEMO'],
-            ['name' => 'Demo Customer', 'credit_limit' => 10_000_000, 'payment_terms_days' => 30],
+            ['name' => 'Demo Customer', 'credit_limit' => Money::centavos(10_000_000), 'payment_terms_days' => 30],
         );
+
+        $warehouse = Warehouse::query()->firstOrCreate(['code' => 'MAIN'], ['name' => 'Main warehouse']);
 
         foreach (Role::cases() as $role) {
             User::query()->firstOrNew(['email' => $role->value.'@suki.test'])->forceFill([
@@ -32,6 +36,7 @@ class DatabaseSeeder extends Seeder
                 'password' => $password,
                 'role' => $role,
                 'customer_id' => $role === Role::Customer ? $customer->id : null,
+                'warehouse_id' => $role === Role::Warehouse ? $warehouse->id : null,
             ])->save();
         }
 

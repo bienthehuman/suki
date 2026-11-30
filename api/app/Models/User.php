@@ -29,6 +29,7 @@ use Laravel\Sanctum\PersonalAccessToken;
  * @property string $password
  * @property Role $role
  * @property int|null $customer_id
+ * @property int|null $warehouse_id
  * @property bool $is_active
  * @property Carbon|null $last_login_at
  * @property-read Customer|null $customer
@@ -76,6 +77,7 @@ class User extends Authenticatable
             'role' => Role::class,
             'is_active' => 'boolean',
             'customer_id' => 'integer',
+            'warehouse_id' => 'integer',
         ];
     }
 }

@@ -30,6 +30,9 @@ CI and local runs use the same command: `make test DB=pgsql` (and so on) starts 
 | Enums and JSON | Native types differ | Statuses are strings plus a CHECK. JSON holds audit data only and is never queried inside |
 | Text matching | MySQL and MariaDB collations are case-insensitive by default; PostgreSQL isn't | SKUs and barcodes upper-cased on write. Catalog search lower-cases both sides. A search test runs on all four |
 | Partial and filtered unique indexes | Supported on PostgreSQL and SQL Server only | Not used. "One live invoice per order" is enforced in the action under a lock |
+| Nullable unique columns | SQL Server allows one NULL; the others allow many | Not used |
+| NULL in a CHECK | All four *accept* a row when the CHECK evaluates to NULL | Spell out `IS NOT NULL` in every branch |
+| Unsigned integers | `on_hand - reserved` fails on MySQL if unsigned; PostgreSQL and SQL Server have none | Quantities are signed, with a CHECK |
 | Upserts | Syntax and lock behaviour differ | Avoided on hot paths: `stock_levels` rows are created up front ([DATA_MODEL.md](DATA_MODEL.md)) |
 | Sequences | Each dialect has its own | `number_sequences` table with `lockForUpdate()` |
 | Grants | Syntax differs, and so does what survives `DROP TABLE` | `App\Support\Database\DatabaseRoles` holds one implementation per dialect, re-applied after every migration run. MySQL and MariaDB need a database-level `SELECT` before the app role can even connect, and keep table grants after a drop (so they're reset first). PostgreSQL uses schema-wide grants plus `REVOKE` on append-only tables. SQL Server uses a schema grant plus `DENY`. `AppRoleGrantsTest` proves it on all four |

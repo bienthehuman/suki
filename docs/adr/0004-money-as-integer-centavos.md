@@ -9,7 +9,7 @@ Floats can't represent most decimal amounts exactly. `DECIMAL` works, but behave
 
 ## Decision
 
-Store every amount as `BIGINT` centavos, and wrap it in an immutable `Money` value object for arithmetic, allocation and formatting. One currency (PHP), from config.
+Store every amount as `BIGINT` centavos, and wrap it in an immutable `Money` value object for arithmetic and formatting (it throws on overflow rather than becoming a float). One currency (PHP), from config.
 
 ## Consequences
 

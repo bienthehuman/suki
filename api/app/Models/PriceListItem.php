@@ -1,0 +1,32 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models;
+
+use App\Casts\MoneyCast;
+use App\Domain\Money;
+use Database\Factories\PriceListItemFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * @property int $id
+ * @property int $price_list_id
+ * @property int $product_id
+ * @property int $min_qty
+ * @property Money $unit_price
+ */
+#[Fillable(['price_list_id', 'product_id', 'min_qty', 'unit_price'])]
+class PriceListItem extends Model
+{
+    /** @use HasFactory<PriceListItemFactory> */
+    use HasFactory;
+
+    /** @return array<string, string> */
+    protected function casts(): array
+    {
+        return ['unit_price' => MoneyCast::class, 'min_qty' => 'integer'];
+    }
+}

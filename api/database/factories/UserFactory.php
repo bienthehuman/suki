@@ -7,6 +7,7 @@ namespace Database\Factories;
 use App\Auth\Role;
 use App\Models\Customer;
 use App\Models\User;
+use App\Models\Warehouse;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -54,6 +55,7 @@ class UserFactory extends Factory
         return $this->state(fn () => [
             'role' => $role,
             'customer_id' => $role === Role::Customer ? Customer::factory() : null,
+            'warehouse_id' => $role === Role::Warehouse ? Warehouse::factory() : null,
         ]);
     }
 }
