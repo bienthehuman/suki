@@ -1,0 +1,96 @@
+# Production stack. See DEPLOY.md. Run through scripts/deploy.sh.
+# Secrets are split: the root password stays in mysql, and the owner password in
+# mysql and migrate. The running app holds nothing but its restricted role.
+name: suki-prod
+
+x-app: &app
+  image: suki-prod
+  restart: unless-stopped
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+x-app-env: &app-env
+  APP_NAME: Suki
+  APP_ENV: ${APP_ENV:-production}
+  APP_DEBUG: "false"
+  APP_KEY: ${APP_KEY:?set in .env.production}
+  APP_URL: https://${DOMAIN:?set in .env.production}
+  SERVER_NAME: ${DOMAIN}
+  LOG_CHANNEL: stderr
+  DB_CONNECTION: mysql
+  DB_HOST: mysql
+  DB_DATABASE: suki
+  DB_USERNAME: suki_app
+  DB_PASSWORD: ${DB_APP_PASSWORD:?set in .env.production}
+  SESSION_DRIVER: database
+  SESSION_SECURE_COOKIE: "true"
+  CACHE_STORE: redis
+  QUEUE_CONNECTION: redis
+  REDIS_HOST: redis
+  SANCTUM_STATEFUL_DOMAINS: ${WEB_DOMAIN:-${DOMAIN}}
+  CORS_ALLOWED_ORIGINS: https://${WEB_DOMAIN:-${DOMAIN}}
+
+services:
+  app:
+    <<: *app
+    build:
+      context: .
+      dockerfile: docker/prod/Dockerfile
+    environment: *app-env
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    volumes:
+      - caddy-data:/data
+    depends_on:
+      mysql: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsk --resolve \"$$SERVER_NAME:443:127.0.0.1\" \"https://$$SERVER_NAME/up\" -o /dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+
+  # One-off: `docker compose run --rm migrate`. The only place with the owner role.
+  migrate:
+    <<: *app
+    profiles: [tools]
+    restart: "no"
+    environment:
+      <<: *app-env
+      DB_OWNER_USERNAME: suki_owner
+      DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD:?set in .env.production}
+    command: php artisan migrate --database=owner --force
+    depends_on:
+      mysql: { condition: service_healthy }
+
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: suki
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?set in .env.production}
+      OWNER_PASSWORD: ${DB_OWNER_PASSWORD}
+      APP_PASSWORD: ${DB_APP_PASSWORD}
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./docker/prod/mysql-init.sh:/docker-entrypoint-initdb.d/10-roles.sh:ro
+    healthcheck:
+      # Over TCP as the app role: the init-time server listens on a socket only,
+      # so this passes only once the roles exist and the real server is up.
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$APP_PASSWORD\" mysql -h 127.0.0.1 -usuki_app -e 'SELECT 1' suki >/dev/null 2>&1"]
+      interval: 3s
+      timeout: 5s
+      retries: 60
+
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      retries: 20
+
+volumes:
+  mysql-data:
+  caddy-data:

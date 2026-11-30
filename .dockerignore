@@ -1,0 +1,11 @@
+# Build context of docker/prod/Dockerfile (the repo root). Allow-list only.
+*
+!api
+!docker/prod
+api/.env*
+api/vendor
+api/tests
+api/node_modules
+api/storage/logs/*
+api/storage/framework/**/*
+api/bootstrap/cache/*.php

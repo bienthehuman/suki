@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Boots the production stack from nothing, in its own compose project with
+# throwaway secrets, and checks it from outside and inside. Used by the
+# `production` CI job; safe to run next to a dev stack. Removes only what it made.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export COMPOSE_PROJECT_NAME="suki-smoke-$$" ENV_FILE
+ENV_FILE="$(mktemp)"
+scripts/generate-secrets.sh localhost > "$ENV_FILE"
+export HTTP_PORT="${HTTP_PORT:-28080}" HTTPS_PORT="${HTTPS_PORT:-28443}"
+c=(docker compose -f compose.prod.yaml --env-file "$ENV_FILE")
+cleanup() { code=$?; [ $code -eq 0 ] || "${c[@]}" logs --tail 60 app mysql || true; "${c[@]}" --profile tools down -v >/dev/null 2>&1 || true; rm -- "$ENV_FILE"; exit $code; }
+trap cleanup EXIT
+fail() { echo "FAIL  $1"; exit 1; }
+
+scripts/deploy.sh
+
+# The app stays in production mode; only this one-off container is in demo mode, to seed.
+password="$(openssl rand -hex 12)"
+"${c[@]}" run --rm -T -e APP_ENV=demo -e DEMO_PASSWORD="$password" app php artisan db:seed --force
+# The stateful domain is matched with its port, which is not 443 here.
+HTTPS_PORT="$HTTPS_PORT" WEB_DOMAIN="localhost:$HTTPS_PORT" "${c[@]}" up -d --wait app
+SMOKE_INSECURE=1 SMOKE_EMAIL=sales_rep@suki.test SMOKE_PASSWORD="$password" scripts/smoke.sh "https://localhost:$HTTPS_PORT"
+
+echo "-- inside the container"
+[ "$("${c[@]}" exec -T app id -u)" != 0 ] || fail "app runs as root"; echo "ok    not root"
+! "${c[@]}" exec -T app env | grep -qE '^DB_(OWNER|ROOT)|^MYSQL_ROOT' || fail "app holds privileged DB credentials"; echo "ok    no owner or root DB credentials"
+! "${c[@]}" exec -T app test -e .env || fail ".env in the image"; echo "ok    no .env in the image"
+! "${c[@]}" exec -T app test -d vendor/pestphp || fail "dev dependencies in the image"; echo "ok    no dev dependencies"
+denied() { out="$("${c[@]}" exec -T app php artisan tinker --execute "try { DB::unprepared(\"$1\"); echo 'RAN'; } catch (Throwable \$e) { echo str_contains(\$e->getMessage(), 'denied') ? 'DENIED' : \$e->getMessage(); }" 2>&1)"; [[ "$out" == *DENIED* ]] || fail "$1 -> $out"; echo "ok    refused: $1"; }
+denied "UPDATE audit_logs SET action = 'x'"
+denied "DELETE FROM audit_logs"
+denied "CREATE TABLE intruder (id int)"
+"${c[@]}" run --rm -T -e DEMO_PASSWORD=x app php artisan db:seed --force >/dev/null 2>&1 && fail "demo seeding ran in production"; echo "ok    demo seeding refused in production"
+
+echo "-- redeploy keeps data, /up notices a dead database"
+WEB_DOMAIN="localhost:$HTTPS_PORT" scripts/deploy.sh >/dev/null
+SMOKE_INSECURE=1 SMOKE_EMAIL=admin@suki.test SMOKE_PASSWORD="$password" scripts/smoke.sh "https://localhost:$HTTPS_PORT" | tail -1
+"${c[@]}" stop mysql >/dev/null 2>&1
+[ "$(curl -sk -o /dev/null -w '%{http_code}' "https://localhost:$HTTPS_PORT/up")" = 500 ] || fail "/up is not 500 without a database"; echo "ok    /up is 500 without a database"
+echo "Production stack verified."

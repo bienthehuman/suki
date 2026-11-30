@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Smoke test against a running deployment, from the outside.
+# Usage: smoke.sh <base-url>   SMOKE_EMAIL/SMOKE_PASSWORD add the login checks.
+# SMOKE_INSECURE=1 accepts the self-signed certificate used for localhost.
+set -euo pipefail
+base="${1:?usage: smoke.sh <base-url>}"
+tmp="$(mktemp -d)"; trap 'rm -r -- "$tmp"' EXIT
+jar="$tmp/jar"; fails=0
+curl_() { curl -sS --max-time 20 ${SMOKE_INSECURE:+-k} "$@"; }
+check() { if [ "$2" = "$3" ]; then echo "ok    $1"; else echo "FAIL  $1: expected [$3], got [$2]"; fails=$((fails + 1)); fi; }
+status() { curl_ -o /dev/null -w '%{http_code}' "$@" || true; }
+has() { grep -qiE "$2" "$1" && echo yes || echo no; }
+
+check "GET /up" "$(status "$base/up")" 200
+curl_ -D "$tmp/h" -o "$tmp/meta" "$base/api/v1"
+check "meta names the app" "$(has "$tmp/meta" '"name":"Suki"')" yes
+check "HSTS" "$(has "$tmp/h" '^strict-transport-security: max-age=')" yes
+check "CSP" "$(has "$tmp/h" "^content-security-policy: default-src 'none'")" yes
+check "no X-Powered-By" "$(has "$tmp/h" '^x-powered-by')" no
+check "API reference" "$(status "$base/docs/api")" 200
+curl_ -o "$tmp/docs" "$base/docs/api"
+check "no dev tools on the reference" "$(has "$tmp/docs" '_scramble/dev-tools')" no
+check "/me needs a login" "$(status "$base/api/v1/me")" 401
+curl_ -o "$tmp/404" "$base/api/v1/nope"
+check "errors are problems" "$(has "$tmp/404" 'problems.{1,2}not-found')" yes
+check "no debug details" "$(has "$tmp/404" '"debug"|/app/vendor')" no
+check ".env is not served" "$(status "$base/.env")" 404
+
+if [ -n "${SMOKE_EMAIL:-}" ]; then
+  o="Origin: $base"; j="Content-Type: application/json"
+  printf '{"email":"%s","password":"%s"}' "$SMOKE_EMAIL" "${SMOKE_PASSWORD:?}" > "$tmp/body"
+  check "login without CSRF is refused" "$(status -H "$o" -H "$j" -d "@$tmp/body" "$base/api/v1/auth/login")" 419
+  curl_ -D "$tmp/ch" -o /dev/null -c "$jar" -H "$o" "$base/sanctum/csrf-cookie"
+  check "session cookie is Secure" "$(has "$tmp/ch" 'suki-session=.*; secure.*; httponly')" yes
+  raw="$(awk '/XSRF-TOKEN/{print $7}' "$jar")"; xsrf="$(printf '%b' "${raw//%/\\x}")"
+  check "login" "$(status -b "$jar" -c "$jar" -H "$o" -H "$j" -H "X-XSRF-TOKEN: $xsrf" -d "@$tmp/body" "$base/api/v1/auth/login")" 200
+  curl_ -o "$tmp/me" -b "$jar" -H "$o" "$base/api/v1/me"
+  check "/me is that user" "$(has "$tmp/me" "\"email\":\"$SMOKE_EMAIL\"")" yes
+fi
+
+[ "$fails" -eq 0 ] && echo "Smoke test passed." || { echo "$fails check(s) failed."; exit 1; }

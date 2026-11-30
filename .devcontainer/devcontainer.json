@@ -1,0 +1,15 @@
+{
+  "name": "Suki",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {}
+  },
+  "hostRequirements": { "cpus": 2, "memory": "8gb" },
+  "postCreateCommand": ".devcontainer/setup.sh",
+  "postStartCommand": "docker compose up -d --wait",
+  "forwardPorts": [8280, 8225],
+  "portsAttributes": {
+    "8280": { "label": "Suki API", "onAutoForward": "notify" },
+    "8225": { "label": "Mailpit", "onAutoForward": "silent" }
+  }
+}

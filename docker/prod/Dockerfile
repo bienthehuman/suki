@@ -1,0 +1,27 @@
+# Production image: FrankenPHP (Caddy + PHP 8.4) serving the API over HTTPS.
+FROM dunglas/frankenphp:1-php8.4-bookworm
+
+RUN install-php-extensions pdo_mysql redis intl zip pcntl bcmath opcache \
+    && cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
+    && echo "expose_php=Off" > "$PHP_INI_DIR/conf.d/zz-suki.ini"
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+
+WORKDIR /app
+COPY api/composer.json api/composer.lock ./
+RUN composer install --no-dev --no-scripts --no-autoloader --no-interaction --no-progress
+COPY api/ ./
+COPY docker/prod/entrypoint.sh /usr/local/bin/suki-entrypoint
+
+# Runs as an ordinary user. The binary's file capability is dropped because
+# compose removes every capability and Docker already allows low ports.
+RUN chmod 755 /usr/local/bin/suki-entrypoint \
+    && mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
+    && composer dump-autoload --no-dev --optimize --no-interaction \
+    && rm /usr/bin/composer \
+    && setcap -r /usr/local/bin/frankenphp \
+    && useradd --system --uid 10001 --no-create-home suki \
+    && chown -R suki storage bootstrap/cache /data /config
+USER suki
+
+ENTRYPOINT ["suki-entrypoint"]
+CMD ["frankenphp", "run", "--config", "/etc/frankenphp/Caddyfile", "--adapter", "caddyfile"]

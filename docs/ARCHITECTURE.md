@@ -95,17 +95,17 @@ From the skeleton onwards, the app never connects as the database owner.
 | `owner` | Migrations only (`php artisan migrate --database=owner`) | Owns the schema; DDL |
 | `app` | The running app, queue workers, tests (the default connection) | `SELECT, INSERT, UPDATE, DELETE` on every table **except** the append-only ones in `config('database.append_only')` (`stock_movements`, `audit_logs`), where it has `SELECT, INSERT` only. No DDL |
 
-- `php artisan db:bootstrap` creates the database and both roles as the server superuser. It's for dev and CI only; production roles are created by the operator (`DEPLOY.md`, slice 0.6).
+- `php artisan db:bootstrap` creates the database and both roles as the server superuser. It's for dev and CI only; in production, MySQL's first start creates the roles (`docker/prod/mysql-init.sh`, see [DEPLOY.md](../DEPLOY.md)).
 - `App\Support\Database\DatabaseRoles` re-applies the app role's grants after every migration run (a `MigrationsEnded` listener), because `migrate:fresh` recreates tables. `php artisan db:grants` runs it by hand.
 - Tests migrate as `owner` and run as `app`, so a missing grant fails in CI rather than in production. `AppRoleGrantsTest` proves on all four databases that the app role can't update or delete audit rows, or change the schema.
 
 ## Hosting
 
-No paid host ([ADR 0007](adr/0007-codespaces-demo-no-paid-host.md)). The demo runs in Codespaces with seeded data. The production stack is proven by CI: `compose.prod.yaml` is built and booted on every PR, then a smoke test hits `/up`, logs in as a demo user and places an order.
+No paid host ([ADR 0007](adr/0007-codespaces-demo-no-paid-host.md)). The demo runs in Codespaces with seeded data. The production stack is proven by CI: `compose.prod.yaml` is built and booted on every PR, then `scripts/ci-production.sh` checks it from outside (HTTPS, headers, login) and inside (not root, no owner or root database credentials, append-only rules hold, redeploying keeps data). Placing an order joins in slice 1.6.
 
 ## Security baseline
 
-- Security headers on every response (`App\Http\Middleware\SecurityHeaders`, asserted in `ShellTest`): `nosniff`, frame denial, `Referrer-Policy: no-referrer`, COOP/CORP, a minimal `Permissions-Policy`, and a CSP of `default-src 'none'`. The one exception is the API reference page at `/docs/api`, which may load Stoplight Elements from unpkg. HSTS is sent over HTTPS in production. `X-Powered-By` is stripped.
+- Security headers on every response (`App\Http\Middleware\SecurityHeaders`, asserted in `ShellTest`): `nosniff`, frame denial, `Referrer-Policy: no-referrer`, COOP/CORP, a minimal `Permissions-Policy`, and a CSP of `default-src 'none'`. The one exception is the API reference page at `/docs/api`, which may load Stoplight Elements from unpkg. HSTS is sent over HTTPS in production. `X-Powered-By` is turned off in both images (`expose_php`); middleware can't remove it, because PHP adds it afterwards.
 - `/up` pings the database, so it fails when the database is unreachable.
 - Login and token minting share one limit of 5 attempts a minute per email and IP.
 - No secrets in the repo: `.env.example` only.
