@@ -24,10 +24,13 @@ endif
 
 .PHONY: up deps image install down reset shell test unit lint fmt fmt-check stan openapi migrate fresh help
 
+# The roles must exist before the app starts: its health check pings the database
+# as the app role, so `--wait` would never finish on an empty volume.
 up: deps ## Build and start the stack, install dependencies, create roles, migrate
+	$(COMPOSE) up -d --wait mysql redis
+	$(RUN) php artisan db:bootstrap --database=suki --database=suki_test
+	$(RUN) php artisan migrate --database=owner --force
 	$(COMPOSE) up -d --wait
-	$(APP) php artisan db:bootstrap --database=suki --database=suki_test
-	$(APP) php artisan migrate --database=owner --force
 
 deps: image install ## Build the image, install dependencies, create .env and the app key
 
