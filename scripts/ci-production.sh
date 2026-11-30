@@ -29,6 +29,8 @@ echo "-- inside the container"
 ! "${c[@]}" exec -T app test -d vendor/pestphp || fail "dev dependencies in the image"; echo "ok    no dev dependencies"
 "${c[@]}" exec -T app php artisan stock:reconcile >/dev/null || fail "stock:reconcile"; echo "ok    stock:reconcile runs as the app role"
 [ "$("${c[@]}" ps --status running -q scheduler | wc -l)" = 1 ] || fail "scheduler not running"; echo "ok    scheduler running"
+stuck="$("${c[@]}" exec -T scheduler sh -c "touch -d '10 minutes ago' /tmp/stale && find /tmp/stale -mmin -3 | grep -q . && echo fresh || echo stale")"
+[ "$stuck" = stale ] || fail "a stale heartbeat looks fresh"; echo "ok    a stale heartbeat is noticed"
 "${c[@]}" exec -T scheduler php artisan schedule:list | grep -q stock:reconcile || fail "reconcile not scheduled"; echo "ok    reconcile is scheduled"
 denied() { out="$("${c[@]}" exec -T app php artisan tinker --execute "try { DB::unprepared(\"$1\"); echo 'RAN'; } catch (Throwable \$e) { echo str_contains(\$e->getMessage(), 'denied') ? 'DENIED' : \$e->getMessage(); }" 2>&1)"; [[ "$out" == *DENIED* ]] || fail "$1 -> $out"; echo "ok    refused: $1"; }
 denied "UPDATE audit_logs SET action = 'x'"

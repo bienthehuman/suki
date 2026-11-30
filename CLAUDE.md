@@ -16,6 +16,7 @@ Read [docs/README.md](docs/README.md) first. The docs are the source of truth; u
 - **Changed the API?** Run `make openapi`, commit `api/openapi.json`, and add an entry to `docs/API_CHANGELOG.md`; the `openapi` CI job checks both.
 - **`make openapi` needs a database:** Scramble reads columns for model-backed resources. It rebuilds its own MySQL database, `suki_openapi`, every run.
 - **Production stack:** `scripts/ci-production.sh` boots it in its own compose project on ports 28080/28443 and removes only that. Header checks belong in `scripts/smoke.sh`: in-process tests can't see what PHP or Caddy adds.
+- **Every service in `compose.prod.yaml` needs a health check.** CI's Compose fails `up --wait` on one without; newer versions don't, so it passes locally.
 - **`make up` on an empty volume** must create the DB roles before the app starts (its health check uses the app role). The `fresh-setup` CI job covers it; your own volume will hide a break.
 - **New CHECK?** Name it `<table>_<rule>_check` and add it to `checkViolations()` in `SchemaTest`; a test compares that list with the database.
 - **Migrations must work on a seeded database from the last tag,** with the previous release still running.
