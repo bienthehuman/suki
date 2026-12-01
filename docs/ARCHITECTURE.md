@@ -68,7 +68,7 @@ flowchart LR
 ## Action classes
 
 - One class per business operation, with one public `handle()` method.
-- **Each action owns its transaction**: `DB::transaction(fn, attempts: 3)`, so a deadlock retries instead of failing. Actions called from inside another action (for example `ReserveStock` inside `SubmitOrder`) join the outer transaction and never open their own.
+- **Each action owns its transaction**: `DB::transaction(fn, attempts: 3)`, so a deadlock retries instead of failing. Actions called from inside another action (for example `ReserveStock` inside `SubmitOrder`) join the outer transaction and never open their own. `ReserveStock` and `ReleaseStock` refuse to run outside one.
 - **Each action writes its own audit log row** inside the same transaction.
 - Controllers, jobs, commands, seeders and tests all call the same actions. The seeder builds six months of history through the actions with a fixed clock, so the demo data obeys every invariant.
 - Business-rule failures throw domain exceptions (`InsufficientStock`, `InvalidTransition`, `CreditCheckFailed`, ...), which one exception handler maps to the error shape in [API.md](API.md).
@@ -77,7 +77,7 @@ flowchart LR
 
 | Problem | Mechanism | Test |
 |---|---|---|
-| Overselling | Atomic conditional `UPDATE stock_levels SET reserved = reserved + ? WHERE on_hand - reserved >= ?` | 1 |
+| Overselling | Atomic conditional `UPDATE stock_levels SET reserved = reserved + ? WHERE on_hand - reserved >= ?` (measured results in [ADR 0003](adr/0003-conditional-update-for-reservations.md#evidence)) | 1 |
 | Deadlocks between multi-line orders | Lock rows in one global order: customers → stock_levels by product_id → orders → pick lists | 2 |
 | Two orders both passing the credit check | `lockForUpdate()` on the customer row before computing exposure | 3 |
 | Lost updates on draft edits | `orders.version` checked on `PUT /lines` (409 on mismatch) | — |

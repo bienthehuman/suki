@@ -30,7 +30,7 @@ CI and local runs use the same command: `make test DB=pgsql` (and so on) starts 
 | Enums and JSON | Native types differ | Statuses are strings plus a CHECK. JSON holds audit data only and is never queried inside |
 | Text matching | MySQL and MariaDB collations are case-insensitive by default; PostgreSQL isn't | SKUs and barcodes upper-cased on write. Catalog search lower-cases both sides. A search test runs on all four |
 | Partial and filtered unique indexes | Supported on PostgreSQL and SQL Server only | Not used. "One live invoice per order" is enforced in the action under a lock |
-| Reads after a lock | Inside a transaction, MySQL serves plain reads from a snapshot that may predate the lock; MariaDB 11.6+ refuses a locking read from such a snapshot (error 1020, retried) | Decide on values from a *locking* read, or let a unique key decide (`stock_reversals`) |
+| Reads after a lock | Inside a transaction, MySQL serves plain reads from a snapshot that may predate the lock; MariaDB 11.6+ refuses a locking read from such a snapshot (error 1020, retried; 3 attempts can run out under contention) | Decide on values from a *locking* read, or let a unique key decide (`stock_reversals`). In a transaction that reserves, reserve first and read afterwards |
 | BIGINT results | SQL Server returns them as strings | Cast every id and quantity on the model; `SchemaTest` checks each documented integer |
 | Nullable unique columns | SQL Server allows one NULL; the others allow many | Not used |
 | NULL in a CHECK | All four *accept* a row when the CHECK evaluates to NULL | Spell out `IS NOT NULL` in every branch |

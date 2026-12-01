@@ -71,6 +71,8 @@ stateDiagram-v2
 ## Rules that span transitions
 
 - **Lock order.** Every action that locks more than one row locks in this order: `customers` → `stock_levels` (by `product_id` ascending) → `orders` → `pick_lists`. This extends the sorted-locking rule in `ReserveStock` to the whole system (test 2).
+- **Release once.** Stock doesn't record whose reservation it is. An action that releases must hold the order's row and check its status first, with the stock rows locked before it (`LockStockLevels`, then the order, then `ReleaseStock`). Releasing twice would free another order's stock.
+- **Reserve before plain reads.** Inside a transaction, reserve (or lock the stock rows) before the first plain `SELECT`. On MariaDB that read fixes a snapshot, and every order that commits in between costs a retry (see [DB_PORTABILITY.md](DB_PORTABILITY.md)).
 - **Reservations follow the status.** A reservation exists exactly while an order is in `pending_approval`, `approved`, `picking` or `packed`. `stock:reconcile` checks this as a second invariant: `stock_levels.reserved` equals the sum of line quantities of orders in those statuses.
 - **Approval doesn't re-run the credit check (decision).** Sending an order to a manager *is* the credit control. The manager sees the exposure figures at approval time and decides.
 - **Shipped orders are never cancelled.** Goods that come back go through a return (see [DATA_MODEL.md › Correction paths](DATA_MODEL.md#correction-paths)).

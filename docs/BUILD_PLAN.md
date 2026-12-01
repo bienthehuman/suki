@@ -45,7 +45,7 @@
 
 | Slice | Scope | Tests |
 |---|---|---|
-| 1.4 Reservations under concurrency | `ReserveStock`, `ReleaseStock`, the naive version for comparison (the parallel-process harness exists since 1.2) | **1** (20 parallel requests for the last 5 units, naive vs real, recorded), **2** |
+| 1.4 Reservations under concurrency ✓ | `ReserveStock`, `ReleaseStock`, the naive version for comparison (the parallel-process harness exists since 1.2) | **1** (20 parallel requests for the last 5 units, naive vs real, recorded), **2** |
 | 1.5 Pricing and credit | `PriceResolver` tiers, exposure query, customer lock | **3**, **4** |
 | 1.6 Drafts and submit | `CreateDraftOrder`, `ReplaceDraftLines`, `SubmitOrder` with all four rules in one transaction; 409 lists every short line | Submit-path feature tests |
 
