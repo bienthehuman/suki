@@ -4,6 +4,10 @@ Every change to the published contract (`api/openapi.json`) gets an entry here. 
 
 Until v1 ships, minor versions may break. After that, `/api/v1` only grows.
 
+## 0.5.0 (2026-12-01)
+
+- `POST /orders/{id}/invoice`, `GET /invoices`, `GET /invoices/{id}`, `POST /invoices/{id}/mark-paid`, `/unmark-paid`, `/void`.
+
 ## 0.4.0 (2026-12-01)
 
 - `POST /orders/{id}/approve`, `/reject`, `/cancel`, `/pack`, `/unpack`, `/ship`.

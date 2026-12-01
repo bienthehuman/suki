@@ -54,7 +54,7 @@
 | Slice | Scope | Tests |
 |---|---|---|
 | 1.7a Fulfilment ✓ | Approve, reject, cancel, pick lists (claim, assign, pick, unpick), pack, unpack, ship | **5**, **6** |
-| 1.7b Invoices and history | Invoice, mark paid, un-mark, void. Six-month order history seeded through the actions | Invoice races; seed then reconcile is clean |
+| 1.7b Invoices and history ✓ | Invoice, mark paid, un-mark, void. Six-month order history seeded through the actions | Invoice races; seed then reconcile is clean |
 | 1.8 Policies and scoping | Policies, customer global scope, sales-rep scope, 404-outside-scope, warehouse price hiding | **8**, plus an IDOR test per scoped resource |
 
 **PoC gate:** tests 1–8 green on all four databases. Tag `v0.5.0`. Stop and review before investing in the UI.

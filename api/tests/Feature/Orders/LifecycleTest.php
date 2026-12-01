@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Actions\Catalog\CreateProduct;
 use App\Actions\Catalog\CreateWarehouse;
+use App\Actions\Invoices\InvoiceOrder;
 use App\Actions\Orders\CancelOrder;
 use App\Actions\Orders\CreateDraftOrder;
 use App\Actions\Orders\RejectOrder;
@@ -16,6 +17,7 @@ use App\Domain\Orders\OrderTransitions;
 use App\Domain\Orders\StaleDraft;
 use App\Domain\Stock\MovementType;
 use App\Models\Customer;
+use App\Models\Invoice;
 use App\Models\Order;
 use App\Models\PickList;
 use App\Models\Product;
@@ -78,7 +80,7 @@ beforeEach(function () {
             ($this->do)($this->picker, $o, 'ship')->assertOk();
         }
         if ($status === 'invoiced') {
-            $o->refresh()->update(['status' => OrderStatus::Invoiced]); // 1.7b makes invoices
+            app(InvoiceOrder::class)->handle($o->id, $this->manager);
         }
 
         return $o->refresh();
@@ -408,7 +410,7 @@ it('reads before it writes, in every action, so that submits cannot deadlock on 
             return;
         }
         $sql = str_replace(['`', '"', '[', ']'], '', strtolower($query->sql));
-        if (! preg_match('/(?:from|into|update) (orders|order_lines|pick_lists|pick_list_lines)\b/', $sql, $table)) {
+        if (! preg_match('/(?:from|into|update) (orders|order_lines|pick_lists|pick_list_lines|invoices)\b/', $sql, $table)) {
             return;
         }
         if (! str_starts_with($sql, 'select')) {
@@ -427,6 +429,10 @@ it('reads before it writes, in every action, so that submits cannot deadlock on 
     ($this->as)($this->manager, 'POST', 'pick-lists/'.($this->list)(($this->order)('approved'))->id.'/assign', ['user_id' => $this->picker->id])->assertOk();
     ($this->do)($this->manager, ($this->order)('pending_approval'), 'approve')->assertOk();
     ($this->order)('rejected');
+    $invoice = Invoice::query()->where('order_id', ($this->order)('invoiced')->id)->sole()->id;
+    foreach (['mark-paid', 'unmark-paid', 'void'] as $verb) {
+        ($this->as)($this->admin, 'POST', "invoices/{$invoice}/{$verb}", ['reason' => 'x'])->assertOk();
+    }
     $draft = ($this->order)('draft');
     ($this->as)($this->rep, 'PUT', "orders/{$draft->id}/lines", ['version' => 1, 'lines' => [['product_id' => $this->b->id, 'qty' => 1]]])->assertOk();
 

@@ -12,6 +12,7 @@ use App\Models\PriceListItem;
 use App\Models\Product;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -61,26 +62,34 @@ class DemoCatalogSeeder extends Seeder
         $warehouseId = $warehouse->warehouse_id ?? throw new RuntimeException('The demo warehouse user has no warehouse.');
         $existing = Product::query()->pluck('id', 'sku');
 
-        foreach (array_chunk(self::products(), 20) as $chunk) {
-            // A product and its opening stock are saved together, so a rerun never finds half of one.
-            DB::transaction(function () use ($chunk, $existing, $admin, $warehouse, $warehouseId): void {
-                $received = [];
+        // The shop opened before its first order (DemoHistorySeeder).
+        $clock = Carbon::getTestNow();
+        Carbon::setTestNow(now()->subDays(DemoHistorySeeder::DAYS + 18));
 
-                foreach ($chunk as [$data, $stock]) {
-                    if ($existing->has($data['sku'])) {
-                        continue;
+        try {
+            foreach (array_chunk(self::products(), 20) as $chunk) {
+                // A product and its opening stock are saved together, so a rerun never finds half of one.
+                DB::transaction(function () use ($chunk, $existing, $admin, $warehouse, $warehouseId): void {
+                    $received = [];
+
+                    foreach ($chunk as [$data, $stock]) {
+                        if ($existing->has($data['sku'])) {
+                            continue;
+                        }
+
+                        $product = app(CreateProduct::class)->handle($data, $admin);
+                        if ($stock > 0) {
+                            $received[$product->id] = $stock;
+                        }
                     }
 
-                    $product = app(CreateProduct::class)->handle($data, $admin);
-                    if ($stock > 0) {
-                        $received[$product->id] = $stock;
+                    if ($received !== []) {
+                        app(ReceiveStock::class)->handle($warehouseId, $received, $warehouse);
                     }
-                }
-
-                if ($received !== []) {
-                    app(ReceiveStock::class)->handle($warehouseId, $received, $warehouse);
-                }
-            }, attempts: 3);
+                }, attempts: 3);
+            }
+        } finally {
+            Carbon::setTestNow($clock);
         }
 
         $this->priceLists();

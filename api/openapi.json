@@ -2,7 +2,7 @@
     "openapi": "3.1.2",
     "info": {
         "title": "Suki API reference",
-        "version": "0.4.0",
+        "version": "0.5.0",
         "description": "B2B ordering and inventory API. Every error is an RFC 9457 problem: `{type, title, status, detail, errors}`. Lists use cursor pagination: `?cursor=&limit=` returns `{data, meta: {next_cursor, prev_cursor, limit}}`. See docs/API.md in the repository."
     },
     "servers": [
@@ -81,6 +81,373 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/Problem.unauthenticated"
+                    }
+                }
+            }
+        },
+        "/orders/{order}/invoice": {
+            "post": {
+                "operationId": "v1.orders.invoice",
+                "summary": "Invoice a shipped order",
+                "tags": [
+                    "Invoice"
+                ],
+                "parameters": [
+                    {
+                        "name": "order",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "`InvoiceResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/InvoiceResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem.forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Problem.not-found"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Problem.conflict"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem.unauthenticated"
+                    }
+                }
+            }
+        },
+        "/invoices": {
+            "get": {
+                "operationId": "v1.invoices.index",
+                "summary": "Invoices, oldest first",
+                "tags": [
+                    "Invoice"
+                ],
+                "parameters": [
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100
+                        }
+                    },
+                    {
+                        "name": "cursor",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 1000
+                        }
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/InvoiceStatus"
+                        }
+                    },
+                    {
+                        "name": "customer_id",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/InvoiceResource"
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "next_cursor": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "prev_cursor": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "limit": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "next_cursor",
+                                                "prev_cursor",
+                                                "limit"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem.forbidden"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem.unauthenticated"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Problem.validation"
+                    }
+                }
+            }
+        },
+        "/invoices/{invoice}": {
+            "get": {
+                "operationId": "v1.invoices.show",
+                "summary": "One invoice",
+                "tags": [
+                    "Invoice"
+                ],
+                "parameters": [
+                    {
+                        "name": "invoice",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`InvoiceResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/InvoiceResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem.forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Problem.not-found"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem.unauthenticated"
+                    }
+                }
+            }
+        },
+        "/invoices/{invoice}/mark-paid": {
+            "post": {
+                "operationId": "v1.invoices.mark-paid",
+                "summary": "Record that an invoice was paid",
+                "tags": [
+                    "Invoice"
+                ],
+                "parameters": [
+                    {
+                        "name": "invoice",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`InvoiceResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/InvoiceResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem.forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Problem.not-found"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Problem.conflict"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem.unauthenticated"
+                    }
+                }
+            }
+        },
+        "/invoices/{invoice}/unmark-paid": {
+            "post": {
+                "operationId": "v1.invoices.unmark-paid",
+                "summary": "Take back a payment recorded by mistake",
+                "tags": [
+                    "Invoice"
+                ],
+                "parameters": [
+                    {
+                        "name": "invoice",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`InvoiceResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/InvoiceResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem.forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Problem.not-found"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Problem.conflict"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem.unauthenticated"
+                    }
+                }
+            }
+        },
+        "/invoices/{invoice}/void": {
+            "post": {
+                "operationId": "v1.invoices.void",
+                "description": "Its order goes back to `shipped` and can be invoiced again.",
+                "summary": "Void an unpaid invoice",
+                "tags": [
+                    "Invoice"
+                ],
+                "parameters": [
+                    {
+                        "name": "invoice",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ReasonRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`InvoiceResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/InvoiceResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem.forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Problem.not-found"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Problem.conflict"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem.unauthenticated"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Problem.validation"
                     }
                 }
             }
@@ -1276,6 +1643,94 @@
                     "device_name"
                 ],
                 "title": "DeviceTokenRequest"
+            },
+            "InvoiceResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "number": {
+                        "type": "string"
+                    },
+                    "order_id": {
+                        "type": "integer"
+                    },
+                    "order_number": {
+                        "type": "string"
+                    },
+                    "customer_id": {
+                        "type": "integer"
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/InvoiceStatus"
+                    },
+                    "amount": {
+                        "type": "object",
+                        "properties": {
+                            "amount": {
+                                "type": "integer"
+                            },
+                            "formatted": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "amount",
+                            "formatted"
+                        ]
+                    },
+                    "issued_at": {
+                        "type": "string"
+                    },
+                    "due_date": {
+                        "type": "string"
+                    },
+                    "paid_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "voided_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "void_reason": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "number",
+                    "order_id",
+                    "order_number",
+                    "customer_id",
+                    "status",
+                    "amount",
+                    "issued_at",
+                    "due_date",
+                    "paid_at",
+                    "voided_at",
+                    "void_reason"
+                ],
+                "title": "InvoiceResource"
+            },
+            "InvoiceStatus": {
+                "type": "string",
+                "description": "Worked out from the dates, never stored.\n",
+                "enum": [
+                    "open",
+                    "overdue",
+                    "paid",
+                    "void"
+                ],
+                "title": "InvoiceStatus"
             },
             "LoginRequest": {
                 "type": "object",

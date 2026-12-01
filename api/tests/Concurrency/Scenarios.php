@@ -6,6 +6,10 @@ namespace Tests\Concurrency;
 
 use App\Actions\Catalog\CreateProduct;
 use App\Actions\Catalog\CreateWarehouse;
+use App\Actions\Credit\CreditExposure;
+use App\Actions\Credit\CustomerTransaction;
+use App\Actions\Invoices\InvoiceOrder;
+use App\Actions\Invoices\VoidInvoice;
 use App\Actions\Orders\CreateDraftOrder;
 use App\Actions\Orders\ReplaceDraftLines;
 use App\Actions\Orders\SubmitOrder;
@@ -174,6 +178,24 @@ final class Scenarios
     public static function act(string $action, int $id, int $user, mixed ...$more): void
     {
         app("App\\Actions\\{$action}")->handle($id, ...[...$more, User::query()->findOrFail($user)]);
+    }
+
+    public static function invoiceAndVoid(int $order, int $user, int $times): void
+    {
+        for ($i = 0; $i < $times; $i++) {
+            $actor = User::query()->findOrFail($user);
+            app(VoidInvoice::class)->handle(app(InvoiceOrder::class)->handle($order, $actor)->id, 'race', $actor);
+        }
+    }
+
+    public static function watchExposure(int $customer, int $expected, int $times): void
+    {
+        for ($i = 0; $i < $times; $i++) {
+            $seen = app(CustomerTransaction::class)->run($customer, fn (): int => app(CreditExposure::class)->handle($customer)->centavos);
+            if ($seen !== $expected) {
+                throw new RuntimeException("saw {$seen}");
+            }
+        }
     }
 
     /** @param list<array{int, int}> $lines */

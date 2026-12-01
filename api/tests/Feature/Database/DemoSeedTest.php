@@ -2,21 +2,27 @@
 
 declare(strict_types=1);
 
+use App\Actions\Invoices\UnmarkInvoicePaid;
 use App\Actions\Stock\ReceiveStock;
+use App\Domain\Invoices\InvoiceStatus;
+use App\Domain\Orders\OrderStatus;
 use App\Models\Customer;
+use App\Models\Invoice;
 use App\Models\PriceList;
 use App\Models\Product;
 use App\Models\User;
 use App\Support\Stock\StockReconciler;
-use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\DemoCatalogSeeder;
 use Database\Seeders\DemoCustomerSeeder;
+use Database\Seeders\DemoHistorySeeder;
+use Database\Seeders\DemoUserSeeder;
 use Illuminate\Support\Facades\DB;
 
 beforeEach(function () {
     app()->detectEnvironment(fn () => 'local');
     config(['app.demo_password' => 'demo-test-pass']);
-    $this->run = fn () => app(DatabaseSeeder::class)->setContainer(app())->__invoke();
+    $this->seedOnly = fn (string ...$seeders) => array_map(fn (string $s) => app($s)->setContainer(app())->__invoke(), $seeders);
+    $this->run = fn () => ($this->seedOnly)(DemoUserSeeder::class, DemoCatalogSeeder::class, DemoCustomerSeeder::class); // the history has its own tests
     $this->state = fn () => array_map(fn (string $t) => DB::table($t)->count(), ['users' => 'users', 'customers' => 'customers', 'products' => 'products', 'levels' => 'stock_levels', 'movements' => 'stock_movements', 'items' => 'price_list_items', 'lists' => 'price_lists', 'warehouses' => 'warehouses', 'audit' => 'audit_logs']);
 });
 
@@ -89,4 +95,66 @@ it('never prices a bigger quantity higher, or above the base price', function ()
         $last = $i;
     }
     expect($items)->toHaveCount(320 * 2 + 256 * 3 * 2);
+});
+
+it('seeds six months of history that obeys every rule, resumes, and repeats without changing it', function () {
+    DemoHistorySeeder::$orders = 90;
+    $history = fn () => ($this->seedOnly)(DemoHistorySeeder::class);
+    $counts = fn () => array_map(fn (string $t) => DB::table($t)->count(), ['orders', 'order_lines', 'invoices', 'stock_movements', 'pick_lists', 'audit_logs', 'number_sequences']);
+    $this->travelTo('2026-12-01 03:00:00');
+    ($this->run)();
+    $stock = fn () => DB::table('stock_levels')->orderBy('product_id')->pluck('on_hand')->map(fn ($v): int => (int) $v)->sum();
+    $opening = $stock();
+
+    // Interrupted twice, at awkward moments: in the middle of one event's work.
+    foreach (['pick_list.picked' => 60, 'order.shipped' => 40] as $action => $times) {
+        $left = $times;
+        $stop = true;
+        DB::listen(function ($query) use (&$left, &$stop, $action): void {
+            if ($stop && in_array($action, $query->bindings, true) && --$left === 0) {
+                $stop = false;
+                throw new RuntimeException('interrupted');
+            }
+        });
+        expect($history)->toThrow(RuntimeException::class, 'interrupted');
+        $stop = false;
+        expect(now()->toDateTimeString())->toBe('2026-12-01 03:00:00')->and(app(StockReconciler::class)->drift())->toBe([]);
+    }
+    $this->travelTo('2026-12-02 03:00:00'); // finished the next day: the story still ends when it began
+    $history();
+    expect(DB::table('orders')->count())->toBe(90)->and(app(StockReconciler::class)->drift())->toBe([]);
+
+    // Every status, and dates spread over six months, in order.
+    $statuses = DB::table('orders')->selectRaw('status, COUNT(*) AS n')->groupBy('status')->pluck('n', 'status')->map(fn ($v): int => (int) $v)->all();
+    expect(array_diff(array_column(OrderStatus::cases(), 'value'), array_keys($statuses)))->toBe([])
+        ->and($statuses['invoiced'])->toBeGreaterThan(45)->and($statuses['rejected'])->toBeLessThan(12);
+    $dates = DB::table('orders')->orderBy('number')->pluck('created_at')->all();
+    expect($dates)->toBe(collect($dates)->sort()->values()->all())->and($dates[0])->toStartWith('2026-06-02')->and(end($dates))->toBeLessThan('2026-12-01 03:00:00');
+    $issued = DB::table('invoices')->orderBy('number')->pluck('issued_at')->all();
+    expect($issued)->toBe(collect($issued)->sort()->values()->all());
+
+    expect(DB::table('orders')->distinct()->count('customer_id'))->toBe(39) // everyone active has ordered
+        ->and(DB::table('orders')->whereNotNull('submitted_at')->whereNotNull('approved_at')->whereNull('approved_by')->count())->toBeGreaterThan(45); // most need no manager
+
+    // Paid, open, overdue and void invoices to show; one live invoice per invoiced order, for its total.
+    $invoices = Invoice::query()->with('order')->get();
+    foreach (InvoiceStatus::cases() as $status) {
+        expect($invoices->filter(fn (Invoice $i) => $i->status() === $status))->not->toBeEmpty($status->value);
+    }
+    $live = $invoices->whereNull('voided_at');
+    expect($live->pluck('order_id')->duplicates())->toBeEmpty()->and($live)->toHaveCount($statuses['invoiced']);
+    foreach ($live as $i) {
+        expect($i->amount->centavos)->toBe($i->order->total->centavos)->and($i->order->status)->toBe(OrderStatus::Invoiced);
+    }
+    expect($stock() - $opening)->toBeLessThan(2_000);
+
+    // Payments were recorded in date order too, so each credit decision saw that day's debts.
+    $paid = DB::table('audit_logs')->where('action', 'invoice.paid')->orderBy('id')->pluck('created_at')->all();
+    expect($paid)->toBe(collect($paid)->sort()->values()->all())->and(count($paid))->toBeGreaterThan(20);
+
+    // A second run changes nothing, even where a visitor undid something.
+    app(UnmarkInvoicePaid::class)->handle($invoices->whereNotNull('paid_at')->first()->id, User::query()->where('email', 'admin@suki.test')->sole());
+    $before = [$counts(), $statuses];
+    $history();
+    expect($counts())->toBe($before[0]);
 });
