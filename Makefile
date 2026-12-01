@@ -80,7 +80,8 @@ migrate: ## Run migrations as the owner role
 	$(APP) php artisan migrate --database=owner
 
 fresh: ## Drop all tables and re-run migrations and seeders
-	$(APP) php artisan migrate:fresh --database=owner --seed
+	$(APP) php artisan migrate:fresh --database=owner
+	$(APP) php artisan db:seed
 
 help:
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-10s %s\n", $$1, $$2}'

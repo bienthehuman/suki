@@ -18,6 +18,7 @@ scripts/deploy.sh
 # The app stays in production mode; only this one-off container is in demo mode, to seed.
 password="$(openssl rand -hex 12)"
 "${c[@]}" run --rm -T -e APP_ENV=demo -e DEMO_PASSWORD="$password" app php artisan db:seed --force
+"${c[@]}" exec -T app php artisan stock:reconcile >/dev/null || fail "seeded stock drifts"; echo "ok    seeded stock agrees with the ledger"
 # The stateful domain is matched with its port, which is not 443 here.
 HTTPS_PORT="$HTTPS_PORT" WEB_DOMAIN="localhost:$HTTPS_PORT" "${c[@]}" up -d --wait app
 SMOKE_INSECURE=1 SMOKE_EMAIL=sales_rep@suki.test SMOKE_PASSWORD="$password" scripts/smoke.sh "https://localhost:$HTTPS_PORT"
