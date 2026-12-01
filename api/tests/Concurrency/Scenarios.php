@@ -9,8 +9,12 @@ use App\Actions\Catalog\CreateWarehouse;
 use App\Actions\Stock\AdjustStock;
 use App\Actions\Stock\ReceiveStock;
 use App\Actions\Stock\RecordCount;
+use App\Actions\Stock\ReleaseStock;
+use App\Actions\Stock\ReserveStock;
 use App\Actions\Stock\ReverseMovement;
 use App\Domain\Money;
+use App\Domain\Orders\OrderStatus;
+use App\Domain\Stock\InsufficientStock;
 use App\Models\StockMovement;
 use App\Models\User;
 use App\Support\Stock\StockReconciler;
@@ -70,5 +74,74 @@ final class Scenarios
                 throw new RuntimeException('false drift '.json_encode($drift));
             }
         }
+    }
+
+    /**
+     * Reserves and makes the order that holds it, as SubmitOrder will (1.6).
+     *
+     * @param  list<array{int, int}>  $lines  in the order given
+     */
+    public static function order(string $number, int $warehouse, array $lines, int $customer, int $user, int $times = 1, int $attempts = 3): void
+    {
+        for ($i = 0; $i < $times; $i++) {
+            DB::transaction(function () use ($number, $i, $warehouse, $lines, $customer, $user): void {
+                app(ReserveStock::class)->handle($warehouse, array_column($lines, 1, 0));
+                self::record("{$number}-{$i}", $warehouse, $lines, $customer, $user);
+            }, $attempts);
+        }
+    }
+
+    /** Orders inside a transaction whose MySQL snapshot predates everyone's work. */
+    public static function orderWithOldSnapshot(string $number, int $warehouse, int $product, int $customer, int $user): void
+    {
+        $try = 0;
+        DB::transaction(function () use ($number, $warehouse, $product, $customer, $user, &$try): void {
+            StockMovement::query()->count();
+            usleep($try++ === 0 ? 400_000 : 0);
+            app(ReserveStock::class)->handle($warehouse, [$product => 1]);
+            self::record($number, $warehouse, [[$product, 1]], $customer, $user);
+        }, attempts: 3);
+    }
+
+    /**
+     * @param  'overwrite'|'increment'  $how
+     * @param  'before'|'inside'  $check  whether stock is checked before the transaction or inside it
+     */
+    public static function naiveOrder(string $how, string $check, string $number, int $warehouse, int $product, int $customer, int $user): void
+    {
+        $naive = new NaiveReserveStock;
+        $read = $check === 'before' ? $naive->decide($warehouse, $product, 1) : null;
+
+        DB::transaction(function () use ($naive, $how, $read, $number, $warehouse, $product, $customer, $user): void {
+            $naive->{$how}($warehouse, $product, 1, $read ?? $naive->decide($warehouse, $product, 1));
+            self::record($number, $warehouse, [[$product, 1]], $customer, $user);
+        }, attempts: 3);
+    }
+
+    /**
+     * Orders and cancels, over and over. Running out is fine here; a deadlock isn't.
+     *
+     * @param  list<array{int, int}>  $lines  in the order given
+     */
+    public static function orderAndCancel(string $number, int $warehouse, array $lines, int $customer, int $user, int $times): void
+    {
+        for ($i = 0; $i < $times; $i++) {
+            try {
+                self::order("{$number}-{$i}", $warehouse, $lines, $customer, $user, attempts: 1);
+            } catch (InsufficientStock) {
+                continue;
+            }
+            DB::transaction(function () use ($number, $i, $warehouse, $lines): void {
+                app(ReleaseStock::class)->handle($warehouse, array_column($lines, 1, 0));
+                DB::table('orders')->where('number', "{$number}-{$i}-0")->update(['status' => OrderStatus::Cancelled]);
+            }, attempts: 1);
+        }
+    }
+
+    /** @param list<array{int, int}> $lines */
+    private static function record(string $number, int $warehouse, array $lines, int $customer, int $user): void
+    {
+        $order = DB::table('orders')->insertGetId(['number' => $number, 'customer_id' => $customer, 'warehouse_id' => $warehouse, 'status' => OrderStatus::Approved, 'placed_by' => $user]);
+        DB::table('order_lines')->insert(array_map(fn (array $line): array => ['order_id' => $order, 'product_id' => $line[0], 'qty' => $line[1]], $lines));
     }
 }

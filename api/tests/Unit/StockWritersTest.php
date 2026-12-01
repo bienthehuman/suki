@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-it('lets only the ledger write stock quantities and movements', function () {
+it('lets only the ledger and the reservation actions write stock quantities and movements', function () {
     $writers = [];
 
     foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(dirname(__DIR__, 2).'/app')) as $file) {
@@ -13,5 +13,5 @@ it('lets only the ledger write stock quantities and movements', function () {
         }
     }
 
-    expect($writers)->toEqualCanonicalizing(['PostStockMovement', 'EnsureStockLevels']);
+    expect($writers)->toEqualCanonicalizing(['PostStockMovement', 'EnsureStockLevels', 'ReserveStock', 'ReleaseStock']);
 });
