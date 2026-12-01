@@ -135,10 +135,10 @@ Keys are scoped per user and kept for 7 days.
 |---|---|---|
 | `GET /api/v1/customers[/{id}]` **(new)** | Staff (reps: assigned only) | Includes credit limit, exposure, available credit |
 | `POST /api/v1/customers/{id}/hold` and `/release-hold` **(new)** | Sales manager, admin | With `reason` |
-| `GET /api/v1/invoices[/{id}]` **(new)** | Scoped | |
+| `GET /api/v1/invoices[/{id}]` **(new)** | Scoped | List filters: `status` (`open`, `overdue`, `paid`, `void`) and `customer_id` |
 | `GET /api/v1/invoices/{id}/pdf` **(new, v1)** | Scoped | Signed, expiring link to the PDF |
 | `POST /api/v1/invoices/{id}/mark-paid` and `/unmark-paid` **(new)** | Sales manager, admin (unmark: admin) | Records a payment received outside the system |
-| `POST /api/v1/invoices/{id}/void` **(new)** | Admin | Correction: `invoiced → shipped` |
+| `POST /api/v1/invoices/{id}/void` **(new)** | Admin | Correction, with `reason`: `invoiced → shipped`. A paid invoice must be un-marked first |
 | `POST /api/v1/imports/products` **(new, v1)** | Admin | Queued CSV import, returns an `import_runs` id |
 | `GET /api/v1/imports/{id}` **(new, v1)** | Admin | Progress and error-report download |
 | `GET /api/v1/reports/{sales-by-customer,ar-aging,low-stock}` **(new, v1)** | Admin, sales manager | |

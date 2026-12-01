@@ -37,6 +37,14 @@
 
 Not listed: Laravel's own tables (`personal_access_tokens`, `sessions`, `jobs`, `failed_jobs`, `cache`).
 
+### Invoices
+
+An invoice's status is worked out, never stored: `void`, `paid`, `overdue` (the due date is before today) or `open`. "Today" and the due date are calendar days in Manila.
+
+### Demo history
+
+`DemoHistorySeeder` makes six months of orders with the real actions and the clock set back, in date order. Its rows in `number_sequences` (`demo_history`) hold the moment the story is told from and whether it finished, so an interrupted seed resumes and a finished one does nothing.
+
 ### Totals
 
 `total = subtotal` for now: tax and discounts are out of scope. The two columns are kept so adding VAT later needs no migration on `orders` (decision).

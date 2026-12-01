@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Api\V1\DeviceTokenController;
+use App\Http\Controllers\Api\V1\InvoiceController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\MetaController;
 use App\Http\Controllers\Api\V1\OrderController;
@@ -36,6 +37,15 @@ Route::middleware(['auth:sanctum', EnsureActiveUser::class])->group(function () 
         Route::post('{order}/pack', [OrderController::class, 'pack'])->name('v1.orders.pack');
         Route::post('{order}/unpack', [OrderController::class, 'unpack'])->name('v1.orders.unpack');
         Route::post('{order}/ship', [OrderController::class, 'ship'])->name('v1.orders.ship');
+        Route::post('{order}/invoice', [InvoiceController::class, 'store'])->name('v1.orders.invoice');
+    });
+
+    Route::prefix('invoices')->where(['invoice' => '[0-9]{1,18}'])->group(function () {
+        Route::get('/', [InvoiceController::class, 'index'])->name('v1.invoices.index');
+        Route::get('{invoice}', [InvoiceController::class, 'show'])->name('v1.invoices.show');
+        Route::post('{invoice}/mark-paid', [InvoiceController::class, 'markPaid'])->name('v1.invoices.mark-paid');
+        Route::post('{invoice}/unmark-paid', [InvoiceController::class, 'unmarkPaid'])->name('v1.invoices.unmark-paid');
+        Route::post('{invoice}/void', [InvoiceController::class, 'void'])->name('v1.invoices.void');
     });
 
     Route::prefix('pick-lists')->where(['list' => '[0-9]{1,18}', 'line' => '[0-9]{1,18}'])->group(function () {

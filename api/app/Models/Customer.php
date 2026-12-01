@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * @property int $id
  * @property Money $credit_limit
+ * @property int $payment_terms_days
  * @property int|null $price_list_id
  * @property int|null $sales_rep_id
  * @property bool $is_on_hold
@@ -28,6 +29,6 @@ class Customer extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['price_list_id' => 'integer', 'sales_rep_id' => 'integer', 'credit_limit' => MoneyCast::class, 'is_on_hold' => 'boolean', 'is_active' => 'boolean'];
+        return ['price_list_id' => 'integer', 'sales_rep_id' => 'integer', 'payment_terms_days' => 'integer', 'credit_limit' => MoneyCast::class, 'is_on_hold' => 'boolean', 'is_active' => 'boolean'];
     }
 }
