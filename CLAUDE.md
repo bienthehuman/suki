@@ -25,6 +25,8 @@ Read [docs/README.md](docs/README.md) first. The docs are the source of truth; u
 - **Credit decisions** go through `CustomerTransaction`, never a hand-written `lockForUpdate()` on the customer.
 - **A race test must fail without its lock on all four databases.** Give rivals separate rows everywhere else, or another lock hides the missing one.
 - **Read first, write last** in actions (docs/LIFECYCLE.md). Add new order actions to the `reads before it writes` test in `LifecycleTest`.
+- **Scope in tests:** while a customer user is logged in, Eloquent sees only their company. Assert about other companies' rows with `DB::table`, or the test passes for nothing.
+- **New endpoint with an id?** `ScopeTest` will try it; add its record to `company()`.
 - **Seeders** run in the production image: no Faker, no dev packages. They add what's missing and run as the app role (never `--database=owner`).
 - **Errors:** throw a `ProblemException` subclass (it names its `ProblemType`) for business-rule failures. Adding a `ProblemType` case means adding its row to the `problem-types` table in `docs/API.md`. `ProblemRenderer` runs *before* Laravel converts framework exceptions, so new framework exception kinds may need mapping there.
 - **Auth in tests:** cookie login needs an `Origin` listed in `sanctum.stateful`. Guards cache the user between requests in one test, so call `app('auth')->forgetGuards()`. CSRF checks are skipped unless the environment is changed from `testing`.

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Actions\Orders;
 
 use App\Actions\Credit\CustomerTransaction;
-use App\Auth\Permission;
 use App\Domain\Orders\InvalidTransition;
 use App\Domain\Orders\OrderStatus;
 use App\Domain\Orders\StaleDraft;
@@ -30,7 +29,7 @@ final class ReplaceDraftLines
      */
     public function handle(int $orderId, int $version, array $lines, User $actor): Order
     {
-        $customerId = $this->access->find($actor, $orderId, Permission::OrdersCreate)->customer_id;
+        $customerId = $this->access->find($actor, $orderId, 'update')->customer_id;
         $this->orderLines->check($lines);
 
         return $this->transaction->run($customerId, function () use ($orderId, $version, $lines, $actor): Order {

@@ -7,8 +7,10 @@ namespace App\Models;
 use App\Casts\MoneyCast;
 use App\Domain\Money;
 use App\Domain\Orders\OrderStatus;
+use App\Models\Scopes\OwnCompany;
 use Database\Factories\OrderFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\ScopedBy;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -32,8 +34,10 @@ use Illuminate\Support\Carbon;
  * @property string|null $cancellation_reason
  * @property string|null $rejection_reason
  * @property Carbon|null $shipped_at
+ * @property-read Customer $customer
  */
 #[Fillable(['number', 'customer_id', 'warehouse_id', 'status', 'placed_by'])]
+#[ScopedBy(OwnCompany::class)]
 class Order extends Model
 {
     /** @use HasFactory<OrderFactory> */

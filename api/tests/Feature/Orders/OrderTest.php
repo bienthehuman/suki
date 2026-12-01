@@ -90,7 +90,7 @@ it('keeps a buyer to their own company', function () {
 
     ($this->create)([$p->id => 1], null, ['customer_id' => $this->customer->id])->assertCreated();
     ($this->problem)(($this->create)([$p->id => 1], null, ['customer_id' => $other->id]), 422, 'validation');
-    expect(Order::query()->where('customer_id', $other->id)->count())->toBe(0);
+    expect(DB::table('orders')->where('customer_id', $other->id)->count())->toBe(0);
 });
 
 it('lets nobody else create an order', function (Role $role) {
@@ -107,7 +107,7 @@ it('needs a login', function () {
 it('refuses lines that make no sense', function (Closure $lines) {
     $p = ($this->product)();
     ($this->problem)(($this->as)($this->buyer, 'POST', 'orders', ['lines' => $lines($p->id)]), 422, 'validation');
-    expect(Order::query()->count())->toBe(0)->and(DB::table('number_sequences')->where('name', 'order')->where('period', '<>', 'lock')->count())->toBe(0);
+    expect(DB::table('orders')->count())->toBe(0)->and(DB::table('number_sequences')->where('name', 'order')->where('period', '<>', 'lock')->count())->toBe(0);
 })->with([
     'none' => [fn () => []],
     'not a list' => [fn ($id) => ['a' => ['product_id' => $id, 'qty' => 1]]],
@@ -128,7 +128,7 @@ it('refuses an inactive product, customer or warehouse', function () {
     $p->forceFill(['is_active' => true])->save();
     $this->customer->forceFill(['is_active' => false])->save();
     ($this->problem)(($this->create)([$p->id => 1], $this->rep, ['customer_id' => $this->customer->id]), 422, 'validation');
-    expect(Order::query()->count())->toBe(0);
+    expect(DB::table('orders')->count())->toBe(0);
 });
 
 it('replaces the lines of a draft and bumps its version', function () {

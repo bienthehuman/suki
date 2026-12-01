@@ -55,7 +55,8 @@
 |---|---|---|
 | 1.7a Fulfilment ✓ | Approve, reject, cancel, pick lists (claim, assign, pick, unpick), pack, unpack, ship | **5**, **6** |
 | 1.7b Invoices and history ✓ | Invoice, mark paid, un-mark, void. Six-month order history seeded through the actions | Invoice races; seed then reconcile is clean |
-| 1.8 Policies and scoping | Policies, customer global scope, sales-rep scope, 404-outside-scope, warehouse price hiding | **8**, plus an IDOR test per scoped resource |
+| 1.8a Policies and scoping ✓ | Policies, customer global scope, sales-rep scope, 404 outside scope, the order list | **8**, plus an IDOR test that covers every endpoint with an id |
+| 1.8b Catalog, stock and customer endpoints | Products (with each role's prices), price lists, stock levels, movements, receipts, counts, adjustments, reversals, customers with credit, holds | The IDOR test covers them; warehouse price hiding |
 
 **PoC gate:** tests 1–8 green on all four databases. Tag `v0.5.0`. Stop and review before investing in the UI.
 
@@ -168,11 +169,12 @@ Ideas that came up and don't belong in a current slice.
 | Per-IP login limit (today: per email and IP) | 0.5 | Before any public hosting |
 | Trusted proxies, backups | 0.6 | Before any public hosting |
 | Queue worker in `compose.prod.yaml` | 0.6 | With the first queued job (2D) |
-| Endpoints for receipts, counts, adjustments, reversals, products and warehouses | 1.2 (actions only) | 1.8, with policies |
-| Stop receiving inactive products | 1.2 | 1.8 |
+| Endpoints for receipts, counts, adjustments, reversals, products and warehouses | 1.2 (actions only) | 1.8b |
+| Stop receiving inactive products | 1.2 | 1.8b |
 | ~~Smoke test places an order~~ done | 0.6 (ARCHITECTURE) | 1.6 |
 | Amend an approved order's lines (re-reserve the difference) | D4 resolution path | v1 (2B) |
-| Credit exposure at submit, for the approver (today: only in the audit row) | 1.7a | 1.8, with customers |
+| Credit exposure at submit, for the approver (today: only in the audit row) | 1.7a | 1.8b, with customers |
+| The pick list index runs a query per list for its lines | 1.8a | 1.8b |
 | Order status history beyond the timestamps on the order | 1.7a | v1 (2D), with the audit viewer |
 | Stale-pending report: orders waiting for approval more than N hours | ADR 0002 | v1 (2E) |
 | VAT line on orders and invoices | D12 | After v1 |

@@ -1,0 +1,244 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Actions\Invoices\InvoiceAccess;
+use App\Actions\Orders\OrderAccess;
+use App\Auth\Permission;
+use App\Auth\Role;
+use App\Auth\RolePermissions;
+use App\Domain\Money;
+use App\Domain\Orders\OrderStatus;
+use App\Http\Middleware\EnsureActiveUser;
+use App\Models\Customer;
+use App\Models\Invoice;
+use App\Models\Order;
+use App\Models\OrderLine;
+use App\Models\PickList;
+use App\Models\PickListLine;
+use App\Models\User;
+use App\Models\Warehouse;
+use Illuminate\Routing\Route;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Route as Router;
+use Illuminate\Testing\TestResponse;
+
+/** Everything one company owns, in one warehouse. */
+function company(Warehouse $wh, OrderStatus $status = OrderStatus::Shipped): array
+{
+    $rep = User::factory()->create(['role' => Role::SalesRep]);
+    $customer = Customer::factory()->create(['sales_rep_id' => $rep->id, 'name' => 'Secret Sari-sari '.$rep->id]);
+    $order = Order::factory()->create(['customer_id' => $customer->id, 'warehouse_id' => $wh->id, 'status' => $status, 'number' => 'SO-SECRET-'.$rep->id]);
+    $order->forceFill(['total' => Money::centavos(987_654)])->save();
+    $line = OrderLine::factory()->create(['order_id' => $order->id]);
+    $list = PickList::factory()->create(['order_id' => $order->id, 'warehouse_id' => $wh->id]);
+    $pickLine = PickListLine::factory()->create(['pick_list_id' => $list->id, 'order_line_id' => $line->id]);
+    $invoice = Invoice::factory()->create(['order_id' => $order->id]);
+
+    return [
+        'rep' => $rep, 'customer' => $customer, 'order' => $order, 'list' => $list, 'line' => $pickLine, 'invoice' => $invoice, 'warehouse' => $wh,
+        'buyer' => User::factory()->create(['role' => Role::Customer, 'customer_id' => $customer->id]),
+        'picker' => User::factory()->create(['role' => Role::Warehouse, 'warehouse_id' => $wh->id]),
+    ];
+}
+
+beforeEach(function () {
+    $this->a = company(Warehouse::factory()->create());
+    $this->b = company(Warehouse::factory()->create());
+    $this->as = function (User $user, string $method, string $uri, array $body = []): TestResponse {
+        app('auth')->forgetGuards();
+
+        return $this->actingAs($user, 'sanctum')->json($method, '/'.ltrim($uri, '/'), $body);
+    };
+    // Valid for every endpoint, so nothing is refused before the scope is checked.
+    $this->body = ['version' => 1, 'lines' => [['product_id' => $this->b['line']->orderLine->product_id, 'qty' => 1]], 'reason' => 'x', 'user_id' => $this->b['picker']->id, 'barcode' => 'x', 'qty' => 1];
+    $this->uri = fn (Route $r, array $ids): string => preg_replace_callback('/\{(\w+)\}/', fn (array $m): string => (string) ($ids[$m[1]]->id ?? $ids[$m[1]]), $r->uri());
+    $this->snapshot = fn (): array => array_map(fn (string $t) => DB::table($t)->orderBy('id')->get()->map(fn ($r) => (array) $r)->all(), ['orders', 'order_lines', 'pick_lists', 'pick_list_lines', 'invoices', 'audit_logs', 'customers']);
+});
+
+/** @return list<Route> */
+function apiRoutes(): array
+{
+    return array_values(array_filter(iterator_to_array(Router::getRoutes()), fn (Route $r) => str_starts_with($r->uri(), 'api/v1') && str_starts_with((string) $r->getName(), 'v1.')));
+}
+
+it("T8: answers 404 when customer A requests customer B's order by id, and leaks nothing", function () {
+    $response = ($this->as)($this->a['buyer'], 'GET', "api/v1/orders/{$this->b['order']->id}");
+    $response->assertNotFound()->assertJsonPath('detail', 'No such resource.');
+
+    expect($response->getContent())->not->toContain('SECRET')->not->toContain('Secret')->not->toContain('987')
+        ->and($response->json())->toBe(($this->as)($this->a['buyer'], 'GET', 'api/v1/orders/99999999')->json());
+});
+
+it('answers 404, exactly as for an id that does not exist, on every endpoint for every outsider', function (string $who) {
+    $user = $this->a[$who];
+    $missing = ['order' => 99_999_999, 'invoice' => 99_999_999, 'list' => 99_999_999, 'line' => 99_999_999];
+    $before = ($this->snapshot)();
+    $checked = [];
+
+    foreach (apiRoutes() as $route) {
+        if ($route->parameterNames() === []) {
+            continue;
+        }
+        expect(array_diff($route->parameterNames(), array_keys($missing)))->toBe([], "{$route->uri()}: add its record to company()");
+
+        foreach (array_diff($route->methods(), ['HEAD']) as $method) {
+            $real = ($this->as)($user, $method, ($this->uri)($route, $this->b), $this->body);
+            $none = ($this->as)($user, $method, ($this->uri)($route, $missing), $this->body);
+            expect($real->status())->toBe(404, "{$who} {$method} {$route->uri()}")->and($real->json())->toBe($none->json());
+            $checked[] = $method.' '.$route->uri();
+        }
+    }
+
+    expect(count($checked))->toBeGreaterThanOrEqual(19)->and(($this->snapshot)())->toBe($before);
+})->with(['buyer', 'rep', 'picker']);
+
+it('lists nothing of anyone else, on every list', function (string $who) {
+    $lists = 0;
+
+    foreach (apiRoutes() as $route) {
+        if ($route->parameterNames() !== [] || ! in_array('GET', $route->methods(), true) || in_array($route->getName(), ['v1.meta', 'v1.me'], true)) {
+            continue;
+        }
+        foreach (['', "?customer_id={$this->b['customer']->id}"] as $query) {
+            $response = ($this->as)($this->a[$who], 'GET', $route->uri().$query);
+            expect($response->status())->toBeIn([200, 403], $route->uri())
+                ->and($response->getContent())->not->toContain($this->b['order']->number)->not->toContain($this->b['customer']->name)->not->toContain($this->b['invoice']->number);
+        }
+        $lists++;
+    }
+
+    expect($lists)->toBeGreaterThanOrEqual(3);
+})->with(['buyer', 'rep', 'picker']);
+
+it('shows their own records to each of them, so the checks above mean something', function () {
+    foreach (['buyer', 'rep'] as $who) {
+        ($this->as)($this->a[$who], 'GET', "api/v1/orders/{$this->a['order']->id}")->assertOk();
+        ($this->as)($this->a[$who], 'GET', "api/v1/invoices/{$this->a['invoice']->id}")->assertOk();
+        expect(($this->as)($this->a[$who], 'GET', 'api/v1/orders')->json('data.*.id'))->toBe([$this->a['order']->id]);
+    }
+    ($this->as)($this->a['picker'], 'GET', "api/v1/pick-lists/{$this->a['list']->id}")->assertOk();
+});
+
+it('lets staff with no customer scope see everything', function (Role $role) {
+    $user = User::factory()->create(['role' => $role]);
+    expect(($this->as)($user, 'GET', 'api/v1/orders')->json('data.*.id'))->toBe([$this->b['order']->id, $this->a['order']->id])
+        ->and(($this->as)($user, 'GET', 'api/v1/invoices')->json('data'))->toHaveCount(2)
+        ->and(($this->as)($user, 'GET', 'api/v1/pick-lists')->json('data'))->toHaveCount(2);
+})->with([Role::Admin, Role::SalesManager]);
+
+it('protects every endpoint with a login, except the ones meant to be open', function () {
+    $open = ['v1.meta', 'v1.auth.login', 'v1.auth.tokens.store'];
+
+    foreach (apiRoutes() as $route) {
+        $middleware = $route->gatherMiddleware();
+        $guarded = in_array('auth:sanctum', $middleware, true) && in_array(EnsureActiveUser::class, $middleware, true);
+        expect($guarded)->toBe(! in_array($route->getName(), $open, true), $route->uri());
+    }
+});
+
+it('names every API route, so the checks here see it', function () {
+    $unnamed = array_filter(iterator_to_array(Router::getRoutes()), fn (Route $r) => str_starts_with($r->uri(), 'api/v1') && ! str_starts_with((string) $r->getName(), 'v1.'));
+    expect(array_map(fn (Route $r) => $r->uri(), $unnamed))->toBe([]);
+});
+
+// --- the global scope, on its own: queries that forget the access classes
+
+it('limits every query of a logged-in customer user to their company', function () {
+    Auth::setUser($this->a['buyer']);
+
+    expect(Order::query()->pluck('id')->all())->toBe([$this->a['order']->id])
+        ->and(Invoice::query()->pluck('id')->all())->toBe([$this->a['invoice']->id])
+        ->and(Customer::query()->pluck('id')->all())->toBe([$this->a['customer']->id])
+        ->and(Order::query()->find($this->b['order']->id))->toBeNull()
+        ->and(Invoice::query()->whereKey($this->b['invoice']->id)->orWhere('id', $this->b['invoice']->id)->exists())->toBeFalse()
+        ->and(Order::query()->where('id', 0)->orWhere('id', $this->b['order']->id)->exists())->toBeFalse()
+        ->and($this->b['list']->order()->first())->toBeNull()
+        ->and(Order::query()->whereHas('customer', fn ($q) => $q->where('id', $this->b['customer']->id))->exists())->toBeFalse();
+    expect(Order::query()->whereKey($this->b['order']->id)->update(['number' => 'x']))->toBe(0);
+});
+
+it('limits nobody else, and nothing when no one is logged in', function () {
+    foreach ([null, $this->a['rep'], $this->a['picker'], User::factory()->create()] as $user) {
+        app('auth')->forgetGuards();
+        if ($user !== null) {
+            Auth::setUser($user);
+        }
+        expect([Order::query()->count(), Invoice::query()->count(), Customer::query()->count()])->toBe([2, 2, 2]);
+    }
+});
+
+// --- the order list
+
+it('lists orders newest first, filtered, a page at a time, with no lines', function () {
+    $more = [];
+    foreach ([OrderStatus::Draft, OrderStatus::Approved, OrderStatus::Approved] as $status) {
+        $more[] = Order::factory()->create(['customer_id' => $this->a['customer']->id, 'status' => $status])->id;
+    }
+    $get = fn (string $query) => ($this->as)($this->a['buyer'], 'GET', "api/v1/orders?{$query}");
+    $ids = fn (string $query) => $get($query)->assertOk()->json('data.*.id');
+    $first = $this->a['order']->id;
+
+    expect($ids(''))->toBe([$more[2], $more[1], $more[0], $first])->and($ids('status=approved'))->toBe([$more[2], $more[1]])
+        ->and($ids("customer_id={$this->a['customer']->id}"))->toHaveCount(4)->and($ids("customer_id={$this->b['customer']->id}"))->toBe([]);
+    $page = $get('limit=3');
+    expect($page->json('data.*.id'))->toBe([$more[2], $more[1], $more[0]])->and($ids('limit=3&cursor='.$page->json('meta.next_cursor')))->toBe([$first]);
+    expect($get('status=shipped')->json('data.0'))->toBe(['id' => $first, 'number' => $this->a['order']->number, 'customer_id' => $this->a['customer']->id, 'customer_name' => $this->a['customer']->name,
+        'status' => 'shipped', 'total' => ['amount' => 987_654, 'formatted' => '₱9,876.54'], 'placed_by' => $this->a['order']->placed_by, 'submitted_at' => null])
+        ->and($get('status=draft')->json('data.0.total'))->toBeNull();
+    foreach (['status=lost', 'limit=0', 'limit=101', 'customer_id=x', 'cursor=x'] as $bad) {
+        $get($bad)->assertStatus(422);
+    }
+    ($this->as)($this->a['picker'], 'GET', 'api/v1/orders')->assertForbidden();
+});
+
+it('asks the database the same number of questions however many orders it lists', function () {
+    $count = function (): int {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        ($this->as)($this->a['rep'], 'GET', 'api/v1/orders')->assertOk();
+
+        return count(DB::getQueryLog());
+    };
+    $one = $count();
+    Order::factory()->count(5)->create(['customer_id' => $this->a['customer']->id]);
+    expect($count())->toBe($one);
+});
+
+it('scopes by the actor even when nobody is logged in, as in a command or a job', function () {
+    foreach (['buyer', 'rep'] as $who) {
+        app('auth')->forgetGuards();
+        expect(app(OrderAccess::class)->visible($this->a[$who])->pluck('id')->all())->toBe([$this->a['order']->id])
+            ->and(app(InvoiceAccess::class)->visible($this->a[$who])->pluck('id')->all())->toBe([$this->a['invoice']->id]);
+    }
+});
+
+it('allows each role exactly what the matrix says, whatever it can see', function (string $model, string $ability, array $permissions) {
+    foreach (Role::cases() as $role) {
+        $user = new User;
+        $user->forceFill(['role' => $role]);
+        $expected = array_filter($permissions, fn (Permission $p) => RolePermissions::allows($role, $p)) !== [];
+        expect(Gate::forUser($user)->allows($ability, $model))->toBe($expected, "{$role->value} {$ability}");
+    }
+})->with([
+    [Order::class, 'viewAny', [Permission::OrdersView]],
+    [Order::class, 'view', [Permission::OrdersView]],
+    [Order::class, 'create', [Permission::OrdersCreate]],
+    [Order::class, 'update', [Permission::OrdersCreate]],
+    [Order::class, 'submit', [Permission::OrdersSubmit]],
+    [Order::class, 'decide', [Permission::OrdersApprove]],
+    [Order::class, 'cancel', [Permission::OrdersCancelAny, Permission::OrdersCancelOwn]],
+    [Order::class, 'fulfil', [Permission::OrdersPackShip]],
+    [Order::class, 'invoice', [Permission::OrdersInvoice]],
+    [PickList::class, 'viewAny', [Permission::PickListsWork, Permission::PickListsAssign]],
+    [PickList::class, 'view', [Permission::PickListsWork, Permission::PickListsAssign]],
+    [PickList::class, 'work', [Permission::PickListsWork]],
+    [PickList::class, 'assign', [Permission::PickListsAssign]],
+    [Invoice::class, 'viewAny', [Permission::InvoicesView]],
+    [Invoice::class, 'view', [Permission::InvoicesView]],
+    [Invoice::class, 'markPaid', [Permission::InvoicesMarkPaid]],
+    [Invoice::class, 'unmarkPaid', [Permission::InvoicesUnmarkPaid]],
+    [Invoice::class, 'void', [Permission::InvoicesVoid]],
+]);

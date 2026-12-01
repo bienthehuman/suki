@@ -30,7 +30,7 @@ final class CancelOrder
     public function handle(int $orderId, string $reason, User $actor): Order
     {
         $any = $actor->hasPermission(Permission::OrdersCancelAny);
-        $seen = $this->access->find($actor, $orderId, $any ? Permission::OrdersCancelAny : Permission::OrdersCancelOwn);
+        $seen = $this->access->find($actor, $orderId, 'cancel');
         $reason = $this->rules->reason($reason);
         $lines = $this->orderLines->of($seen);
 

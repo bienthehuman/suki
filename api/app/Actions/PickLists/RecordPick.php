@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Actions\PickLists;
 
 use App\Actions\Orders\MoveOrder;
-use App\Auth\Permission;
 use App\Domain\Orders\BarcodeMismatch;
 use App\Domain\Orders\OrderStatus;
 use App\Models\PickList;
@@ -27,7 +26,7 @@ final class RecordPick
 
     public function handle(int $listId, int $lineId, string $barcode, int $qty, User $actor): PickList
     {
-        $seen = $this->access->find($actor, $listId, Permission::PickListsWork);
+        $seen = $this->access->find($actor, $listId, 'work');
 
         return DB::transaction(function () use ($seen, $lineId, $barcode, $qty, $actor): PickList {
             [$order, $list] = $this->access->lock($seen, [OrderStatus::Approved, OrderStatus::Picking]);

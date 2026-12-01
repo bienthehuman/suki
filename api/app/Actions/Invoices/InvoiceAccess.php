@@ -5,26 +5,24 @@ declare(strict_types=1);
 namespace App\Actions\Invoices;
 
 use App\Actions\Orders\OrderAccess;
-use App\Auth\Permission;
 use App\Domain\Invoices\InvoiceStatus;
 use App\Domain\Orders\InvalidTransition;
 use App\Models\Invoice;
 use App\Models\User;
-use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Gate;
 
 /** Who may touch which invoice: whoever can see its order. One outside that scope looks missing. */
 final class InvoiceAccess
 {
     public function __construct(private readonly OrderAccess $orders) {}
 
-    public function find(User $actor, int $invoiceId, Permission $permission): Invoice
+    /** @param string $ability a method of InvoicePolicy */
+    public function find(User $actor, int $invoiceId, string $ability): Invoice
     {
         $invoice = $this->visible($actor)->findOrFail($invoiceId);
 
-        if (! $actor->hasPermission($permission)) {
-            throw new AuthorizationException;
-        }
+        Gate::forUser($actor)->authorize($ability, $invoice);
 
         return $invoice;
     }

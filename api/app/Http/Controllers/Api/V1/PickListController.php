@@ -9,7 +9,6 @@ use App\Actions\PickLists\ClaimPickList;
 use App\Actions\PickLists\PickListAccess;
 use App\Actions\PickLists\RecordPick;
 use App\Actions\PickLists\UnpickLine;
-use App\Auth\Permission;
 use App\Domain\Orders\AlreadyClaimed;
 use App\Domain\Orders\BarcodeMismatch;
 use App\Domain\Orders\InvalidTransition;
@@ -19,10 +18,12 @@ use App\Http\Requests\PickLists\AssignRequest;
 use App\Http\Requests\PickLists\ListRequest;
 use App\Http\Requests\PickLists\PickRequest;
 use App\Http\Resources\PickListResource;
+use App\Models\PickList;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 final class PickListController extends Controller
 {
@@ -37,9 +38,7 @@ final class PickListController extends Controller
     {
         $actor = $this->actor($request);
 
-        if (! $actor->hasPermission(Permission::PickListsWork) && ! $actor->hasPermission(Permission::PickListsAssign)) {
-            throw new AuthorizationException;
-        }
+        Gate::authorize('viewAny', PickList::class);
 
         $lists = $access->visible($actor)->with('order');
 
@@ -64,7 +63,7 @@ final class PickListController extends Controller
      */
     public function show(Request $request, int $list, PickListAccess $access): PickListResource
     {
-        return new PickListResource($access->find($this->actor($request), $list, Permission::PickListsWork, Permission::PickListsAssign));
+        return new PickListResource($access->find($this->actor($request), $list, 'view'));
     }
 
     /**

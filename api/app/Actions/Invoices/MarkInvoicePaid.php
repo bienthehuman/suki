@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Actions\Invoices;
 
-use App\Auth\Permission;
 use App\Domain\Invoices\InvoiceStatus;
 use App\Models\Invoice;
 use App\Models\User;
@@ -18,7 +17,7 @@ final class MarkInvoicePaid
 
     public function handle(int $invoiceId, User $actor): Invoice
     {
-        $seen = $this->access->find($actor, $invoiceId, Permission::InvoicesMarkPaid);
+        $seen = $this->access->find($actor, $invoiceId, 'markPaid');
 
         return DB::transaction(function () use ($seen, $actor): Invoice {
             $invoice = Invoice::query()->lockForUpdate()->findOrFail($seen->id);

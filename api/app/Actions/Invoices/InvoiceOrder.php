@@ -8,7 +8,6 @@ use App\Actions\Credit\CustomerTransaction;
 use App\Actions\Orders\LockOrder;
 use App\Actions\Orders\MoveOrder;
 use App\Actions\Orders\OrderAccess;
-use App\Auth\Permission;
 use App\Domain\Credit\LockedCustomer;
 use App\Domain\Invoices\AlreadyInvoiced;
 use App\Domain\Orders\OrderStatus;
@@ -31,7 +30,7 @@ final class InvoiceOrder
 
     public function handle(int $orderId, User $actor): Invoice
     {
-        $seen = $this->access->find($actor, $orderId, Permission::OrdersInvoice);
+        $seen = $this->access->find($actor, $orderId, 'invoice');
 
         return $this->transaction->run($seen->customer_id, function (LockedCustomer $locked) use ($seen, $actor): Invoice {
             $order = $this->lock->handle($seen);

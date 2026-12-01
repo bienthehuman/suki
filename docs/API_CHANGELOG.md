@@ -4,6 +4,10 @@ Every change to the published contract (`api/openapi.json`) gets an entry here. 
 
 Until v1 ships, minor versions may break. After that, `/api/v1` only grows.
 
+## 0.6.0 (2026-12-01)
+
+- `GET /orders`: the order list, filtered by `status` and `customer_id`.
+
 ## 0.5.0 (2026-12-01)
 
 - `POST /orders/{id}/invoice`, `GET /invoices`, `GET /invoices/{id}`, `POST /invoices/{id}/mark-paid`, `/unmark-paid`, `/void`.

@@ -5,32 +5,28 @@ declare(strict_types=1);
 namespace App\Actions\PickLists;
 
 use App\Actions\Orders\LockOrder;
-use App\Auth\Permission;
 use App\Auth\Role;
 use App\Domain\Orders\InvalidTransition;
 use App\Domain\Orders\OrderStatus;
 use App\Models\Order;
 use App\Models\PickList;
 use App\Models\User;
-use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Gate;
 
 /** Who may touch which pick list (docs/RBAC.md). Scope first: a list outside it looks missing. */
 final class PickListAccess
 {
     public function __construct(private readonly LockOrder $lock) {}
 
-    public function find(User $actor, int $listId, Permission ...$anyOf): PickList
+    /** @param string $ability a method of PickListPolicy */
+    public function find(User $actor, int $listId, string $ability): PickList
     {
         $list = $this->visible($actor)->findOrFail($listId);
 
-        foreach ($anyOf as $permission) {
-            if ($actor->hasPermission($permission)) {
-                return $list;
-            }
-        }
+        Gate::forUser($actor)->authorize($ability, $list);
 
-        throw new AuthorizationException;
+        return $list;
     }
 
     /** @return Builder<PickList> */

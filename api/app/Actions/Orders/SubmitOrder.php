@@ -9,7 +9,6 @@ use App\Actions\Credit\CustomerTransaction;
 use App\Actions\Pricing\PriceOrder;
 use App\Actions\Pricing\QuoteOrder;
 use App\Actions\Stock\ReserveStock;
-use App\Auth\Permission;
 use App\Domain\Credit\LockedCustomer;
 use App\Domain\Orders\InvalidTransition;
 use App\Domain\Orders\OrderStatus;
@@ -44,7 +43,7 @@ final class SubmitOrder
     /** @param int $version the version the caller saw: what they saw is what they submit */
     public function handle(int $orderId, int $version, User $actor): Order
     {
-        $draft = $this->access->find($actor, $orderId, Permission::OrdersSubmit);
+        $draft = $this->access->find($actor, $orderId, 'submit');
         ReplaceDraftLines::assertDraft($draft, $version); // only saves locking for nothing; the check that counts is below
         // Read before the transaction, because reserving comes before any plain read.
         // The version, checked again under the lock, proves they are still the lines.
