@@ -9,5 +9,5 @@ compose=(docker compose -f compose.prod.yaml --env-file "$env_file")
 "${compose[@]}" build app
 "${compose[@]}" up -d --wait mysql redis
 "${compose[@]}" run --rm -T migrate
-"${compose[@]}" up -d --wait --remove-orphans app
+"${compose[@]}" up -d --wait --remove-orphans app scheduler
 echo "Deployed. The app is healthy."

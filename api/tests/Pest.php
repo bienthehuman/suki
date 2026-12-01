@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Tests\Concerns\CommittedDatabase;
 use Tests\Concerns\RefreshDatabaseAsOwner;
 use Tests\TestCase;
 
@@ -13,3 +14,10 @@ use Tests\TestCase;
 pest()->extend(TestCase::class)
     ->use(RefreshDatabaseAsOwner::class)
     ->in('Feature');
+
+/*
+| Concurrency tests start real processes, so their data is committed.
+*/
+pest()->extend(TestCase::class)
+    ->use(CommittedDatabase::class)
+    ->in('Concurrency');

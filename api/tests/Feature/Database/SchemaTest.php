@@ -149,14 +149,22 @@ it('refuses orphans and deleting a referenced row', function () {
 });
 
 it('keeps every append-only table append-only for the app role', function (string $table) {
-    $id = DB::table($table)->insertGetId($table === 'audit_logs' ? ['action' => 'x', 'subject_type' => 'x'] : validRow($table));
+    if ($table === 'stock_reversals') {
+        $movement = fn () => DB::table('stock_movements')->insertGetId(validRow('stock_movements'));
+        DB::table($table)->insert(['movement_id' => $movement(), 'reversal_id' => $movement()]);
+        $row = DB::table($table);
+        $change = ['reversal_id' => $movement()];
+    } else {
+        $row = DB::table($table)->where('id', DB::table($table)->insertGetId($table === 'audit_logs' ? ['action' => 'x', 'subject_type' => 'x'] : validRow($table)));
+        $change = ['created_at' => now()];
+    }
 
-    foreach ([fn () => DB::table($table)->where('id', $id)->update(['created_at' => now()]), fn () => DB::table($table)->where('id', $id)->delete()] as $write) {
+    foreach ([fn () => $row->update($change), fn () => $row->delete()] as $write) {
         expect(fn () => DB::transaction($write))->toThrow(QueryException::class, 'denied');
     }
-})->with(['audit_logs', 'stock_movements']);
+})->with(['audit_logs', 'stock_movements', 'stock_reversals']);
 
-it('covers every append-only table above', fn () => expect(config('database.append_only'))->toBe(['audit_logs', 'stock_movements']));
+it('covers every append-only table above', fn () => expect(config('database.append_only'))->toBe(['audit_logs', 'stock_movements', 'stock_reversals']));
 
 it('lets the app role post a reversal, which references an append-only row', function () {
     $row = validRow('stock_movements');
@@ -196,3 +204,14 @@ it('keeps a pick line on its own order', function () {
 
     expect($line->orderLine->order_id)->toBe(PickList::query()->find($line->pick_list_id)->order_id);
 });
+
+it('gives every documented integer attribute as an integer (SQL Server returns BIGINT as a string)', function (string $model) {
+    preg_match_all('/@property int(\|null)? \$(\w+)/', (string) (new ReflectionClass($model))->getDocComment(), $m);
+    $row = $model::factory()->create()->refresh();
+
+    foreach ($m[2] as $i => $name) {
+        if ($m[1][$i] === '' || $row->{$name} !== null) {
+            expect($row->{$name})->toBeInt("{$model}::{$name}");
+        }
+    }
+})->with([Warehouse::class, Product::class, PriceListItem::class, Order::class, OrderLine::class, PickList::class, PickListLine::class, Invoice::class, Customer::class, User::class]);

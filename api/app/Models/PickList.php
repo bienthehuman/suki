@@ -45,6 +45,6 @@ class PickList extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['status' => PickListStatus::class, 'created_at' => 'datetime', 'voided_at' => 'datetime'];
+        return ['order_id' => 'integer', 'warehouse_id' => 'integer', 'assigned_to' => 'integer', 'status' => PickListStatus::class, 'created_at' => 'datetime', 'voided_at' => 'datetime'];
     }
 }

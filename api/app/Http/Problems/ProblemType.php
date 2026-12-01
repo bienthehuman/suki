@@ -26,6 +26,7 @@ enum ProblemType: string
     case InvalidTransition = 'invalid-transition';
     case StaleDraft = 'stale-draft';
     case CountBelowReserved = 'count-below-reserved';
+    case AlreadyReversed = 'already-reversed';
     case AlreadyInvoiced = 'already-invoiced';
     case TooManyRequests = 'too-many-requests';
     case HttpError = 'http-error';
@@ -42,7 +43,7 @@ enum ProblemType: string
             self::MethodNotAllowed => 405,
             self::CsrfTokenMismatch => 419,
             self::InsufficientStock, self::InvalidTransition, self::StaleDraft,
-            self::CountBelowReserved, self::AlreadyInvoiced => 409,
+            self::CountBelowReserved, self::AlreadyReversed, self::AlreadyInvoiced => 409,
             self::Validation, self::BarcodeMismatch, self::IdempotencyKeyReused => 422,
             self::TooManyRequests => 429,
             self::HttpError => 400, // the real status comes from the exception
@@ -67,6 +68,7 @@ enum ProblemType: string
             self::InvalidTransition => 'Invalid status change',
             self::StaleDraft => 'Draft changed elsewhere',
             self::CountBelowReserved => 'Count below reserved stock',
+            self::AlreadyReversed => 'Already reversed',
             self::AlreadyInvoiced => 'Already invoiced',
             self::TooManyRequests => 'Too many requests',
             self::HttpError => 'Request failed',

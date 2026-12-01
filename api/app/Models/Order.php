@@ -48,6 +48,6 @@ class Order extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['status' => OrderStatus::class, 'subtotal' => MoneyCast::class, 'total' => MoneyCast::class, 'version' => 'integer', 'submitted_at' => 'datetime', 'approved_at' => 'datetime', 'cancelled_at' => 'datetime', 'shipped_at' => 'datetime'];
+        return ['customer_id' => 'integer', 'warehouse_id' => 'integer', 'placed_by' => 'integer', 'status' => OrderStatus::class, 'subtotal' => MoneyCast::class, 'total' => MoneyCast::class, 'version' => 'integer', 'submitted_at' => 'datetime', 'approved_at' => 'datetime', 'cancelled_at' => 'datetime', 'shipped_at' => 'datetime'];
     }
 }

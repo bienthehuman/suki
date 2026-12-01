@@ -43,6 +43,6 @@ class OrderLine extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['qty' => 'integer', 'unit_price' => MoneyCast::class, 'line_total' => MoneyCast::class];
+        return ['order_id' => 'integer', 'product_id' => 'integer', 'qty' => 'integer', 'unit_price' => MoneyCast::class, 'line_total' => MoneyCast::class];
     }
 }

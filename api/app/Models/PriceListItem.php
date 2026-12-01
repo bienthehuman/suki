@@ -27,6 +27,6 @@ class PriceListItem extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['unit_price' => MoneyCast::class, 'min_qty' => 'integer'];
+        return ['price_list_id' => 'integer', 'product_id' => 'integer', 'unit_price' => MoneyCast::class, 'min_qty' => 'integer'];
     }
 }

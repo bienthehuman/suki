@@ -51,6 +51,22 @@ services:
       timeout: 5s
       retries: 24
 
+  # Runs routes/console.php, including the nightly stock:reconcile. Drift is logged as critical.
+  scheduler:
+    <<: *app
+    environment: *app-env
+    command: ["sh", "-c", "touch /tmp/scheduler-heartbeat && exec php artisan schedule:work"]
+    healthcheck:
+      # routes/console.php touches the file every minute. Every service needs a health
+      # check: some Compose versions fail `up --wait` without one.
+      test: ["CMD-SHELL", "find /tmp/scheduler-heartbeat -mmin -3 | grep -q ."]
+      interval: 10s
+      timeout: 5s
+      retries: 2
+    depends_on:
+      mysql: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
   # One-off: `docker compose run --rm migrate`. The only place with the owner role.
   migrate:
     <<: *app
