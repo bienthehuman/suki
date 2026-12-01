@@ -4,6 +4,13 @@ Every change to the published contract (`api/openapi.json`) gets an entry here. 
 
 Until v1 ships, minor versions may break. After that, `/api/v1` only grows.
 
+## 0.4.0 (2026-12-01)
+
+- `POST /orders/{id}/approve`, `/reject`, `/cancel`, `/pack`, `/unpack`, `/ship`.
+- `GET /pick-lists`, `GET /pick-lists/{id}`, `POST /pick-lists/{id}/claim`, `/assign`, `/lines/{line}/pick`, `/lines/{line}/unpick`.
+- `OrderResource` gains `approved_at`, `shipped_at`, `cancelled_at`, `rejection_reason` and `cancellation_reason`.
+- New problem type `already-claimed` (409).
+
 ## 0.3.0 (2026-12-01)
 
 - `POST /orders`, `GET /orders/{id}`, `PUT /orders/{id}/lines`, `POST /orders/{id}/submit`.

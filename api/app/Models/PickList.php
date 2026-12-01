@@ -21,6 +21,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $assigned_to
  * @property Carbon $created_at
  * @property Carbon|null $voided_at
+ * @property-read Order $order
  */
 #[Fillable(['order_id', 'warehouse_id', 'status', 'created_at'])]
 class PickList extends Model

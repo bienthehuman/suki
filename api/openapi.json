@@ -2,7 +2,7 @@
     "openapi": "3.1.2",
     "info": {
         "title": "Suki API reference",
-        "version": "0.3.0",
+        "version": "0.4.0",
         "description": "B2B ordering and inventory API. Every error is an RFC 9457 problem: `{type, title, status, detail, errors}`. Lists use cursor pagination: `?cursor=&limit=` returns `{data, meta: {next_cursor, prev_cursor, limit}}`. See docs/API.md in the repository."
     },
     "servers": [
@@ -390,6 +390,740 @@
                 }
             }
         },
+        "/orders/{order}/approve": {
+            "post": {
+                "operationId": "v1.orders.approve",
+                "summary": "Approve an order waiting for credit approval",
+                "tags": [
+                    "Order"
+                ],
+                "parameters": [
+                    {
+                        "name": "order",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`OrderResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/OrderResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem.forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Problem.not-found"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Problem.conflict"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem.unauthenticated"
+                    }
+                }
+            }
+        },
+        "/orders/{order}/reject": {
+            "post": {
+                "operationId": "v1.orders.reject",
+                "summary": "Reject an order waiting for credit approval",
+                "tags": [
+                    "Order"
+                ],
+                "parameters": [
+                    {
+                        "name": "order",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ReasonRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`OrderResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/OrderResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem.forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Problem.not-found"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Problem.conflict"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem.unauthenticated"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Problem.validation"
+                    }
+                }
+            }
+        },
+        "/orders/{order}/cancel": {
+            "post": {
+                "operationId": "v1.orders.cancel",
+                "summary": "Cancel an order that has not shipped",
+                "tags": [
+                    "Order"
+                ],
+                "parameters": [
+                    {
+                        "name": "order",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ReasonRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`OrderResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/OrderResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem.forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Problem.not-found"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Problem.conflict"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem.unauthenticated"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Problem.validation"
+                    }
+                }
+            }
+        },
+        "/orders/{order}/pack": {
+            "post": {
+                "operationId": "v1.orders.pack",
+                "summary": "Mark a fully picked order packed",
+                "tags": [
+                    "Order"
+                ],
+                "parameters": [
+                    {
+                        "name": "order",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`PickListResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/PickListResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem.forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Problem.not-found"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Problem.conflict"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Problem.validation"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem.unauthenticated"
+                    }
+                }
+            }
+        },
+        "/orders/{order}/unpack": {
+            "post": {
+                "operationId": "v1.orders.unpack",
+                "summary": "Reopen a packed order to fix a pick",
+                "tags": [
+                    "Order"
+                ],
+                "parameters": [
+                    {
+                        "name": "order",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`PickListResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/PickListResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem.forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Problem.not-found"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Problem.conflict"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem.unauthenticated"
+                    }
+                }
+            }
+        },
+        "/orders/{order}/ship": {
+            "post": {
+                "operationId": "v1.orders.ship",
+                "summary": "Ship a packed order",
+                "tags": [
+                    "Order"
+                ],
+                "parameters": [
+                    {
+                        "name": "order",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`PickListResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/PickListResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem.forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Problem.not-found"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Problem.conflict"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem.unauthenticated"
+                    }
+                }
+            }
+        },
+        "/pick-lists": {
+            "get": {
+                "operationId": "v1.pick-lists.index",
+                "summary": "Pick lists, oldest first",
+                "tags": [
+                    "PickList"
+                ],
+                "parameters": [
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100
+                        }
+                    },
+                    {
+                        "name": "cursor",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 1000
+                        }
+                    },
+                    {
+                        "name": "assigned",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "me",
+                                "none"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/PickListStatus"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/PickListResource"
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "next_cursor": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "prev_cursor": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "limit": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "next_cursor",
+                                                "prev_cursor",
+                                                "limit"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem.forbidden"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem.unauthenticated"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Problem.validation"
+                    }
+                }
+            }
+        },
+        "/pick-lists/{list}": {
+            "get": {
+                "operationId": "v1.pick-lists.show",
+                "summary": "One pick list",
+                "tags": [
+                    "PickList"
+                ],
+                "parameters": [
+                    {
+                        "name": "list",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`PickListResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/PickListResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem.forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Problem.not-found"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem.unauthenticated"
+                    }
+                }
+            }
+        },
+        "/pick-lists/{list}/claim": {
+            "post": {
+                "operationId": "v1.pick-lists.claim",
+                "summary": "Take an unassigned list",
+                "tags": [
+                    "PickList"
+                ],
+                "parameters": [
+                    {
+                        "name": "list",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`PickListResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/PickListResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem.forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Problem.not-found"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Problem.conflict"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem.unauthenticated"
+                    }
+                }
+            }
+        },
+        "/pick-lists/{list}/assign": {
+            "post": {
+                "operationId": "v1.pick-lists.assign",
+                "summary": "Give a list to a picker",
+                "tags": [
+                    "PickList"
+                ],
+                "parameters": [
+                    {
+                        "name": "list",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AssignRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`PickListResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/PickListResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem.forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Problem.not-found"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Problem.conflict"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem.unauthenticated"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Problem.validation"
+                    }
+                }
+            }
+        },
+        "/pick-lists/{list}/lines/{line}/pick": {
+            "post": {
+                "operationId": "v1.pick-lists.pick",
+                "description": "Adds `qty` to the line. The first pick moves the order to `picking`.",
+                "summary": "Record a pick",
+                "tags": [
+                    "PickList"
+                ],
+                "parameters": [
+                    {
+                        "name": "list",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "line",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PickRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`PickListResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/PickListResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem.forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Problem.not-found"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Problem.conflict"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem.unauthenticated"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Problem.validation"
+                    }
+                }
+            }
+        },
+        "/pick-lists/{list}/lines/{line}/unpick": {
+            "post": {
+                "operationId": "v1.pick-lists.unpick",
+                "summary": "Put a line back to nothing picked",
+                "tags": [
+                    "PickList"
+                ],
+                "parameters": [
+                    {
+                        "name": "list",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "line",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`PickListResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/PickListResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem.forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Problem.not-found"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Problem.conflict"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem.unauthenticated"
+                    }
+                }
+            }
+        },
         "/auth/login": {
             "post": {
                 "operationId": "v1.auth.login",
@@ -468,6 +1202,19 @@
             }
         },
         "schemas": {
+            "AssignRequest": {
+                "type": "object",
+                "properties": {
+                    "user_id": {
+                        "type": "integer",
+                        "minimum": 1
+                    }
+                },
+                "required": [
+                    "user_id"
+                ],
+                "title": "AssignRequest"
+            },
             "CreateOrderRequest": {
                 "type": "object",
                 "properties": {
@@ -683,6 +1430,36 @@
                             "null"
                         ]
                     },
+                    "approved_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "shipped_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "cancelled_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "rejection_reason": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "cancellation_reason": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
                     "lines": {
                         "type": "array",
                         "items": {
@@ -700,6 +1477,11 @@
                     "total",
                     "placed_by",
                     "submitted_at",
+                    "approved_at",
+                    "shipped_at",
+                    "cancelled_at",
+                    "rejection_reason",
+                    "cancellation_reason",
                     "lines"
                 ],
                 "title": "OrderResource"
@@ -756,6 +1538,133 @@
                     "devices.token"
                 ],
                 "title": "Permission"
+            },
+            "PickListLineResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "product_id": {
+                        "type": "integer"
+                    },
+                    "sku": {
+                        "type": "string"
+                    },
+                    "barcode": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "unit": {
+                        "type": "string"
+                    },
+                    "qty_to_pick": {
+                        "type": "integer"
+                    },
+                    "qty_picked": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "id",
+                    "product_id",
+                    "sku",
+                    "barcode",
+                    "name",
+                    "unit",
+                    "qty_to_pick",
+                    "qty_picked"
+                ],
+                "title": "PickListLineResource"
+            },
+            "PickListResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "order_id": {
+                        "type": "integer"
+                    },
+                    "order_number": {
+                        "type": "string"
+                    },
+                    "order_status": {
+                        "$ref": "#/components/schemas/OrderStatus"
+                    },
+                    "warehouse_id": {
+                        "type": "integer"
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/PickListStatus"
+                    },
+                    "assigned_to": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "lines": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/PickListLineResource"
+                        }
+                    }
+                },
+                "required": [
+                    "id",
+                    "order_id",
+                    "order_number",
+                    "order_status",
+                    "warehouse_id",
+                    "status",
+                    "assigned_to",
+                    "lines"
+                ],
+                "title": "PickListResource"
+            },
+            "PickListStatus": {
+                "type": "string",
+                "enum": [
+                    "open",
+                    "picked",
+                    "voided"
+                ],
+                "title": "PickListStatus"
+            },
+            "PickRequest": {
+                "type": "object",
+                "properties": {
+                    "barcode": {
+                        "type": "string",
+                        "maxLength": 100
+                    },
+                    "qty": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 1000000
+                    }
+                },
+                "required": [
+                    "barcode",
+                    "qty"
+                ],
+                "title": "PickRequest"
+            },
+            "ReasonRequest": {
+                "type": "object",
+                "properties": {
+                    "reason": {
+                        "type": "string",
+                        "maxLength": 255
+                    }
+                },
+                "required": [
+                    "reason"
+                ],
+                "title": "ReasonRequest"
             },
             "ReplaceLinesRequest": {
                 "type": "object",
@@ -1149,7 +2058,7 @@
                 }
             },
             "Problem.conflict": {
-                "description": "Conflict. The `type` says which: `insufficient-stock`, `invalid-transition`, `stale-draft`, `count-below-reserved`, `already-reversed`, `already-invoiced`.",
+                "description": "Conflict. The `type` says which: `insufficient-stock`, `invalid-transition`, `stale-draft`, `count-below-reserved`, `already-claimed`, `already-reversed`, `already-invoiced`.",
                 "content": {
                     "application/problem+json": {
                         "schema": {

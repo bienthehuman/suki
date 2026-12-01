@@ -11,6 +11,7 @@ use App\Models\Order;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Validation\ValidationException;
 
 /** Who may touch which order (docs/RBAC.md). Scope first: an order outside it looks missing. */
@@ -21,6 +22,21 @@ final class OrderAccess
         $order = $this->visible($actor)->findOrFail($orderId);
 
         if (! $actor->hasPermission($permission)) {
+            throw new AuthorizationException;
+        }
+
+        return $order;
+    }
+
+    /** For packing and shipping: warehouse staff see the orders their warehouse has a pick list for. */
+    public function findForWarehouse(User $actor, int $orderId): Order
+    {
+        $orders = $actor->role === Role::Warehouse
+            ? Order::query()->where('warehouse_id', $actor->warehouse_id)->whereExists(fn (QueryBuilder $lists) => $lists->from('pick_lists')->whereColumn('pick_lists.order_id', 'orders.id'))
+            : $this->visible($actor);
+        $order = $orders->findOrFail($orderId);
+
+        if (! $actor->hasPermission(Permission::OrdersPackShip)) {
             throw new AuthorizationException;
         }
 
