@@ -104,7 +104,7 @@ Keys are scoped per user and kept for 7 days.
 
 | Method and path | Who | Purpose |
 |---|---|---|
-| `GET /api/v1/orders?status=&customer_id=&cursor=` **(new)** | Scoped | List orders (customer users see only their own) |
+| `GET /api/v1/orders?status=&customer_id=&cursor=` **(new)** | Scoped | Newest first, without lines. Customer users see only their own company's, reps their own customers' |
 | `GET /api/v1/orders/{id}` **(new)** | Scoped | Order with lines, and prices (null while it is a draft). The submit, approve, ship and cancel times, and the reason if it was rejected or cancelled |
 | `POST /api/v1/orders` | Customer, sales rep | Create a draft with 1 to 200 lines. Reps send `customer_id`; for customer users it is always their own company |
 | `PUT /api/v1/orders/{id}/lines` | Customer, sales rep | Replace a draft's lines (send `version`; 409 `stale-draft` on mismatch) |

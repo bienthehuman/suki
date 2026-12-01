@@ -4,26 +4,24 @@ declare(strict_types=1);
 
 namespace App\Actions\Orders;
 
-use App\Auth\Permission;
 use App\Auth\Role;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\User;
-use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
 /** Who may touch which order (docs/RBAC.md). Scope first: an order outside it looks missing. */
 final class OrderAccess
 {
-    public function find(User $actor, int $orderId, Permission $permission): Order
+    /** @param string $ability a method of OrderPolicy */
+    public function find(User $actor, int $orderId, string $ability): Order
     {
         $order = $this->visible($actor)->findOrFail($orderId);
 
-        if (! $actor->hasPermission($permission)) {
-            throw new AuthorizationException;
-        }
+        Gate::forUser($actor)->authorize($ability, $order);
 
         return $order;
     }
@@ -36,9 +34,7 @@ final class OrderAccess
             : $this->visible($actor);
         $order = $orders->findOrFail($orderId);
 
-        if (! $actor->hasPermission(Permission::OrdersPackShip)) {
-            throw new AuthorizationException;
-        }
+        Gate::forUser($actor)->authorize('fulfil', $order);
 
         return $order;
     }
@@ -59,9 +55,7 @@ final class OrderAccess
     /** The customer a new order is for. One the actor can't order for looks like one that doesn't exist. */
     public function customerFor(User $actor, ?int $customerId): int
     {
-        if (! $actor->hasPermission(Permission::OrdersCreate)) {
-            throw new AuthorizationException;
-        }
+        Gate::forUser($actor)->authorize('create', Order::class);
 
         if ($actor->role === Role::Customer) {
             $allowed = $customerId === null || $customerId === $actor->customer_id;

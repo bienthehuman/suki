@@ -9,7 +9,6 @@ use App\Actions\Invoices\InvoiceOrder;
 use App\Actions\Invoices\MarkInvoicePaid;
 use App\Actions\Invoices\UnmarkInvoicePaid;
 use App\Actions\Invoices\VoidInvoice;
-use App\Auth\Permission;
 use App\Domain\Invoices\AlreadyInvoiced;
 use App\Domain\Invoices\InvoiceStatus;
 use App\Domain\Orders\InvalidTransition;
@@ -23,6 +22,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 final class InvoiceController extends Controller
 {
@@ -35,13 +35,9 @@ final class InvoiceController extends Controller
      */
     public function index(ListInvoicesRequest $request, InvoiceAccess $access): JsonResponse
     {
-        $actor = $this->actor($request);
+        Gate::authorize('viewAny', Invoice::class);
 
-        if (! $actor->hasPermission(Permission::InvoicesView)) {
-            throw new AuthorizationException;
-        }
-
-        $invoices = $access->visible($actor)->with('order');
+        $invoices = $access->visible($this->actor($request))->with('order');
         $today = now(Invoice::TIMEZONE)->toDateString();
 
         match ($request->enum('status', InvoiceStatus::class)) {
@@ -67,7 +63,7 @@ final class InvoiceController extends Controller
      */
     public function show(Request $request, int $invoice, InvoiceAccess $access): InvoiceResource
     {
-        return new InvoiceResource($access->find($this->actor($request), $invoice, Permission::InvoicesView));
+        return new InvoiceResource($access->find($this->actor($request), $invoice, 'view'));
     }
 
     /**

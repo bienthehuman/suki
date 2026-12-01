@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Actions\PickLists;
 
-use App\Auth\Permission;
 use App\Auth\Role;
 use App\Domain\Orders\OrderStatus;
 use App\Models\PickList;
@@ -20,7 +19,7 @@ final class AssignPickList
 
     public function handle(int $listId, int $userId, User $actor): PickList
     {
-        $seen = $this->access->find($actor, $listId, Permission::PickListsAssign);
+        $seen = $this->access->find($actor, $listId, 'assign');
         $picker = User::query()->where('role', Role::Warehouse)->where('warehouse_id', $seen->warehouse_id)->where('is_active', true)->find($userId)
             ?? throw ValidationException::withMessages(['user_id' => "Choose an active picker from the list's warehouse."]);
 

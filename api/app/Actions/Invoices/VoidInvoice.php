@@ -8,7 +8,6 @@ use App\Actions\Credit\CustomerTransaction;
 use App\Actions\Orders\LockOrder;
 use App\Actions\Orders\MoveOrder;
 use App\Actions\Stock\StockAccess;
-use App\Auth\Permission;
 use App\Domain\Invoices\InvoiceStatus;
 use App\Domain\Orders\OrderStatus;
 use App\Models\Invoice;
@@ -29,7 +28,7 @@ final class VoidInvoice
 
     public function handle(int $invoiceId, string $reason, User $actor): Invoice
     {
-        $seen = $this->access->find($actor, $invoiceId, Permission::InvoicesVoid);
+        $seen = $this->access->find($actor, $invoiceId, 'void');
         $reason = $this->rules->reason($reason);
 
         return $this->transaction->run($seen->order->customer_id, function () use ($seen, $reason, $actor): Invoice {

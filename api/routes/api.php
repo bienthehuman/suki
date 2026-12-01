@@ -27,6 +27,7 @@ Route::middleware(['auth:sanctum', EnsureActiveUser::class])->group(function () 
 
     // At most 18 digits, so every id fits a BIGINT; anything else is a 404.
     Route::prefix('orders')->where(['order' => '[0-9]{1,18}'])->group(function () {
+        Route::get('/', [OrderController::class, 'index'])->name('v1.orders.index');
         Route::post('/', [OrderController::class, 'store'])->name('v1.orders.store');
         Route::get('{order}', [OrderController::class, 'show'])->name('v1.orders.show');
         Route::put('{order}/lines', [OrderController::class, 'lines'])->name('v1.orders.lines');

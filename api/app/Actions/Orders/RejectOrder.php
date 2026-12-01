@@ -6,7 +6,6 @@ namespace App\Actions\Orders;
 
 use App\Actions\Stock\ReleaseStock;
 use App\Actions\Stock\StockAccess;
-use App\Auth\Permission;
 use App\Domain\Orders\OrderStatus;
 use App\Models\Order;
 use App\Models\User;
@@ -25,7 +24,7 @@ final class RejectOrder
 
     public function handle(int $orderId, string $reason, User $actor): Order
     {
-        $seen = $this->access->find($actor, $orderId, Permission::OrdersApprove);
+        $seen = $this->access->find($actor, $orderId, 'decide');
         $reason = $this->rules->reason($reason);
         $lines = $this->orderLines->of($seen);
 

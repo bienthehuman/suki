@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Actions\PickLists;
 
-use App\Auth\Permission;
 use App\Domain\Orders\OrderStatus;
 use App\Models\PickList;
 use App\Models\PickListLine;
@@ -20,7 +19,7 @@ final class UnpickLine
 
     public function handle(int $listId, int $lineId, User $actor): PickList
     {
-        $seen = $this->access->find($actor, $listId, Permission::PickListsWork);
+        $seen = $this->access->find($actor, $listId, 'work');
 
         return DB::transaction(function () use ($seen, $lineId, $actor): PickList {
             [, $list] = $this->access->lock($seen, [OrderStatus::Picking]);

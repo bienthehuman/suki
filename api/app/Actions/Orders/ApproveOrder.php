@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Actions\Orders;
 
-use App\Auth\Permission;
 use App\Domain\Orders\OrderStatus;
 use App\Models\Order;
 use App\Models\User;
@@ -22,7 +21,7 @@ final class ApproveOrder
 
     public function handle(int $orderId, User $actor): Order
     {
-        $seen = $this->access->find($actor, $orderId, Permission::OrdersApprove);
+        $seen = $this->access->find($actor, $orderId, 'decide');
 
         return DB::transaction(function () use ($seen, $actor): Order {
             $order = $this->lock->handle($seen);

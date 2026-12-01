@@ -147,7 +147,7 @@ it('allows each change to exactly the roles in the matrix', function (string $ve
 
 it('shows invoices within scope, and hides the rest on every endpoint', function () {
     $mine = ($this->invoice)();
-    $other = ($this->invoice)(($this->shipped)(1, Customer::factory()->create()));
+    $other = ($this->invoice)(($this->shipped)(1, Customer::factory()->create()))->load('order.customer'); // now: a buyer can't
     foreach ([$this->buyer, $this->rep] as $user) {
         ($this->as)($user, 'GET', "invoices/{$mine->id}")->assertOk();
         expect(($this->as)($user, 'GET', 'invoices')->assertOk()->json('data.*.id'))->toBe([$mine->id])

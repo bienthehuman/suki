@@ -14,25 +14,52 @@ use App\Actions\Orders\ReplaceDraftLines;
 use App\Actions\Orders\ShipOrder;
 use App\Actions\Orders\SubmitOrder;
 use App\Actions\Orders\UnpackOrder;
-use App\Auth\Permission;
 use App\Domain\Orders\InvalidTransition;
 use App\Domain\Orders\StaleDraft;
 use App\Domain\Stock\InsufficientStock;
 use App\Http\Controllers\Controller;
+use App\Http\Pagination\CursorPage;
 use App\Http\Requests\Orders\CreateOrderRequest;
+use App\Http\Requests\Orders\ListOrdersRequest;
 use App\Http\Requests\Orders\ReasonRequest;
 use App\Http\Requests\Orders\ReplaceLinesRequest;
 use App\Http\Requests\Orders\SubmitOrderRequest;
 use App\Http\Resources\OrderResource;
+use App\Http\Resources\OrderSummaryResource;
 use App\Http\Resources\PickListResource;
+use App\Models\Order;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
 final class OrderController extends Controller
 {
+    /**
+     * Orders, newest first.
+     *
+     * @response array{data: list<OrderSummaryResource>, meta: array{next_cursor: string|null, prev_cursor: string|null, limit: int}}
+     *
+     * @throws AuthorizationException
+     */
+    public function index(ListOrdersRequest $request, OrderAccess $access): JsonResponse
+    {
+        Gate::authorize('viewAny', Order::class);
+        $orders = $access->visible($this->actor($request))->with('customer')->orderByDesc('id');
+
+        if ($request->has('status')) {
+            $orders->where('status', $request->string('status')->toString());
+        }
+
+        if ($request->has('customer_id')) {
+            $orders->where('customer_id', $request->integer('customer_id'));
+        }
+
+        return CursorPage::respond($request, $orders, OrderSummaryResource::class);
+    }
+
     /**
      * One order.
      *
@@ -41,7 +68,7 @@ final class OrderController extends Controller
      */
     public function show(Request $request, int $order, OrderAccess $access): OrderResource
     {
-        return new OrderResource($access->find($this->actor($request), $order, Permission::OrdersView));
+        return new OrderResource($access->find($this->actor($request), $order, 'view'));
     }
 
     /**
