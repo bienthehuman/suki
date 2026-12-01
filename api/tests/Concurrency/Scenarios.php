@@ -6,15 +6,21 @@ namespace Tests\Concurrency;
 
 use App\Actions\Catalog\CreateProduct;
 use App\Actions\Catalog\CreateWarehouse;
+use App\Actions\Credit\CheckCredit;
+use App\Actions\Credit\CustomerTransaction;
+use App\Actions\Pricing\PriceOrder;
+use App\Actions\Pricing\QuoteOrder;
 use App\Actions\Stock\AdjustStock;
 use App\Actions\Stock\ReceiveStock;
 use App\Actions\Stock\RecordCount;
 use App\Actions\Stock\ReleaseStock;
 use App\Actions\Stock\ReserveStock;
 use App\Actions\Stock\ReverseMovement;
+use App\Domain\Credit\LockedCustomer;
 use App\Domain\Money;
 use App\Domain\Orders\OrderStatus;
 use App\Domain\Stock\InsufficientStock;
+use App\Models\Order;
 use App\Models\StockMovement;
 use App\Models\User;
 use App\Support\Stock\StockReconciler;
@@ -136,6 +142,19 @@ final class Scenarios
                 DB::table('orders')->where('number', "{$number}-{$i}-0")->update(['status' => OrderStatus::Cancelled]);
             }, attempts: 1);
         }
+    }
+
+    /** Submits a draft in the order SubmitOrder will (1.6): lock the customer, reserve, quote, check credit, write. */
+    public static function submit(int $orderId, int $customerId, int $warehouse, int $product): void
+    {
+        app(CustomerTransaction::class)->run($customerId, function (LockedCustomer $locked) use ($orderId, $warehouse, $product): void {
+            app(ReserveStock::class)->handle($warehouse, [$product => 1]);
+            $order = Order::query()->lockForUpdate()->findOrFail($orderId);
+            $quote = app(QuoteOrder::class)->handle($order, $locked->customer);
+            $decision = app(CheckCredit::class)->handle($locked, $quote->total);
+            app(PriceOrder::class)->handle($order, $quote); // writes only after the credit check
+            $order->update(['status' => $decision->status]);
+        });
     }
 
     /** @param list<array{int, int}> $lines */

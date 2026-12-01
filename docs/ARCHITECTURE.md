@@ -79,7 +79,7 @@ flowchart LR
 |---|---|---|
 | Overselling | Atomic conditional `UPDATE stock_levels SET reserved = reserved + ? WHERE on_hand - reserved >= ?` (measured results in [ADR 0003](adr/0003-conditional-update-for-reservations.md#evidence)) | 1 |
 | Deadlocks between multi-line orders | Lock rows in one global order: customers → stock_levels by product_id → orders → pick lists | 2 |
-| Two orders both passing the credit check | `lockForUpdate()` on the customer row before computing exposure | 3 |
+| Two orders both passing the credit check | `CustomerTransaction`: `lockForUpdate()` on the customer row, as the first statement of the transaction, before computing exposure | 3 |
 | Lost updates on draft edits | `orders.version` checked on `PUT /lines` (409 on mismatch) | — |
 | Mobile retries | Idempotency-Key middleware (v1) | 9 |
 | Last line of defence | CHECK constraints on `stock_levels` | All |

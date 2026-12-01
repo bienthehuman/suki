@@ -21,4 +21,10 @@ enum OrderStatus: string
     {
         return [self::PendingApproval, self::Approved, self::Picking, self::Packed];
     }
+
+    /** @return list<self> statuses whose orders count toward credit exposure by themselves; an invoiced order counts through its invoice (docs/LIFECYCLE.md) */
+    public static function exposing(): array
+    {
+        return [...self::reserving(), self::Shipped];
+    }
 }
