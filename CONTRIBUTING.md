@@ -32,9 +32,11 @@ The ports avoid the usual 8000, 8025 and 3306 so Suki runs alongside other proje
 
 ## Demo logins
 
-`docker compose exec app php artisan db:seed` creates one user per role: `admin@suki.test`, `sales_manager@suki.test`, `sales_rep@suki.test`, `warehouse@suki.test`, `customer@suki.test`. The password is `DEMO_PASSWORD` in `api/.env`.
+`docker compose exec app php artisan db:seed` creates one user per role: `admin@suki.test`, `sales_manager@suki.test`, `sales_rep@suki.test`, `warehouse@suki.test`, `customer@suki.test`, plus `sales_rep2`, `sales_rep3` and `customer2` (another company). The password is `DEMO_PASSWORD` in `api/.env`.
 
 An `api/.env` from before slice 0.5 needs `SANCTUM_STATEFUL_DOMAINS`, `CORS_ALLOWED_ORIGINS` and `DEMO_PASSWORD` copied from `api/.env.example`.
+
+It also adds 320 products with opening stock, 3 price lists and 40 customers, all made up. Running it again adds only what's missing and keeps your edits, except that demo users' names, roles and passwords are reset.
 
 ## Workflow
 

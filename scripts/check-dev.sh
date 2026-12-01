@@ -6,6 +6,7 @@ jar="$(mktemp)"; trap 'rm -- "$jar"' EXIT
 expect() { [ "$2" = "$3" ] || { echo "FAIL  $1: expected $3, got $2"; exit 1; }; echo "ok    $1"; }
 code() { curl -sS -o /dev/null -w '%{http_code}' "$@"; }
 
+expect "demo products" "$(docker compose exec -T app php artisan tinker --execute 'echo App\Models\Product::query()->count();' | tr -dc 0-9)" 320
 expect "GET /up" "$(code "$base/up")" 200
 expect "API reference" "$(code "$base/docs/api")" 200
 o="Origin: http://localhost:5173"

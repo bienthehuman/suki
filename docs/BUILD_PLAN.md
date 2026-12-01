@@ -39,7 +39,7 @@
 |---|---|---|
 | 1.1 Full schema ✓ | Migrations for the rest of the [data model](DATA_MODEL.md) (`customers`, `users` and `audit_logs` exist since 0.5; `customers.price_list_id` is added here), CHECK constraints, `Money`, factories | One test per CHECK proves it fires on all four |
 | 1.2 Ledger ✓ | `PostStockMovement`, receipts, adjustments, reversals, counts, `stock:reconcile` with both invariants | **7** (seeded random workload) |
-| 1.3 Demo seeders | 300+ products, 40 customers, price lists. History is built through actions later, in 1.7 | Seed then reconcile is clean |
+| 1.3 Demo seeders ✓ | 300+ products, 40 customers, price lists. History is built through actions later, in 1.7 | Seed then reconcile is clean |
 
 ### Batch 1B: submit (the highest-risk batch)
 

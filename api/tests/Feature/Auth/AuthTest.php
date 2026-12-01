@@ -9,6 +9,9 @@ use App\Auth\Role;
 use App\Auth\RolePermissions;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
+use Database\Seeders\DemoCatalogSeeder;
+use Database\Seeders\DemoCustomerSeeder;
+use Database\Seeders\DemoUserSeeder;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -35,8 +38,8 @@ function meWith($test, string $token)
 it('logs in each seeded role and reports its permissions', function (Role $role) {
     app()->detectEnvironment(fn () => 'local');
     config(['app.demo_password' => 'demo-test-pass']);
-    (new DatabaseSeeder)->run();
-    (new DatabaseSeeder)->run(); // repeatable
+    (new DemoUserSeeder)->run();
+    (new DemoUserSeeder)->run(); // repeatable
     app()->detectEnvironment(fn () => 'testing');
 
     $this->withHeaders(ORIGIN)->postJson('/api/v1/auth/login', ['email' => strtoupper($role->value).'@SUKI.test', 'password' => 'demo-test-pass'])
@@ -51,7 +54,11 @@ it('logs in each seeded role and reports its permissions', function (Role $role)
 
 it('refuses to seed demo users in production', function () {
     app()->detectEnvironment(fn () => 'production');
-    expect(fn () => (new DatabaseSeeder)->run())->toThrow(RuntimeException::class);
+    config(['app.demo_password' => 'x']);
+
+    foreach ([DatabaseSeeder::class, DemoUserSeeder::class, DemoCatalogSeeder::class, DemoCustomerSeeder::class] as $seeder) {
+        expect(fn () => app($seeder)->setContainer(app())->__invoke())->toThrow(RuntimeException::class, 'Demo data is only seeded');
+    }
     expect(User::query()->count())->toBe(0);
 });
 
