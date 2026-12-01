@@ -31,6 +31,9 @@ CI and local runs use the same command: `make test DB=pgsql` (and so on) starts 
 | Text matching | MySQL and MariaDB collations are case-insensitive by default; PostgreSQL isn't | SKUs and barcodes upper-cased on write. Catalog search lower-cases both sides. A search test runs on all four |
 | Partial and filtered unique indexes | Supported on PostgreSQL and SQL Server only | Not used. "One live invoice per order" is enforced in the action under a lock |
 | Reads after a lock | Inside a transaction, MySQL serves plain reads from a snapshot that may predate the lock; MariaDB 11.6+ refuses a locking read from such a snapshot (error 1020, retried; 3 attempts can run out under contention) | Decide on values from a *locking* read, or let a unique key decide (`stock_reversals`). In a transaction that reserves, reserve first and read afterwards |
+| Reads *before* a lock | A plain read before the customer lock fixes the snapshot on MySQL, so the exposure misses the order we waited for; MariaDB refuses and retries | `CustomerTransaction` opens its own transaction, locks first, and refuses to run inside another |
+| Reads and other writers | SQL Server's READ COMMITTED takes read locks: a sum waits for rows it only scans past. The other three read without locking | Read and decide first, write last. A race test with rivals on separate customers proves it |
+| Foreign keys | MySQL and MariaDB index them; PostgreSQL and SQL Server don't | Index the ones we look up by |
 | BIGINT results | SQL Server returns them as strings | Cast every id and quantity on the model; `SchemaTest` checks each documented integer |
 | Nullable unique columns | SQL Server allows one NULL; the others allow many | Not used |
 | NULL in a CHECK | All four *accept* a row when the CHECK evaluates to NULL | Spell out `IS NOT NULL` in every branch |

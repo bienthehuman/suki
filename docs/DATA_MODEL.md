@@ -41,6 +41,10 @@ Not listed: Laravel's own tables (`personal_access_tokens`, `sessions`, `jobs`, 
 
 `total = subtotal` for now: tax and discounts are out of scope. The two columns are kept so adding VAT later needs no migration on `orders` (decision).
 
+### Prices
+
+A line's unit price is the tier with the highest `min_qty` the quantity reaches on the customer's price list. If the list has no such tier, is inactive, or the customer has none, it is the product's `base_price`. The tier decides even when it is dearer than the base price: the list is what was agreed. `PriceOrder` copies prices into the lines at submit, and refuses any order that isn't a draft (test 4).
+
 ### Credit exposure
 
 ```
@@ -49,7 +53,7 @@ exposure(customer) =
   + sum(orders.total where status in (pending_approval, approved, picking, packed, shipped))
 ```
 
-`SubmitOrder` locks the customer row first, then computes exposure, so two simultaneous orders can't both see the old figure (test 3). The order is sent for approval if `exposure + this order > credit_limit` or `is_on_hold`.
+`SubmitOrder` runs in a `CustomerTransaction`, which locks the customer row as its first statement, then computes exposure, so two simultaneous orders can't both see the old figure (test 3). The order is sent for approval if `exposure + this order > credit_limit` or `is_on_hold`.
 
 ## Invariants
 
