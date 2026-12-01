@@ -47,7 +47,7 @@
 |---|---|---|
 | 1.4 Reservations under concurrency ✓ | `ReserveStock`, `ReleaseStock`, the naive version for comparison (the parallel-process harness exists since 1.2) | **1** (20 parallel requests for the last 5 units, naive vs real, recorded), **2** |
 | 1.5 Pricing and credit ✓ | `PriceResolver` tiers, exposure query, customer lock | **3**, **4** |
-| 1.6 Drafts and submit | `CreateDraftOrder`, `ReplaceDraftLines`, `SubmitOrder` with all four rules in one transaction; 409 lists every short line | Submit-path feature tests |
+| 1.6 Drafts and submit ✓ | `CreateDraftOrder`, `ReplaceDraftLines`, `SubmitOrder` with all four rules in one transaction; 409 lists every short line | Submit-path feature tests |
 
 ### Batch 1C: lifecycle and authorization
 
@@ -169,7 +169,7 @@ Ideas that came up and don't belong in a current slice.
 | Queue worker in `compose.prod.yaml` | 0.6 | With the first queued job (2D) |
 | Endpoints for receipts, counts, adjustments, reversals, products and warehouses | 1.2 (actions only) | 1.8, with policies |
 | Stop receiving inactive products | 1.2 | 1.8 |
-| Smoke test places an order | 0.6 (ARCHITECTURE) | 1.6 |
+| ~~Smoke test places an order~~ done | 0.6 (ARCHITECTURE) | 1.6 |
 | Amend an approved order's lines (re-reserve the difference) | D4 resolution path | v1 (2B) |
 | Stale-pending report: orders waiting for approval more than N hours | ADR 0002 | v1 (2E) |
 | VAT line on orders and invoices | D12 | After v1 |

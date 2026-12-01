@@ -24,18 +24,20 @@ use Tests\Concurrency\Parallel;
 beforeEach(function () {
     $admin = User::factory()->create();
     $wh = app(CreateWarehouse::class)->handle(['code' => 'w1', 'name' => 'One'], $admin);
+    $rep = User::factory()->create(['role' => Role::SalesRep]);
     $picker = User::factory()->create(['role' => Role::Warehouse, 'warehouse_id' => $wh->id]);
     // A product for each order: sharing one would let the stock row's lock hide a missing customer lock.
     $product = fn (): Product => tap(app(CreateProduct::class)->handle([...Product::factory()->raw(), 'base_price' => Money::centavos(60_000)], $admin), fn (Product $p) => app(ReceiveStock::class)->handle($wh->id, [$p->id => 1], $picker));
 
     /** Drafts of one unit (₱600.00) each, submitted at once. Returns how many ended in each status. */
-    $this->race = function (array $customers) use ($admin, $wh, $product): array {
-        $jobs = array_map(function (Customer $c) use ($admin, $wh, $product): array {
+    $this->race = function (array $customers) use ($rep, $wh, $product): array {
+        $jobs = array_map(function (Customer $c) use ($rep, $wh, $product): array {
+            $c->update(['sales_rep_id' => $rep->id]);
             $p = $product();
-            $order = Order::factory()->create(['customer_id' => $c->id, 'warehouse_id' => $wh->id, 'placed_by' => $admin->id]);
+            $order = Order::factory()->create(['customer_id' => $c->id, 'warehouse_id' => $wh->id, 'placed_by' => $rep->id]);
             OrderLine::factory()->create(['order_id' => $order->id, 'product_id' => $p->id, 'qty' => 1]);
 
-            return ['submit', [$order->id, $c->id, $wh->id, $p->id]];
+            return ['submit', [$order->id, 1, $rep->id]];
         }, $customers);
 
         expect(array_count_values(Parallel::run($jobs)))->toBe(['ok' => count($jobs)])->and(app(StockReconciler::class)->drift())->toBe([]);

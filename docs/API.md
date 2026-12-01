@@ -104,10 +104,10 @@ Keys are scoped per user and kept for 7 days.
 | Method and path | Who | Purpose |
 |---|---|---|
 | `GET /api/v1/orders?status=&customer_id=&cursor=` **(new)** | Scoped | List orders (customer users see only their own) |
-| `GET /api/v1/orders/{id}` **(new)** | Scoped | Order with lines, status history and, for staff, the credit exposure at submit |
-| `POST /api/v1/orders` | Customer, sales rep | Create a draft |
+| `GET /api/v1/orders/{id}` **(new)** | Scoped | Order with lines, and prices (null while it is a draft). Status history and the credit exposure at submit come with 1.7 |
+| `POST /api/v1/orders` | Customer, sales rep | Create a draft with 1 to 200 lines. Reps send `customer_id`; for customer users it is always their own company |
 | `PUT /api/v1/orders/{id}/lines` | Customer, sales rep | Replace a draft's lines (send `version`; 409 `stale-draft` on mismatch) |
-| `POST /api/v1/orders/{id}/submit` | Customer, sales rep | Price, credit check, reserve stock; 409 lists every short line |
+| `POST /api/v1/orders/{id}/submit` | Customer, sales rep | Send `version`, so what the buyer saw is what they submit. Price, credit check, reserve stock; 409 lists every short line |
 | `POST /api/v1/orders/{id}/approve` | Sales manager | `pending_approval → approved` |
 | `POST /api/v1/orders/{id}/reject` | Sales manager | With `reason`; releases the reservation |
 | `POST /api/v1/orders/{id}/cancel` | Owner, sales manager, admin | With `reason`; releases reservations (see [LIFECYCLE.md](LIFECYCLE.md) for who can cancel when) |

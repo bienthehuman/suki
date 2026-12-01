@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Smoke test against a running deployment, from the outside.
 # Usage: smoke.sh <base-url>   SMOKE_EMAIL/SMOKE_PASSWORD add the login checks.
+# SMOKE_PRODUCT=<id> also places a real order for 1 unit of it, as a customer login.
 # SMOKE_INSECURE=1 accepts the self-signed certificate used for localhost.
 set -euo pipefail
 base="${1:?usage: smoke.sh <base-url>}"
@@ -36,6 +37,16 @@ if [ -n "${SMOKE_EMAIL:-}" ]; then
   check "login" "$(status -b "$jar" -c "$jar" -H "$o" -H "$j" -H "X-XSRF-TOKEN: $xsrf" -d "@$tmp/body" "$base/api/v1/auth/login")" 200
   curl_ -o "$tmp/me" -b "$jar" -H "$o" "$base/api/v1/me"
   check "/me is that user" "$(has "$tmp/me" "\"email\":\"$SMOKE_EMAIL\"")" yes
+
+  if [ -n "${SMOKE_PRODUCT:-}" ]; then
+    raw="$(awk '/XSRF-TOKEN/{print $7}' "$jar")"; xsrf="$(printf '%b' "${raw//%/\\x}")" # login renewed it
+    send() { curl_ -b "$jar" -H "$o" -H "$j" -H "X-XSRF-TOKEN: $xsrf" -d "$1" -o "$tmp/order" -w '%{http_code}' "$base/api/v1/$2" || true; }
+    check "draft an order" "$(send "{\"lines\":[{\"product_id\":$SMOKE_PRODUCT,\"qty\":1}]}" orders)" 201
+    id="$(sed -E 's/^\{"data":\{"id":([0-9]+).*/\1/' "$tmp/order")"
+    check "submit it" "$(send '{"version":1}' "orders/$id/submit")" 200
+    check "it is approved, with a total" "$(has "$tmp/order" '"status":"approved".*"total":\{"amount":[1-9]')" yes
+    check "submitting it again is a conflict" "$(send '{"version":1}' "orders/$id/submit")" 409
+  fi
 fi
 
 [ "$fails" -eq 0 ] && echo "Smoke test passed." || { echo "$fails check(s) failed."; exit 1; }

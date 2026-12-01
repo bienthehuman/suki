@@ -21,7 +21,9 @@ password="$(openssl rand -hex 12)"
 "${c[@]}" exec -T app php artisan stock:reconcile >/dev/null || fail "seeded stock drifts"; echo "ok    seeded stock agrees with the ledger"
 # The stateful domain is matched with its port, which is not 443 here.
 HTTPS_PORT="$HTTPS_PORT" WEB_DOMAIN="localhost:$HTTPS_PORT" "${c[@]}" up -d --wait app
-SMOKE_INSECURE=1 SMOKE_EMAIL=sales_rep@suki.test SMOKE_PASSWORD="$password" scripts/smoke.sh "https://localhost:$HTTPS_PORT"
+product="$("${c[@]}" exec -T app php artisan tinker --execute "echo DB::table('stock_levels')->whereRaw('on_hand - reserved > 10')->orderBy('product_id')->value('product_id');" | tr -dc 0-9)"
+SMOKE_INSECURE=1 SMOKE_EMAIL=customer@suki.test SMOKE_PASSWORD="$password" SMOKE_PRODUCT="${product:?no product in stock}" scripts/smoke.sh "https://localhost:$HTTPS_PORT"
+"${c[@]}" exec -T app php artisan stock:reconcile >/dev/null || fail "stock drifts after an order"; echo "ok    stock still agrees after the order"
 
 echo "-- inside the container"
 [ "$("${c[@]}" exec -T app id -u)" != 0 ] || fail "app runs as root"; echo "ok    not root"

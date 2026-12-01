@@ -101,7 +101,7 @@ From the skeleton onwards, the app never connects as the database owner.
 
 ## Hosting
 
-No paid host ([ADR 0007](adr/0007-codespaces-demo-no-paid-host.md)). The demo runs in Codespaces with seeded data. The production stack is proven by CI: `compose.prod.yaml` is built and booted on every PR, then `scripts/ci-production.sh` checks it from outside (HTTPS, headers, login) and inside (not root, no owner or root database credentials, append-only rules hold, redeploying keeps data). Placing an order joins in slice 1.6.
+No paid host ([ADR 0007](adr/0007-codespaces-demo-no-paid-host.md)). The demo runs in Codespaces with seeded data. The production stack is proven by CI: `compose.prod.yaml` is built and booted on every PR, then `scripts/ci-production.sh` checks it from outside (HTTPS, headers, login) and inside (not root, no owner or root database credentials, append-only rules hold, redeploying keeps data). The smoke test also drafts and submits a real order, and the stock must still reconcile afterwards.
 
 ## Security baseline
 

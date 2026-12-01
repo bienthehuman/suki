@@ -4,6 +4,11 @@ Every change to the published contract (`api/openapi.json`) gets an entry here. 
 
 Until v1 ships, minor versions may break. After that, `/api/v1` only grows.
 
+## 0.3.0 (2026-12-01)
+
+- `POST /orders`, `GET /orders/{id}`, `PUT /orders/{id}/lines`, `POST /orders/{id}/submit`.
+- Every 409 is documented as one `Problem.conflict` response. An endpoint can answer several kinds of conflict; the `type` says which.
+
 ## 0.2.1 (2026-11-30)
 
 - `UserResource.permissions` is documented as a list of `Permission`. It was a set of fixed-length tuples, one per role. Responses are unchanged.
