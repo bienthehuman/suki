@@ -30,6 +30,11 @@ final class OrderResource extends JsonResource
             'total' => $draft ? null : $this->total->jsonSerialize(),
             'placed_by' => $this->placed_by,
             'submitted_at' => $this->submitted_at?->toIso8601ZuluString(),
+            'approved_at' => $this->approved_at?->toIso8601ZuluString(),
+            'shipped_at' => $this->shipped_at?->toIso8601ZuluString(),
+            'cancelled_at' => $this->cancelled_at?->toIso8601ZuluString(),
+            'rejection_reason' => $this->rejection_reason,
+            'cancellation_reason' => $this->cancellation_reason,
             'lines' => OrderLineResource::collection($this->lines()->with('product')->orderBy('id')->get()),
         ];
     }

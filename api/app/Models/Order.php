@@ -26,6 +26,12 @@ use Illuminate\Support\Carbon;
  * @property int $placed_by
  * @property int $version
  * @property Carbon|null $submitted_at
+ * @property Carbon|null $approved_at
+ * @property int|null $approved_by
+ * @property Carbon|null $cancelled_at
+ * @property string|null $cancellation_reason
+ * @property string|null $rejection_reason
+ * @property Carbon|null $shipped_at
  */
 #[Fillable(['number', 'customer_id', 'warehouse_id', 'status', 'placed_by'])]
 class Order extends Model
@@ -48,6 +54,6 @@ class Order extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['customer_id' => 'integer', 'warehouse_id' => 'integer', 'placed_by' => 'integer', 'status' => OrderStatus::class, 'subtotal' => MoneyCast::class, 'total' => MoneyCast::class, 'version' => 'integer', 'submitted_at' => 'datetime', 'approved_at' => 'datetime', 'cancelled_at' => 'datetime', 'shipped_at' => 'datetime'];
+        return ['customer_id' => 'integer', 'warehouse_id' => 'integer', 'placed_by' => 'integer', 'approved_by' => 'integer', 'status' => OrderStatus::class, 'subtotal' => MoneyCast::class, 'total' => MoneyCast::class, 'version' => 'integer', 'submitted_at' => 'datetime', 'approved_at' => 'datetime', 'cancelled_at' => 'datetime', 'shipped_at' => 'datetime'];
     }
 }

@@ -170,6 +170,12 @@ final class Scenarios
         return $response->getStatusCode().' '.($body['data']['status'] ?? basename($body['type'] ?? ''));
     }
 
+    /** Runs any order or pick list action by name, as a user: action(id, ...more, user). */
+    public static function act(string $action, int $id, int $user, mixed ...$more): void
+    {
+        app("App\\Actions\\{$action}")->handle($id, ...[...$more, User::query()->findOrFail($user)]);
+    }
+
     /** @param list<array{int, int}> $lines */
     private static function record(string $number, int $warehouse, array $lines, int $customer, int $user): void
     {

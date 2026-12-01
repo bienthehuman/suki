@@ -17,7 +17,9 @@ use Illuminate\Support\Carbon;
  * @property int $order_line_id
  * @property int $qty_to_pick
  * @property int $qty_picked
+ * @property int|null $picked_by
  * @property Carbon|null $picked_at
+ * @property-read OrderLine $orderLine
  */
 #[Fillable(['pick_list_id', 'order_line_id', 'qty_to_pick'])]
 class PickListLine extends Model
@@ -36,6 +38,6 @@ class PickListLine extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['pick_list_id' => 'integer', 'order_line_id' => 'integer', 'qty_to_pick' => 'integer', 'qty_picked' => 'integer', 'picked_at' => 'datetime'];
+        return ['pick_list_id' => 'integer', 'order_line_id' => 'integer', 'qty_to_pick' => 'integer', 'qty_picked' => 'integer', 'picked_by' => 'integer', 'picked_at' => 'datetime'];
     }
 }

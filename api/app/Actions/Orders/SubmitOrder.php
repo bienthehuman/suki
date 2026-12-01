@@ -77,12 +77,14 @@ final class SubmitOrder
                 throw new InvalidTransition(errors: ['status' => $order->status->value]);
             }
 
+            $toPick = $order->lines()->orderBy('id')->get();
+            // Nothing below may read order rows again, except by primary key.
             $this->price->handle($order, $quote);
             $approved = $decision->status === OrderStatus::Approved;
             $order->forceFill(['status' => $decision->status, 'submitted_at' => now(), 'approved_at' => $approved ? now() : null])->save();
 
             if ($approved) {
-                $this->pickList->handle($order);
+                $this->pickList->handle($order, $toPick);
             }
 
             $this->audit->record('order.submitted', $order, $actor, ['status' => OrderStatus::Draft->value], [

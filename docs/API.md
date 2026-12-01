@@ -40,6 +40,7 @@ Each `type` is a URI ending in the slug below (`https://<app>/problems/<slug>`) 
 | `invalid-transition` | 409 | Invalid status change | The order's status doesn't allow this action |
 | `stale-draft` | 409 | Draft changed elsewhere | `version` on a draft edit doesn't match |
 | `count-below-reserved` | 409 | Count below reserved stock | A count would leave less on hand than is reserved |
+| `already-claimed` | 409 | Already claimed | Someone else is picking this list |
 | `already-reversed` | 409 | Already reversed | The stock movement was reversed before |
 | `already-invoiced` | 409 | Already invoiced | The order already has a live invoice |
 | `validation` | 422 | Validation failed | Input fails validation; `errors` maps each field to its messages |
@@ -104,14 +105,14 @@ Keys are scoped per user and kept for 7 days.
 | Method and path | Who | Purpose |
 |---|---|---|
 | `GET /api/v1/orders?status=&customer_id=&cursor=` **(new)** | Scoped | List orders (customer users see only their own) |
-| `GET /api/v1/orders/{id}` **(new)** | Scoped | Order with lines, and prices (null while it is a draft). Status history and the credit exposure at submit come with 1.7 |
+| `GET /api/v1/orders/{id}` **(new)** | Scoped | Order with lines, and prices (null while it is a draft). The submit, approve, ship and cancel times, and the reason if it was rejected or cancelled |
 | `POST /api/v1/orders` | Customer, sales rep | Create a draft with 1 to 200 lines. Reps send `customer_id`; for customer users it is always their own company |
 | `PUT /api/v1/orders/{id}/lines` | Customer, sales rep | Replace a draft's lines (send `version`; 409 `stale-draft` on mismatch) |
 | `POST /api/v1/orders/{id}/submit` | Customer, sales rep | Send `version`, so what the buyer saw is what they submit. Price, credit check, reserve stock; 409 lists every short line |
 | `POST /api/v1/orders/{id}/approve` | Sales manager | `pending_approval → approved` |
 | `POST /api/v1/orders/{id}/reject` | Sales manager | With `reason`; releases the reservation |
 | `POST /api/v1/orders/{id}/cancel` | Owner, sales manager, admin | With `reason`; releases reservations (see [LIFECYCLE.md](LIFECYCLE.md) for who can cancel when) |
-| `POST /api/v1/orders/{id}/pack` | Warehouse | All lines picked, so the order moves to `packed` |
+| `POST /api/v1/orders/{id}/pack` | Warehouse | All lines picked, so the order moves to `packed`. Pack, unpack and ship answer with the pick list, which has no prices |
 | `POST /api/v1/orders/{id}/unpack` **(new)** | Warehouse | Correction: `packed → picking` |
 | `POST /api/v1/orders/{id}/ship` **(new)** | Warehouse | Posts shipment movements, `packed → shipped` |
 | `POST /api/v1/orders/{id}/invoice` **(new)** | Sales manager, admin | Creates the invoice, `shipped → invoiced` |
@@ -121,10 +122,11 @@ Keys are scoped per user and kept for 7 days.
 
 | Method and path | Who | Purpose |
 |---|---|---|
-| `GET /api/v1/pick-lists?assigned=me&status=open` | Warehouse | Today's work |
+| `GET /api/v1/pick-lists?assigned=&status=&cursor=` | Warehouse, sales manager, admin | `assigned=me` or `none`. Today's work is `assigned=me&status=open` |
+| `GET /api/v1/pick-lists/{id}` **(new)** | Warehouse, sales manager, admin | One list, with its lines and barcodes. No prices |
 | `POST /api/v1/pick-lists/{id}/claim` **(new)** | Warehouse | Assign an unassigned list to yourself |
 | `POST /api/v1/pick-lists/{id}/assign` **(new)** | Sales manager, admin | Assign to a named picker |
-| `POST /api/v1/pick-lists/{id}/lines/{line}/pick` | Warehouse | Body `{barcode, qty}`; 422 `barcode-mismatch` if the barcode isn't the line's product |
+| `POST /api/v1/pick-lists/{id}/lines/{line}/pick` | Warehouse | Body `{barcode, qty}`, added to what was picked before. Only the assigned picker; 422 `barcode-mismatch` if the barcode isn't the line's product |
 | `POST /api/v1/pick-lists/{id}/lines/{line}/unpick` **(new)** | Warehouse | Correction: reset the line before packing |
 
 ### Customers, invoices, admin

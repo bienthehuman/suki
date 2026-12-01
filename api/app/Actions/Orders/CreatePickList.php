@@ -6,15 +6,17 @@ namespace App\Actions\Orders;
 
 use App\Domain\Orders\PickListStatus;
 use App\Models\Order;
+use App\Models\OrderLine;
 use App\Models\PickList;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /** Internal: part of approving an order, in that action's transaction. */
 final class CreatePickList
 {
-    public function handle(Order $order): PickList
+    /** @param Collection<int, OrderLine> $lines read by the caller before it wrote anything (docs/LIFECYCLE.md) */
+    public function handle(Order $order, Collection $lines): PickList
     {
-        $lines = $order->lines()->orderBy('id')->get();
         $list = PickList::query()->create(['order_id' => $order->id, 'warehouse_id' => $order->warehouse_id, 'status' => PickListStatus::Open, 'created_at' => now()]);
 
         $rows = [];

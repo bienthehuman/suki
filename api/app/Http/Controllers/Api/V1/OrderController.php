@@ -4,24 +4,32 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Actions\Orders\ApproveOrder;
+use App\Actions\Orders\CancelOrder;
 use App\Actions\Orders\CreateDraftOrder;
 use App\Actions\Orders\OrderAccess;
+use App\Actions\Orders\PackOrder;
+use App\Actions\Orders\RejectOrder;
 use App\Actions\Orders\ReplaceDraftLines;
+use App\Actions\Orders\ShipOrder;
 use App\Actions\Orders\SubmitOrder;
+use App\Actions\Orders\UnpackOrder;
 use App\Auth\Permission;
 use App\Domain\Orders\InvalidTransition;
 use App\Domain\Orders\StaleDraft;
 use App\Domain\Stock\InsufficientStock;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Orders\CreateOrderRequest;
+use App\Http\Requests\Orders\ReasonRequest;
 use App\Http\Requests\Orders\ReplaceLinesRequest;
 use App\Http\Requests\Orders\SubmitOrderRequest;
 use App\Http\Resources\OrderResource;
-use App\Models\User;
+use App\Http\Resources\PickListResource;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 final class OrderController extends Controller
 {
@@ -77,11 +85,77 @@ final class OrderController extends Controller
         return new OrderResource($submit->handle($order, $request->integer('version'), $this->actor($request)));
     }
 
-    private function actor(Request $request): User
+    /**
+     * Approve an order waiting for credit approval.
+     *
+     * @throws AuthorizationException
+     * @throws ModelNotFoundException
+     * @throws InvalidTransition
+     */
+    public function approve(Request $request, int $order, ApproveOrder $approve): OrderResource
     {
-        /** @var User $user */
-        $user = $request->user();
+        return new OrderResource($approve->handle($order, $this->actor($request)));
+    }
 
-        return $user;
+    /**
+     * Reject an order waiting for credit approval.
+     *
+     * @throws AuthorizationException
+     * @throws ModelNotFoundException
+     * @throws InvalidTransition
+     */
+    public function reject(ReasonRequest $request, int $order, RejectOrder $reject): OrderResource
+    {
+        return new OrderResource($reject->handle($order, $request->string('reason')->toString(), $this->actor($request)));
+    }
+
+    /**
+     * Cancel an order that has not shipped.
+     *
+     * @throws AuthorizationException
+     * @throws ModelNotFoundException
+     * @throws InvalidTransition
+     * @throws StaleDraft
+     */
+    public function cancel(ReasonRequest $request, int $order, CancelOrder $cancel): OrderResource
+    {
+        return new OrderResource($cancel->handle($order, $request->string('reason')->toString(), $this->actor($request)));
+    }
+
+    /**
+     * Mark a fully picked order packed.
+     *
+     * @throws AuthorizationException
+     * @throws ModelNotFoundException
+     * @throws InvalidTransition
+     * @throws ValidationException
+     */
+    public function pack(Request $request, int $order, PackOrder $pack): PickListResource
+    {
+        return new PickListResource($pack->handle($order, $this->actor($request)));
+    }
+
+    /**
+     * Reopen a packed order to fix a pick.
+     *
+     * @throws AuthorizationException
+     * @throws ModelNotFoundException
+     * @throws InvalidTransition
+     */
+    public function unpack(Request $request, int $order, UnpackOrder $unpack): PickListResource
+    {
+        return new PickListResource($unpack->handle($order, $this->actor($request)));
+    }
+
+    /**
+     * Ship a packed order.
+     *
+     * @throws AuthorizationException
+     * @throws ModelNotFoundException
+     * @throws InvalidTransition
+     */
+    public function ship(Request $request, int $order, ShipOrder $ship): PickListResource
+    {
+        return new PickListResource($ship->handle($order, $this->actor($request)));
     }
 }
