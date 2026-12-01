@@ -6,24 +6,23 @@ namespace Tests\Concurrency;
 
 use App\Actions\Catalog\CreateProduct;
 use App\Actions\Catalog\CreateWarehouse;
-use App\Actions\Credit\CheckCredit;
-use App\Actions\Credit\CustomerTransaction;
-use App\Actions\Pricing\PriceOrder;
-use App\Actions\Pricing\QuoteOrder;
+use App\Actions\Orders\CreateDraftOrder;
+use App\Actions\Orders\ReplaceDraftLines;
+use App\Actions\Orders\SubmitOrder;
 use App\Actions\Stock\AdjustStock;
 use App\Actions\Stock\ReceiveStock;
 use App\Actions\Stock\RecordCount;
 use App\Actions\Stock\ReleaseStock;
 use App\Actions\Stock\ReserveStock;
 use App\Actions\Stock\ReverseMovement;
-use App\Domain\Credit\LockedCustomer;
 use App\Domain\Money;
 use App\Domain\Orders\OrderStatus;
 use App\Domain\Stock\InsufficientStock;
-use App\Models\Order;
 use App\Models\StockMovement;
 use App\Models\User;
 use App\Support\Stock\StockReconciler;
+use Illuminate\Contracts\Http\Kernel;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -83,7 +82,7 @@ final class Scenarios
     }
 
     /**
-     * Reserves and makes the order that holds it, as SubmitOrder will (1.6).
+     * Reserves and makes the order that holds it, the bare bones of SubmitOrder.
      *
      * @param  list<array{int, int}>  $lines  in the order given
      */
@@ -144,17 +143,31 @@ final class Scenarios
         }
     }
 
-    /** Submits a draft in the order SubmitOrder will (1.6): lock the customer, reserve, quote, check credit, write. */
-    public static function submit(int $orderId, int $customerId, int $warehouse, int $product): void
+    public static function submit(int $order, int $version, int $user): void
     {
-        app(CustomerTransaction::class)->run($customerId, function (LockedCustomer $locked) use ($orderId, $warehouse, $product): void {
-            app(ReserveStock::class)->handle($warehouse, [$product => 1]);
-            $order = Order::query()->lockForUpdate()->findOrFail($orderId);
-            $quote = app(QuoteOrder::class)->handle($order, $locked->customer);
-            $decision = app(CheckCredit::class)->handle($locked, $quote->total);
-            app(PriceOrder::class)->handle($order, $quote); // writes only after the credit check
-            $order->update(['status' => $decision->status]);
-        });
+        app(SubmitOrder::class)->handle($order, $version, User::query()->findOrFail($user));
+    }
+
+    public static function draft(int $customer, int $product, int $user, int $times = 1): void
+    {
+        for ($i = 0; $i < $times; $i++) {
+            app(CreateDraftOrder::class)->handle($customer, [$product => 1], User::query()->findOrFail($user));
+        }
+    }
+
+    public static function replaceLines(int $order, int $version, int $product, int $qty, int $user): void
+    {
+        app(ReplaceDraftLines::class)->handle($order, $version, [$product => $qty], User::query()->findOrFail($user));
+    }
+
+    /** The whole way in: a real request through routing, auth and the error handler. */
+    public static function submitOverHttp(int $order, int $version, string $token): string
+    {
+        $request = Request::create("/api/v1/orders/{$order}/submit", 'POST', server: ['HTTP_AUTHORIZATION' => "Bearer {$token}", 'HTTP_ACCEPT' => 'application/json', 'CONTENT_TYPE' => 'application/json'], content: (string) json_encode(['version' => $version]));
+        $response = app(Kernel::class)->handle($request);
+        $body = json_decode((string) $response->getContent(), true);
+
+        return $response->getStatusCode().' '.($body['data']['status'] ?? basename($body['type'] ?? ''));
     }
 
     /** @param list<array{int, int}> $lines */

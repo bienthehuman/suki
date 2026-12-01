@@ -50,6 +50,7 @@ final class ProblemResponses extends ExceptionToResponseExtension
             $errors->additionalProperties((new OpenApi\ArrayType)->setItems(new OpenApi\StringType));
         }
 
+        $problem = $problem->status() === 409 ? ProblemType::InsufficientStock : $problem; // one example for all of them
         $body = (new OpenApi\ObjectType)
             ->addProperty('type', (new OpenApi\StringType)->format('uri')->setDescription('Identifies the problem type; resolves to its description.')->example($problem->uri()))
             ->addProperty('title', (new OpenApi\StringType)->example($problem->title()))
@@ -58,14 +59,22 @@ final class ProblemResponses extends ExceptionToResponseExtension
             ->addProperty('errors', $errors)
             ->setRequired(['type', 'title', 'status', 'detail', 'errors']);
 
+        // An endpoint can answer several kinds of conflict, and a spec has one entry per status.
+        $description = $problem->status() === 409
+            ? 'Conflict. The `type` says which: '.implode(', ', array_map(fn (ProblemType $t): string => '`'.$t->value.'`', array_filter(ProblemType::cases(), fn (ProblemType $t): bool => $t->status() === 409))).'.'
+            : $problem->title();
+
         return Response::make($problem->status())
-            ->setDescription($problem->title())
+            ->setDescription($description)
             ->setContent('application/problem+json', Schema::fromType($body));
     }
 
     public function reference(ObjectType $type): Reference
     {
-        return new Reference('responses', 'Problem.'.($this->problemType($type)->value ?? 'unknown'), $this->components);
+        $problem = $this->problemType($type);
+        $name = $problem?->status() === 409 ? 'conflict' : ($problem->value ?? 'unknown');
+
+        return new Reference('responses', 'Problem.'.$name, $this->components);
     }
 
     private function problemType(ObjectType $type): ?ProblemType

@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $qty
  * @property Money|null $unit_price
  * @property Money|null $line_total
+ * @property-read Product $product
  */
 #[Fillable(['order_id', 'product_id', 'qty'])]
 class OrderLine extends Model

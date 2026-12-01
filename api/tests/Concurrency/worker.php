@@ -30,8 +30,8 @@ for ($n = 0; ! file_exists("{$dir}/go"); $n++) {
 }
 
 try {
-    Scenarios::{$scenario}(...json_decode($args, true, flags: JSON_THROW_ON_ERROR));
-    echo 'ok';
+    $outcome = Scenarios::{$scenario}(...json_decode($args, true, flags: JSON_THROW_ON_ERROR));
+    echo is_string($outcome) ? $outcome : 'ok';
 } catch (Throwable $e) {
     echo $e instanceof ProblemException ? class_basename($e) : class_basename($e).': '.$e->getMessage();
 }
