@@ -12,7 +12,8 @@ DB_ENV_mysql   := -e DB_CONNECTION=mysql   -e DB_HOST=mysql   -e DB_PORT=3306 -e
 DB_ENV_mariadb := -e DB_CONNECTION=mariadb -e DB_HOST=mariadb -e DB_PORT=3306 -e DB_ROOT_USERNAME=root     -e DB_ROOT_PASSWORD=root
 DB_ENV_pgsql   := -e DB_CONNECTION=pgsql   -e DB_HOST=pgsql   -e DB_PORT=5432 -e DB_ROOT_USERNAME=postgres -e DB_ROOT_PASSWORD=postgres
 DB_ENV_sqlsrv  := -e DB_CONNECTION=sqlsrv  -e DB_HOST=sqlsrv  -e DB_PORT=1433 -e DB_ROOT_USERNAME=sa       -e DB_ROOT_PASSWORD=Suki-Dev-Root-1 -e DB_TRUST_SERVER_CERTIFICATE=true
-TEST_RUN := $(COMPOSE) run --rm --no-deps -T $(DB_ENV_$(DB)) -e RACE_REPORT=$(RACE_REPORT) -e DB_DATABASE=suki_test app
+# SNAPSHOT=1 turns on READ COMMITTED SNAPSHOT for DB=sqlsrv (docs/DB_PORTABILITY.md).
+TEST_RUN := $(COMPOSE) run --rm --no-deps -T $(DB_ENV_$(DB)) -e RACE_REPORT=$(RACE_REPORT) -e DB_READ_COMMITTED_SNAPSHOT=$(SNAPSHOT) -e DB_DATABASE=suki_test app
 
 # Scramble reads column types from a live schema. Always MySQL, in a database of
 # its own that is rebuilt each time, so the spec never depends on dev data.
