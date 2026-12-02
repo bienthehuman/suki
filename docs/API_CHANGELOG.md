@@ -4,6 +4,12 @@ Every change to the published contract (`api/openapi.json`) gets an entry here. 
 
 Until v1 ships, minor versions may break. After that, `/api/v1` only grows.
 
+## 0.9.0 (2026-12-02)
+
+- `GET /transfers`, `GET /transfers/{id}`, `POST /transfers`, `POST /transfers/{id}/ship`, `/receive`, `/cancel`.
+- New permissions `transfers.manage` and `transfers.ship` in `GET /me`.
+- Stock movements can be `transfer_out` and `transfer_in`.
+
 ## 0.8.0 (2026-12-02)
 
 - `GET /warehouses`, `POST /warehouses`, `PUT /warehouses/{id}`.

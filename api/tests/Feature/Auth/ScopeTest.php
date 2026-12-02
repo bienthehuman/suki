@@ -10,6 +10,7 @@ use App\Auth\RolePermissions;
 use App\Domain\Money;
 use App\Domain\Orders\OrderStatus;
 use App\Domain\Stock\MovementType;
+use App\Domain\Transfers\TransferStatus;
 use App\Http\Middleware\EnsureActiveUser;
 use App\Models\Customer;
 use App\Models\Invoice;
@@ -21,6 +22,8 @@ use App\Models\PriceList;
 use App\Models\PriceListItem;
 use App\Models\Product;
 use App\Models\StockMovement;
+use App\Models\StockTransfer;
+use App\Models\StockTransferLine;
 use App\Models\User;
 use App\Models\Warehouse;
 use Illuminate\Routing\Route;
@@ -43,9 +46,11 @@ function company(Warehouse $wh, OrderStatus $status = OrderStatus::Shipped): arr
     $invoice = Invoice::factory()->create(['order_id' => $order->id]);
     $movement = StockMovement::query()->create(['product_id' => $line->product_id, 'warehouse_id' => $wh->id, 'qty' => 1, 'type' => MovementType::Receipt, 'created_by' => $rep->id, 'created_at' => now()]);
     $item = PriceListItem::factory()->create();
+    $transfer = StockTransfer::query()->create(['number' => 'TR-SECRET-'.$rep->id, 'from_warehouse_id' => $wh->id, 'to_warehouse_id' => Warehouse::factory()->create()->id, 'status' => TransferStatus::Open, 'created_by' => $rep->id]);
+    StockTransferLine::query()->create(['stock_transfer_id' => $transfer->id, 'product_id' => $line->product_id, 'qty' => 1]);
 
     return [
-        'rep' => $rep, 'customer' => $customer, 'order' => $order, 'list' => $list, 'line' => $pickLine, 'invoice' => $invoice, 'movement' => $movement, 'product' => $line->product, 'priceList' => $item->price_list_id, 'item' => $item, 'warehouse' => $wh,
+        'rep' => $rep, 'customer' => $customer, 'order' => $order, 'list' => $list, 'line' => $pickLine, 'invoice' => $invoice, 'movement' => $movement, 'product' => $line->product, 'priceList' => $item->price_list_id, 'item' => $item, 'warehouse' => $wh, 'transfer' => $transfer,
         'buyer' => User::factory()->create(['role' => Role::Customer, 'customer_id' => $customer->id]),
         'picker' => User::factory()->create(['role' => Role::Warehouse, 'warehouse_id' => $wh->id]),
     ];
@@ -62,7 +67,7 @@ beforeEach(function () {
     // Valid for every endpoint, so nothing is refused before the scope is checked.
     $this->body = ['version' => 1, 'lines' => [['product_id' => $this->b['line']->orderLine->product_id, 'qty' => 1]], 'reason' => 'x', 'user_id' => $this->b['picker']->id, 'barcode' => 'x', 'qty' => 1, 'sku' => 'x', 'name' => 'x', 'unit' => 'pc', 'base_price' => 1, 'reorder_point' => 1, 'is_active' => true, 'unit_price' => 1, 'min_qty' => 5, 'product_id' => $this->b['line']->orderLine->product_id, 'warehouse_id' => $this->b['warehouse']->id, 'code' => 'x'];
     $this->uri = fn (Route $r, array $ids): string => preg_replace_callback('/\{(\w+)\}/', fn (array $m): string => (string) (is_object($ids[$m[1]]) ? $ids[$m[1]]->id : $ids[$m[1]]), $r->uri());
-    $this->snapshot = fn (): array => array_map(fn (string $t) => DB::table($t)->orderBy('id')->get()->map(fn ($r) => (array) $r)->all(), ['orders', 'order_lines', 'pick_lists', 'pick_list_lines', 'invoices', 'audit_logs', 'customers']);
+    $this->snapshot = fn (): array => array_map(fn (string $t) => DB::table($t)->orderBy('id')->get()->map(fn ($r) => (array) $r)->all(), ['orders', 'order_lines', 'pick_lists', 'pick_list_lines', 'invoices', 'audit_logs', 'customers', 'stock_transfers', 'stock_transfer_lines']);
 });
 
 /** @return list<Route> */
@@ -81,7 +86,7 @@ it("T8: answers 404 when customer A requests customer B's order by id, and leaks
 
 it('answers 404, exactly as for an id that does not exist, on every endpoint for every outsider', function (string $who) {
     $user = $this->a[$who];
-    $missing = ['order' => 99_999_999, 'invoice' => 99_999_999, 'list' => 99_999_999, 'line' => 99_999_999, 'customer' => 99_999_999, 'movement' => 99_999_999, 'product' => 99_999_999, 'priceList' => 99_999_999, 'item' => 99_999_999, 'warehouse' => 99_999_999];
+    $missing = ['order' => 99_999_999, 'invoice' => 99_999_999, 'list' => 99_999_999, 'line' => 99_999_999, 'customer' => 99_999_999, 'movement' => 99_999_999, 'product' => 99_999_999, 'priceList' => 99_999_999, 'item' => 99_999_999, 'warehouse' => 99_999_999, 'transfer' => 99_999_999];
     $before = ($this->snapshot)();
     $checked = [];
 

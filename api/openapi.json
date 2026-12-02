@@ -2,7 +2,7 @@
     "openapi": "3.1.2",
     "info": {
         "title": "Suki API reference",
-        "version": "0.8.0",
+        "version": "0.9.0",
         "description": "B2B ordering and inventory API. Every error is an RFC 9457 problem: `{type, title, status, detail, errors}`. Lists use cursor pagination: `?cursor=&limit=` returns `{data, meta: {next_cursor, prev_cursor, limit}}`. See docs/API.md in the repository."
     },
     "servers": [
@@ -3188,6 +3188,425 @@
                 }
             }
         },
+        "/transfers": {
+            "get": {
+                "operationId": "v1.transfers.index",
+                "description": "Admins see all; warehouse staff those leaving or arriving at their warehouse.",
+                "summary": "Transfers, newest first, without lines",
+                "tags": [
+                    "Transfer"
+                ],
+                "parameters": [
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100
+                        }
+                    },
+                    {
+                        "name": "cursor",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 1000
+                        }
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/TransferStatus"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/TransferResource"
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "next_cursor": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "prev_cursor": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "limit": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "next_cursor",
+                                                "prev_cursor",
+                                                "limit"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem.forbidden"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem.unauthenticated"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Problem.validation"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "v1.transfers.store",
+                "summary": "Plan a transfer. Admin only. It reserves nothing: shipping checks what is there",
+                "tags": [
+                    "Transfer"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CreateTransferRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "`TransferResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/TransferResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "lines"
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem.forbidden"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem.unauthenticated"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Problem.validation"
+                    }
+                }
+            }
+        },
+        "/transfers/{transfer}": {
+            "get": {
+                "operationId": "v1.transfers.show",
+                "summary": "One transfer with its lines",
+                "tags": [
+                    "Transfer"
+                ],
+                "parameters": [
+                    {
+                        "name": "transfer",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`TransferResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/TransferResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "lines"
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem.forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Problem.not-found"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem.unauthenticated"
+                    }
+                }
+            }
+        },
+        "/transfers/{transfer}/ship": {
+            "post": {
+                "operationId": "v1.transfers.ship",
+                "description": "Staff of the source warehouse. 409 `insufficient-stock` lists every line that orders have taken the stock for.",
+                "summary": "Ship it: the goods leave the source warehouse",
+                "tags": [
+                    "Transfer"
+                ],
+                "parameters": [
+                    {
+                        "name": "transfer",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`TransferResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/TransferResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "lines"
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem.forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Problem.not-found"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Problem.conflict"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem.unauthenticated"
+                    }
+                }
+            }
+        },
+        "/transfers/{transfer}/receive": {
+            "post": {
+                "operationId": "v1.transfers.receive",
+                "description": "Staff of the destination warehouse. Give `qty` for every line; less than was shipped needs a `reason` and is recorded as lost. More is refused.",
+                "summary": "Receive it: what arrived goes on the destination's shelves",
+                "tags": [
+                    "Transfer"
+                ],
+                "parameters": [
+                    {
+                        "name": "transfer",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ReceiveTransferRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`TransferResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/TransferResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "lines"
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem.forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Problem.not-found"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Problem.conflict"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem.unauthenticated"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Problem.validation"
+                    }
+                }
+            }
+        },
+        "/transfers/{transfer}/cancel": {
+            "post": {
+                "operationId": "v1.transfers.cancel",
+                "summary": "Cancel a transfer that hasn't shipped. Admin only",
+                "tags": [
+                    "Transfer"
+                ],
+                "parameters": [
+                    {
+                        "name": "transfer",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ReasonRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`TransferResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/TransferResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "lines"
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem.forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Problem.not-found"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Problem.conflict"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem.unauthenticated"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Problem.validation"
+                    }
+                }
+            }
+        },
         "/warehouses": {
             "get": {
                 "operationId": "v1.warehouses.index",
@@ -3549,6 +3968,50 @@
                 ],
                 "title": "CreateOrderRequest"
             },
+            "CreateTransferRequest": {
+                "type": "object",
+                "properties": {
+                    "from_warehouse_id": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "to_warehouse_id": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "lines": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "product_id": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 9.223372036854776e+18
+                                },
+                                "qty": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 1000000
+                                }
+                            },
+                            "required": [
+                                "product_id",
+                                "qty"
+                            ]
+                        },
+                        "minItems": 1,
+                        "maxItems": 200,
+                        "uniqueItems": true
+                    }
+                },
+                "required": [
+                    "from_warehouse_id",
+                    "to_warehouse_id",
+                    "lines"
+                ],
+                "title": "CreateTransferRequest"
+            },
             "CreditResource": {
                 "type": "object",
                 "properties": {
@@ -3869,12 +4332,15 @@
             },
             "MovementType": {
                 "type": "string",
+                "description": "| |\n|---|\n| `receipt` <br/>  |\n| `shipment` <br/>  |\n| `return` <br/>  |\n| `adjustment` <br/>  |\n| `count` <br/>  |\n| `transfer_out` <br/> Leaves the source warehouse when a transfer ships. |\n| `transfer_in` <br/> Arrives at the destination when a transfer is received. |",
                 "enum": [
                     "receipt",
                     "shipment",
                     "return",
                     "adjustment",
-                    "count"
+                    "count",
+                    "transfer_out",
+                    "transfer_in"
                 ],
                 "title": "MovementType"
             },
@@ -4172,6 +4638,8 @@
                     "stock.receive",
                     "stock.count",
                     "stock.adjust",
+                    "transfers.manage",
+                    "transfers.ship",
                     "returns.record",
                     "returns.approve",
                     "invoices.view",
@@ -4550,6 +5018,49 @@
                 ],
                 "title": "ReceiveRequest"
             },
+            "ReceiveTransferRequest": {
+                "type": "object",
+                "properties": {
+                    "lines": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "product_id": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 9.223372036854776e+18
+                                },
+                                "qty": {
+                                    "type": "integer",
+                                    "description": "What arrived, from 0 to what was shipped.",
+                                    "minimum": 0,
+                                    "maximum": 1000000
+                                },
+                                "reason": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "description": "Required when less arrived than was shipped.",
+                                    "maxLength": 255
+                                }
+                            },
+                            "required": [
+                                "product_id",
+                                "qty"
+                            ]
+                        },
+                        "minItems": 1,
+                        "maxItems": 200,
+                        "uniqueItems": true
+                    }
+                },
+                "required": [
+                    "lines"
+                ],
+                "title": "ReceiveTransferRequest"
+            },
             "ReplaceLinesRequest": {
                 "type": "object",
                 "properties": {
@@ -4728,6 +5239,126 @@
                     "version"
                 ],
                 "title": "SubmitOrderRequest"
+            },
+            "TransferResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "number": {
+                        "type": "string"
+                    },
+                    "from_warehouse_id": {
+                        "type": "integer"
+                    },
+                    "to_warehouse_id": {
+                        "type": "integer"
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/TransferStatus"
+                    },
+                    "reason": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Why it was cancelled."
+                    },
+                    "created_by": {
+                        "type": "integer"
+                    },
+                    "created_at": {
+                        "type": "string"
+                    },
+                    "shipped_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "received_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "cancelled_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "lines": {
+                        "type": "array",
+                        "description": "Left out of the list.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "product_id": {
+                                    "type": "integer"
+                                },
+                                "sku": {
+                                    "type": "string"
+                                },
+                                "name": {
+                                    "type": "string"
+                                },
+                                "qty": {
+                                    "type": "integer"
+                                },
+                                "qty_received": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ]
+                                },
+                                "lost": {
+                                    "type": "integer"
+                                },
+                                "lost_reason": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "product_id",
+                                "sku",
+                                "name",
+                                "qty",
+                                "qty_received",
+                                "lost",
+                                "lost_reason"
+                            ]
+                        }
+                    }
+                },
+                "required": [
+                    "id",
+                    "number",
+                    "from_warehouse_id",
+                    "to_warehouse_id",
+                    "status",
+                    "reason",
+                    "created_by",
+                    "created_at",
+                    "shipped_at",
+                    "received_at",
+                    "cancelled_at"
+                ],
+                "title": "TransferResource"
+            },
+            "TransferStatus": {
+                "type": "string",
+                "enum": [
+                    "open",
+                    "in_transit",
+                    "received",
+                    "cancelled"
+                ],
+                "title": "TransferStatus"
             },
             "UserResource": {
                 "type": "object",

@@ -7,6 +7,7 @@ use App\Auth\Role;
 use App\Auth\RolePermissions;
 use App\Domain\Orders\OrderStatus;
 use App\Domain\Orders\OrderTransitions;
+use App\Domain\Transfers\TransferTransitions;
 
 function docTable(string $file, string $marker): string
 {
@@ -43,6 +44,13 @@ it('matches the transition table in docs/LIFECYCLE.md', function () {
     preg_match_all('/^\| `(\w+)` \| `(\w+)` \| `(\w+)` \|/m', docTable('LIFECYCLE.md', 'transition-table'), $rows, PREG_SET_ORDER);
 
     expect(array_map(fn (array $t) => [$t[0]->value, $t[1]->value, $t[2]], OrderTransitions::all()))
+        ->toBe(array_map(fn (array $r) => array_slice($r, 1), $rows));
+});
+
+it('matches the transfer transition table in docs/LIFECYCLE.md', function () {
+    preg_match_all('/^\| `(\w+)` \| `(\w+)` \| `(\w+)` \|/m', docTable('LIFECYCLE.md', 'transfer-table'), $rows, PREG_SET_ORDER);
+
+    expect(array_map(fn (array $t) => [$t[0]->value, $t[1]->value, $t[2]], TransferTransitions::all()))
         ->toBe(array_map(fn (array $r) => array_slice($r, 1), $rows));
 });
 

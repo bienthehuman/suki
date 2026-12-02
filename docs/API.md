@@ -107,13 +107,14 @@ Keys are scoped per user and kept for 7 days.
 | `GET /api/v1/warehouses` | Staff | List warehouses |
 | `POST /api/v1/warehouses`, `PUT /warehouses/{id}` | Admin | Create, rename or deactivate. Every product gets a stock row in a new warehouse. One warehouse always stays active |
 
-### Transfers (planned, 1.10)
+### Transfers
 
 | Method and path | Who | Purpose |
 |---|---|---|
-| `GET/POST /api/v1/transfers`, `GET /transfers/{id}` | Admin; warehouse staff (their own) | Transfers and their lines |
-| `POST /api/v1/transfers/{id}/ship` | Warehouse (source) | `open → in_transit` |
-| `POST /api/v1/transfers/{id}/receive` | Warehouse (destination) | `in_transit → received`. Body: received quantity per line, and a reason for any shortfall |
+| `GET /api/v1/transfers?status=&cursor=`, `GET /transfers/{id}` | Admin; warehouse staff (leaving or arriving at their warehouse) | Newest first; the list leaves out lines. Others get 403 on the list and 404 on one |
+| `POST /api/v1/transfers` | Admin | `from_warehouse_id`, `to_warehouse_id` (both active, different) and 1 to 200 `lines`. Numbered `TR-YYYY-NNNNNN`. Reserves nothing (D22) |
+| `POST /api/v1/transfers/{id}/ship` | Warehouse (source) | `open → in_transit`. 409 `insufficient-stock` lists every line orders have reserved the stock for |
+| `POST /api/v1/transfers/{id}/receive` | Warehouse (destination) | `in_transit → received`. Body: `lines` with `product_id` and `qty` received for every line, and a `reason` for each shortfall. More than shipped is 422 |
 | `POST /api/v1/transfers/{id}/cancel` | Admin | `open → cancelled`, with `reason` |
 
 ### Orders

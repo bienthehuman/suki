@@ -15,6 +15,7 @@ use App\Support\Stock\StockReconciler;
 use Database\Seeders\DemoCatalogSeeder;
 use Database\Seeders\DemoCustomerSeeder;
 use Database\Seeders\DemoHistorySeeder;
+use Database\Seeders\DemoTransferSeeder;
 use Database\Seeders\DemoUserSeeder;
 use Illuminate\Support\Facades\DB;
 
@@ -68,6 +69,21 @@ it('seeds realistic data whose stock the ledger explains, and repeats without ch
     expect(($this->state)())->toBe($edited)->and($product->refresh()->name)->toBe('Renamed')
         ->and($customer->refresh()->is_on_hold)->toBeTrue()->and($customer->price_list_id)->toBeNull()
         ->and(app(StockReconciler::class)->drift())->toBe([]);
+});
+
+it('seeds one transfer in each state worth showing, once', function () {
+    $this->travelTo('2026-12-02 15:00:00');
+    ($this->run)();
+    ($this->seedOnly)(DemoTransferSeeder::class);
+    $statuses = fn () => DB::table('stock_transfers')->orderBy('id')->pluck('status')->all();
+
+    expect($statuses())->toBe(['received', 'in_transit', 'open'])
+        ->and(DB::table('stock_transfer_lines')->whereNotNull('lost_reason')->count())->toBe(1)
+        ->and(DB::table('stock_transfers')->orderBy('id')->pluck('created_at')->map(fn ($d) => substr((string) $d, 0, 10))->all())->toBe(['2026-11-27', '2026-11-30', '2026-12-02'])
+        ->and(now()->toDateTimeString())->toBe('2026-12-02 15:00:00')
+        ->and(app(StockReconciler::class)->drift())->toBe([]);
+    ($this->seedOnly)(DemoTransferSeeder::class);
+    expect($statuses())->toHaveCount(3);
 });
 
 it('finishes a seed that was interrupted', function () {

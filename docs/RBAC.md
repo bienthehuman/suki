@@ -45,6 +45,8 @@
 | `stock.receive` | | | | ✓ | |
 | `stock.count` | | | | ✓ | |
 | `stock.adjust` | ✓ | | | | |
+| `transfers.manage` | ✓ | | | | |
+| `transfers.ship` | | | | ✓ | |
 | `returns.record` | | | | ✓ | |
 | `returns.approve` | | ✓ | | | |
 | `invoices.view` | ✓ | ✓ | ✓ | | ✓ |
@@ -60,14 +62,12 @@
 
 Admins deliberately can't place, approve or pick orders: separation of duties keeps the demo honest. `orders.approve` is held by sales managers only, as the plan requires.
 
-### Planned permissions (1.10)
-
-These join the matrix above when 1.10 builds them, because a test compares the matrix with the code (D25):
+### Transfers (D25)
 
 - `transfers.manage` (admin): create and cancel transfers, and see all of them.
 - `transfers.ship` (warehouse): ship a transfer out of your own warehouse.
-- Receiving uses the existing `stock.receive`, for transfers into your own warehouse.
-- Warehouse staff see the transfers leaving or arriving at their warehouse; managers and reps see none.
+- Receiving uses `stock.receive`, for transfers into your own warehouse.
+- Warehouse staff see the transfers leaving or arriving at their warehouse; managers, reps and customers see none.
 
 ## Roles × main-flow steps
 
@@ -92,6 +92,8 @@ Playbook rule: walk every role through every step during design. ✓ = does it, 
 | Receive stock | — | — | — | ✓ | — |
 | Cycle count | — | — | — | ✓ | — |
 | Adjust or reverse stock | ✓ | — | — | — | — |
+| Plan or cancel a transfer | ✓ | — | — | — | — |
+| Ship or receive a transfer | — | — | — | ✓ own warehouse | — |
 | Record return | — | — | — | ✓ | — |
 | Approve return | — | ✓ | — | — | — |
 | Put customer on hold | ✓ | ✓ | — | — | — |
