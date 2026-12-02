@@ -15,7 +15,9 @@ for (const role of ROLES) {
       page.on('pageerror', (e) => problems.push(e.message));
 
       await page.goto('/');
+      await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link').first()).toBeVisible();
       const links = await page.getByRole('navigation', { name: 'Main' }).getByRole('link').all();
+      expect(links.length).toBeGreaterThan(0);
       const paths = await Promise.all(links.map((l) => l.getAttribute('href')));
       for (const path of paths) {
         await page.goto(path ?? '/'); // a full load, so the server's fallback to index.html is used

@@ -71,7 +71,8 @@ for (const role of ROLES) {
 test.describe('the content security policy', () => {
   test.use({ storageState: session('admin') });
 
-  test('blocks nothing the app needs on any screen', async ({ page }) => {
+  test('blocks nothing the app needs on any screen', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'the policy is the same on every viewport; the desktop run reads the sidebar');
     await page.addInitScript(() => {
       (window as unknown as { violations: string[] }).violations = [];
       document.addEventListener('securitypolicyviolation', (e) =>
@@ -79,18 +80,23 @@ test.describe('the content security policy', () => {
       );
     });
     await page.goto('/');
-    for (const href of await page
-      .getByRole('navigation', { name: 'Main' })
-      .getByRole('link')
-      .evaluateAll((as) => as.map((a) => a.getAttribute('href')))) {
+    const links = page.getByRole('navigation', { name: 'Main' }).getByRole('link');
+    await expect(links.first()).toBeVisible(); // evaluateAll doesn't wait: an empty list would check nothing
+    const hrefs = await links.evaluateAll((as) => as.map((a) => a.getAttribute('href')));
+    expect(hrefs.length).toBeGreaterThan(5);
+    for (const href of hrefs) {
       await page.goto(href ?? '/');
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-      // React Aria injects one <style> for touch handling; the CSP allows it by hash.
-      expect(
-        await page.evaluate(
-          () => (document.getElementById('react-aria-pressable-style') as HTMLStyleElement | null)?.sheet !== null,
-        ),
-      ).toBe(true);
+      // React Aria injects one <style> for touch handling; the CSP allows it by hash. Wait for it:
+      // checking before it exists would pass for nothing.
+      await expect
+        .poll(() =>
+          page.evaluate(() => {
+            const style = document.getElementById('react-aria-pressable-style') as HTMLStyleElement | null;
+            return style === null ? 'absent' : style.sheet === null ? 'blocked' : 'applied';
+          }),
+        )
+        .toBe('applied');
       expect(await page.evaluate(() => (window as unknown as { violations: string[] }).violations)).toEqual([]);
     }
   });
