@@ -33,6 +33,7 @@
 | `orders.view` | ✓ | ✓ | ✓ | | ✓ |
 | `orders.create` | | | ✓ | | ✓ |
 | `orders.submit` | | | ✓ | | ✓ |
+| `orders.set_warehouse` | ✓ | ✓ | ✓ | | |
 | `orders.cancel_own` | | | ✓ | | ✓ |
 | `orders.cancel_any` | ✓ | ✓ | | | |
 | `orders.approve` | | ✓ | | | |
@@ -77,6 +78,7 @@ Playbook rule: walk every role through every step during design. ✓ = does it, 
 | Browse catalog | ✓ base price | ✓ base price | ✓ sees the customer's resolved price when ordering for them | ✓ no prices | ✓ own resolved price and tiers |
 | Create and edit draft | — | — | ✓ for assigned customers | — | ✓ |
 | Submit | — | — | ✓ | — | ✓ |
+| Move a draft to another warehouse (D20) | ✓ | ✓ | ✓ for assigned customers | — | — |
 | See credit exposure | 👁 | 👁 | 👁 own accounts | — | 👁 own available credit (decision) |
 | Approve or reject pending | 👁 | ✓ | 👁 | — | 👁 status only |
 | Assign pick list | ✓ | ✓ | — | ✓ claims an open one for themselves (decision) | — |

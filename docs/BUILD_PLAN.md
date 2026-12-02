@@ -66,7 +66,7 @@ Agreed in the PoC review (2026-12-02): orders go to a chosen warehouse, and stoc
 
 | Slice | Scope | Tests |
 |---|---|---|
-| 1.9 Choosing a warehouse | `customers.warehouse_id` (home warehouse), a rep can change a draft's warehouse, availability shown for the order's warehouse, `GET/POST/PUT /warehouses`, a second demo warehouse | **13** |
+| 1.9 Choosing a warehouse ✓ | `customers.warehouse_id` (home warehouse), a rep can change a draft's warehouse, availability shown for the order's warehouse, `GET/POST/PUT /warehouses`, a second demo warehouse | **13** |
 | 1.10 Transfers | `stock_transfers` and their lines, `transfer_out` and `transfer_in` movements, ship and receive with short receipts, cancel before shipping, `stock:reconcile` checks stock in transit | **14**, races: ship once, ship against a submit for the last units, receive once |
 
 ## Phase 2: v1 (portfolio-ready)

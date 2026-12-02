@@ -17,6 +17,7 @@ use App\Actions\Orders\SubmitOrder;
 use App\Actions\PickLists\AssignPickList;
 use App\Actions\PickLists\RecordPick;
 use App\Actions\Stock\ReceiveStock;
+use App\Auth\Role;
 use App\Domain\Orders\OrderStatus;
 use App\Models\Customer;
 use App\Models\Invoice;
@@ -28,6 +29,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
 
 /**
  * Six months of orders, made by the real actions with the clock set back, so they
@@ -156,8 +158,8 @@ class DemoHistorySeeder extends Seeder
                 : app(ApproveOrder::class)->handle($order->id, $this->users['sales_manager']),
             $step === 'cancel' && $is(OrderStatus::Approved, OrderStatus::PendingApproval) => app(CancelOrder::class)->handle($order->id, 'Ordered by mistake', $this->rep($customer)),
             $step === 'pick' && $is(OrderStatus::Approved, OrderStatus::Picking) => $this->pick($order),
-            $step === 'pack' && $is(OrderStatus::Picking) => app(PackOrder::class)->handle($order->id, $this->users['warehouse']),
-            $step === 'ship' && $is(OrderStatus::Packed) => app(ShipOrder::class)->handle($order->id, $this->users['warehouse']),
+            $step === 'pack' && $is(OrderStatus::Picking) => app(PackOrder::class)->handle($order->id, $this->picker($order)),
+            $step === 'ship' && $is(OrderStatus::Packed) => app(ShipOrder::class)->handle($order->id, $this->picker($order)),
             $step === 'invoice' && $is(OrderStatus::Shipped) => app(InvoiceOrder::class)->handle($order->id, $this->users['sales_manager']),
             $step === 'void' && $is(OrderStatus::Invoiced) => $this->void($order),
             $step === 'pay' && $is(OrderStatus::Invoiced) => $this->pay($order),
@@ -168,21 +170,22 @@ class DemoHistorySeeder extends Seeder
     /** Receives what the order needs first, so the history leaves the shelves as the catalog seeder filled them. */
     private function submit(Order $order, int $i, int $customer): void
     {
-        app(ReceiveStock::class)->handle($order->warehouse_id, $this->lines($i), $this->users['warehouse']);
+        app(ReceiveStock::class)->handle($order->warehouse_id, $this->lines($i), $this->picker($order));
         app(SubmitOrder::class)->handle($order->id, $order->version, $this->rep($customer));
     }
 
     private function pick(Order $order): void
     {
         $list = PickList::query()->where('order_id', $order->id)->sole();
+        $picker = $this->picker($order);
 
         if ($list->assigned_to === null) {
-            app(AssignPickList::class)->handle($list->id, $this->users['warehouse']->id, $this->users['sales_manager']);
+            app(AssignPickList::class)->handle($list->id, $picker->id, $this->users['sales_manager']);
         }
 
         foreach ($list->lines()->with('orderLine.product')->orderBy('id')->get() as $line) {
             if ($line->qty_picked < $line->qty_to_pick) {
-                app(RecordPick::class)->handle($list->id, $line->id, $line->orderLine->product->barcode, $line->qty_to_pick - $line->qty_picked, $this->users['warehouse']);
+                app(RecordPick::class)->handle($list->id, $line->id, $line->orderLine->product->barcode, $line->qty_to_pick - $line->qty_picked, $picker);
             }
         }
     }
@@ -207,6 +210,18 @@ class DemoHistorySeeder extends Seeder
     private function invoice(Order $order): Invoice
     {
         return Invoice::query()->where('order_id', $order->id)->whereNull('voided_at')->sole();
+    }
+
+    /** The demo picker of the order's warehouse. */
+    private function picker(Order $order): User
+    {
+        foreach ($this->users as $user) {
+            if ($user->role === Role::Warehouse && $user->warehouse_id === $order->warehouse_id) {
+                return $user;
+            }
+        }
+
+        throw new RuntimeException("No demo picker for warehouse {$order->warehouse_id}.");
     }
 
     private function rep(int $customer): User

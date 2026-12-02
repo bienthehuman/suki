@@ -21,11 +21,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $payment_terms_days
  * @property int|null $price_list_id
  * @property int|null $sales_rep_id
+ * @property int|null $warehouse_id home warehouse; null until set (HomeWarehouse)
  * @property bool $is_on_hold
  * @property string|null $hold_reason
  * @property bool $is_active
  */
-#[Fillable(['code', 'name', 'credit_limit', 'payment_terms_days', 'sales_rep_id', 'price_list_id'])]
+#[Fillable(['code', 'name', 'credit_limit', 'payment_terms_days', 'sales_rep_id', 'price_list_id', 'warehouse_id'])]
 #[ScopedBy(OwnCompany::class)]
 class Customer extends Model
 {
@@ -38,6 +39,6 @@ class Customer extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['price_list_id' => 'integer', 'sales_rep_id' => 'integer', 'payment_terms_days' => 'integer', 'credit_limit' => MoneyCast::class, 'is_on_hold' => 'boolean', 'is_active' => 'boolean'];
+        return ['price_list_id' => 'integer', 'sales_rep_id' => 'integer', 'warehouse_id' => 'integer', 'payment_terms_days' => 'integer', 'credit_limit' => MoneyCast::class, 'is_on_hold' => 'boolean', 'is_active' => 'boolean'];
     }
 }

@@ -16,6 +16,7 @@ enum Permission: string
     case OrdersView = 'orders.view';
     case OrdersCreate = 'orders.create';
     case OrdersSubmit = 'orders.submit';
+    case OrdersSetWarehouse = 'orders.set_warehouse';
     case OrdersCancelOwn = 'orders.cancel_own';
     case OrdersCancelAny = 'orders.cancel_any';
     case OrdersApprove = 'orders.approve';

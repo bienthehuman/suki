@@ -30,6 +30,12 @@ final class OrderPolicy
         return $user->hasPermission(Permission::OrdersCreate);
     }
 
+    /** Move a draft to another warehouse (D20). */
+    public function changeWarehouse(User $user): bool
+    {
+        return $user->hasPermission(Permission::OrdersSetWarehouse);
+    }
+
     public function submit(User $user): bool
     {
         return $user->hasPermission(Permission::OrdersSubmit);

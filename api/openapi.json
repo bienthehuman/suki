@@ -2,7 +2,7 @@
     "openapi": "3.1.2",
     "info": {
         "title": "Suki API reference",
-        "version": "0.7.0",
+        "version": "0.8.0",
         "description": "B2B ordering and inventory API. Every error is an RFC 9457 problem: `{type, title, status, detail, errors}`. Lists use cursor pagination: `?cursor=&limit=` returns `{data, meta: {next_cursor, prev_cursor, limit}}`. See docs/API.md in the repository."
     },
     "servers": [
@@ -1065,6 +1065,71 @@
                         "application/json": {
                             "schema": {
                                 "$ref": "#/components/schemas/ReplaceLinesRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`OrderResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/OrderResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem.forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Problem.not-found"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Problem.conflict"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem.unauthenticated"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Problem.validation"
+                    }
+                }
+            }
+        },
+        "/orders/{order}/warehouse": {
+            "put": {
+                "operationId": "v1.orders.warehouse",
+                "description": "Reps, sales managers and admins. Its stock will be reserved and picked there. Moving it to the warehouse it is already in changes nothing.",
+                "summary": "Move a draft to another warehouse",
+                "tags": [
+                    "Order"
+                ],
+                "parameters": [
+                    {
+                        "name": "order",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ChangeWarehouseRequest"
                             }
                         }
                     }
@@ -2365,7 +2430,7 @@
         "/products": {
             "get": {
                 "operationId": "v1.products.index",
-                "description": "A customer user sees their own prices and tiers. A rep can pass `customer_id` for that customer's. Warehouse staff see none.",
+                "description": "A customer user sees their own prices and tiers. A rep can pass `customer_id` for that customer's. Warehouse staff see none.\n\n`available` counts what can be ordered now in one warehouse: a customer user's order warehouse, a warehouse user's own, or for other staff `warehouse_id`, else the `customer_id`'s home warehouse.",
                 "summary": "Products, with the prices the caller may see",
                 "tags": [
                     "Product"
@@ -2401,6 +2466,14 @@
                     },
                     {
                         "name": "customer_id",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "warehouse_id",
                         "in": "query",
                         "schema": {
                             "type": "integer",
@@ -3114,6 +3187,200 @@
                     }
                 }
             }
+        },
+        "/warehouses": {
+            "get": {
+                "operationId": "v1.warehouses.index",
+                "summary": "Warehouses. Staff only",
+                "tags": [
+                    "Warehouse"
+                ],
+                "parameters": [
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100
+                        }
+                    },
+                    {
+                        "name": "cursor",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 1000
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/WarehouseResource"
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "next_cursor": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "prev_cursor": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "limit": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "next_cursor",
+                                                "prev_cursor",
+                                                "limit"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem.forbidden"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem.unauthenticated"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Problem.validation"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "v1.warehouses.store",
+                "summary": "Add a warehouse. Every product gets a stock row in it",
+                "tags": [
+                    "Warehouse"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/WarehouseRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "`WarehouseResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/WarehouseResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem.forbidden"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem.unauthenticated"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Problem.validation"
+                    }
+                }
+            }
+        },
+        "/warehouses/{warehouse}": {
+            "put": {
+                "operationId": "v1.warehouses.update",
+                "description": "An inactive warehouse takes no new orders; what is already there carries on. One warehouse always stays active.",
+                "summary": "Rename or deactivate a warehouse",
+                "tags": [
+                    "Warehouse"
+                ],
+                "parameters": [
+                    {
+                        "name": "warehouse",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/WarehouseRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`WarehouseResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/WarehouseResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem.forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Problem.not-found"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem.unauthenticated"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Problem.validation"
+                    }
+                }
+            }
         }
     },
     "components": {
@@ -3190,6 +3457,24 @@
                     "user_id"
                 ],
                 "title": "AssignRequest"
+            },
+            "ChangeWarehouseRequest": {
+                "type": "object",
+                "properties": {
+                    "version": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "warehouse_id": {
+                        "type": "integer",
+                        "minimum": 1
+                    }
+                },
+                "required": [
+                    "version",
+                    "warehouse_id"
+                ],
+                "title": "ChangeWarehouseRequest"
             },
             "CountRequest": {
                 "type": "object",
@@ -3365,6 +3650,13 @@
                             "null"
                         ]
                     },
+                    "warehouse_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Where new orders go. Null until set: they go to the first active warehouse."
+                    },
                     "credit_limit": {
                         "type": "object",
                         "properties": {
@@ -3423,6 +3715,7 @@
                     "payment_terms_days",
                     "price_list_id",
                     "sales_rep_id",
+                    "warehouse_id",
                     "credit_limit",
                     "exposure",
                     "available_credit"
@@ -3665,6 +3958,10 @@
                     "customer_id": {
                         "type": "integer"
                     },
+                    "warehouse_id": {
+                        "type": "integer",
+                        "description": "Where its stock is reserved and picked. A rep can change it while it is a draft."
+                    },
                     "status": {
                         "$ref": "#/components/schemas/OrderStatus"
                     },
@@ -3760,6 +4057,7 @@
                     "id",
                     "number",
                     "customer_id",
+                    "warehouse_id",
                     "status",
                     "version",
                     "subtotal",
@@ -3862,6 +4160,7 @@
                     "orders.view",
                     "orders.create",
                     "orders.submit",
+                    "orders.set_warehouse",
                     "orders.cancel_own",
                     "orders.cancel_any",
                     "orders.approve",
@@ -4141,6 +4440,10 @@
                     "reorder_point": {
                         "type": "integer",
                         "description": "Staff only."
+                    },
+                    "available": {
+                        "type": "integer",
+                        "description": "Units that can be ordered now in one warehouse (see the list's description). Left out when no warehouse applies."
                     },
                     "price": {
                         "type": "object",
@@ -4463,6 +4766,52 @@
                     "permissions"
                 ],
                 "title": "UserResource"
+            },
+            "WarehouseRequest": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9-]+$",
+                        "maxLength": 30
+                    },
+                    "name": {
+                        "type": "string",
+                        "maxLength": 100
+                    },
+                    "is_active": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "code",
+                    "name"
+                ],
+                "title": "WarehouseRequest"
+            },
+            "WarehouseResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "code": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "is_active": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "id",
+                    "code",
+                    "name",
+                    "is_active"
+                ],
+                "title": "WarehouseResource"
             }
         },
         "responses": {

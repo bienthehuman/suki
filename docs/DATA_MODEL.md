@@ -16,10 +16,10 @@
 
 | Table | Key columns | Constraints and notes |
 |---|---|---|
-| `customers` | id, code (unique), name, credit_limit, payment_terms_days, price_list_id (nullable), sales_rep_id (nullable) **(new)**, warehouse_id (home warehouse, **planned, 1.9**), is_on_hold, hold_reason, is_active | `credit_limit >= 0`, `payment_terms_days >= 0`. `sales_rep_id` is the rep who owns the account (decision) |
+| `customers` | id, code (unique), name, credit_limit, payment_terms_days, price_list_id (nullable), sales_rep_id (nullable) **(new)**, warehouse_id (nullable, home warehouse), is_on_hold, hold_reason, is_active | `credit_limit >= 0`, `payment_terms_days >= 0`. `sales_rep_id` is the rep who owns the account (decision). `warehouse_id` is where new orders go (D19) |
 | `users` | id, name, email (unique), password, role, customer_id (nullable), warehouse_id (nullable), is_active, last_login_at | `role` CHECK in the five roles. CHECK: `customer_id IS NOT NULL` exactly when `role = 'customer'`, and `warehouse_id IS NOT NULL` exactly when `role = 'warehouse'` |
 | `products` | id, sku (unique), barcode (unique), name, unit, base_price, reorder_point, is_active | `base_price >= 0`, `reorder_point >= 0`. SKU and barcode stored upper case. Barcode is required: SQL Server allows only one NULL in a unique column |
-| `warehouses` | id, code (unique), name, is_active | Two seeded from 1.9. An inactive warehouse takes no new orders or transfers; work already there carries on |
+| `warehouses` | id, code (unique), name, is_active | Two seeded (`MAIN`, `SOUTH`). An inactive warehouse takes no new orders or transfers; work already there carries on. At least one stays active |
 | `price_lists` | id, name (unique), is_active | |
 | `price_list_items` | id, price_list_id, product_id, min_qty, unit_price | Unique `(price_list_id, product_id, min_qty)`. `min_qty >= 1`, `unit_price >= 0` |
 | `stock_levels` | product_id, warehouse_id, on_hand, reserved | PK `(product_id, warehouse_id)`. `CHECK (on_hand >= 0 AND reserved >= 0 AND reserved <= on_hand)`. A row is created for every product × warehouse when either is created, so reservations and movements never need an upsert (decision) |
@@ -55,11 +55,11 @@ An invoice's status is worked out, never stored: `void`, `paid`, `overdue` (the 
 
 A line's unit price is the tier with the highest `min_qty` the quantity reaches on the customer's price list. If the list has no such tier, is inactive, or the customer has none, it is the product's `base_price`. The tier decides even when it is dearer than the base price: the list is what was agreed. `PriceOrder` copies prices into the lines at submit, and refuses any order that isn't a draft (test 4).
 
-### Warehouses (planned, 1.9 and 1.10)
+### Warehouses
 
 - **Each customer has a home warehouse** (`customers.warehouse_id`). A new order starts there; a rep, manager or admin can move a draft to another active warehouse, which bumps its `version`. Stock is reserved and picked only in the order's warehouse.
-- **The migration adds the column empty, then fills it** with the first warehouse, so it runs while the previous release is still serving. Until it is filled, an order falls back to the first active warehouse, as today.
-- **A transfer moves stock in two steps.** Shipping posts a `transfer_out` movement (−qty) at the source for each line; receiving posts `transfer_in` (+qty received) at the destination. Between the two, the goods are *in transit*: in neither warehouse's `on_hand`, and recorded on the transfer.
+- **While a customer has no home, or it is inactive,** new orders go to the first active warehouse (`HomeWarehouse`). The migration adds the column empty and fills it with the first warehouse, so it runs while the previous release is still serving; the column stays nullable until customers can be edited (2C).
+- **(planned, 1.10) A transfer moves stock in two steps.** Shipping posts a `transfer_out` movement (−qty) at the source for each line; receiving posts `transfer_in` (+qty received) at the destination. Between the two, the goods are *in transit*: in neither warehouse's `on_hand`, and recorded on the transfer.
 
 ### Credit exposure
 
@@ -97,7 +97,7 @@ Playbook rule: every write has a designed way to undo or correct it.
 | Adjustment | Reversal | Admin | Same as receipt |
 | Transfer, before shipping | Cancel **(planned, 1.10)** | Admin | Nothing moved, so nothing to undo |
 | Transfer, shipped | Receive it, then send it back **(planned, 1.10)** | Warehouse staff | D23: shipped goods can't be un-shipped |
-| Order's warehouse | Change it while the order is a draft **(planned, 1.9)** | Rep, manager, admin | After submit, cancel and re-order |
+| Order's warehouse | Change it while the order is a draft | Rep, manager, admin | After submit, cancel and re-order |
 | Invoice | Void | Admin | Sets `voided_at` and the reason, moves the order back to `shipped` |
 | Invoice marked paid | Un-mark | Admin | Clears `paid_at`; the audit log keeps both events |
 | Customer hold | Release hold | Sales manager | Toggle with a reason, audited |

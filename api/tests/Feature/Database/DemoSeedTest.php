@@ -30,13 +30,16 @@ it('seeds realistic data whose stock the ledger explains, and repeats without ch
     ($this->run)();
     $first = ($this->state)();
 
-    expect($first)->toMatchArray(['users' => 8, 'customers' => 40, 'products' => 320, 'levels' => 320, 'lists' => 3, 'warehouses' => 1])
+    expect($first)->toMatchArray(['users' => 9, 'customers' => 40, 'products' => 320, 'levels' => 640, 'lists' => 3, 'warehouses' => 2])
         ->and(app(StockReconciler::class)->drift())->toBe([])
         ->and(DB::table('stock_levels')->sum('on_hand'))->toBeGreaterThan(50_000)
         ->and(DB::table('stock_movements')->where('type', '<>', 'receipt')->count())->toBe(0);
 
     // Something to show on every screen: sold out, low, on hold, inactive, no price list, three reps.
-    $levels = DB::table('stock_levels')->join('products', 'products.id', '=', 'product_id');
+    $main = DB::table('warehouses')->where('code', 'MAIN')->value('id');
+    $south = DB::table('warehouses')->where('code', 'SOUTH')->value('id');
+    $levels = DB::table('stock_levels')->join('products', 'products.id', '=', 'product_id')->where('warehouse_id', $main);
+    $soldOut = (clone $levels)->where('on_hand', 0)->pluck('product_id');
     expect((clone $levels)->where('on_hand', 0)->count())->toBe(13)
         ->and((clone $levels)->where('on_hand', '>', 0)->whereColumn('on_hand', '<', 'reorder_point')->count())->toBeGreaterThan(20)
         ->and(Customer::query()->where('is_on_hold', true)->count())->toBe(2)
@@ -44,6 +47,14 @@ it('seeds realistic data whose stock the ledger explains, and repeats without ch
         ->and(Customer::query()->whereNull('price_list_id')->count())->toBe(9)
         ->and(Customer::query()->whereNull('sales_rep_id')->count())->toBe(0)
         ->and(Customer::query()->distinct()->count('sales_rep_id'))->toBe(3);
+
+    // The south warehouse: a third of the range plus what the main one has sold out of, a quarter of the customers, its own picker.
+    expect(DB::table('stock_levels')->where('warehouse_id', $south)->where('on_hand', '>', 0)->count())->toBeGreaterThan(100)
+        ->and(DB::table('stock_levels')->where('warehouse_id', $south)->whereIn('product_id', $soldOut)->where('on_hand', '>', 0)->count())->toBe(13)
+        ->and(Customer::query()->where('warehouse_id', $south)->count())->toBe(10)
+        ->and(Customer::query()->whereNull('warehouse_id')->count())->toBe(0)
+        ->and(Customer::query()->where('code', 'C001')->value('warehouse_id'))->toEqual($south)
+        ->and(User::query()->where('email', 'warehouse2@suki.test')->value('warehouse_id'))->toEqual($south);
 
     // Edits made in the demo survive a reseed.
     $product = Product::query()->where('sku', 'RICE-101')->sole();
@@ -135,6 +146,11 @@ it('seeds six months of history that obeys every rule, resumes, and repeats with
 
     expect(DB::table('orders')->distinct()->count('customer_id'))->toBe(39) // everyone active has ordered
         ->and(DB::table('orders')->whereNotNull('submitted_at')->whereNotNull('approved_at')->whereNull('approved_by')->count())->toBeGreaterThan(45); // most need no manager
+
+    // Both warehouses served orders, each picked by its own staff.
+    $south = DB::table('warehouses')->where('code', 'SOUTH')->value('id');
+    expect(DB::table('orders')->where('warehouse_id', $south)->whereNotNull('shipped_at')->count())->toBeGreaterThan(5)
+        ->and(DB::table('pick_lists')->join('users', 'users.id', '=', 'pick_lists.assigned_to')->whereColumn('users.warehouse_id', '<>', 'pick_lists.warehouse_id')->count())->toBe(0);
 
     // Paid, open, overdue and void invoices to show; one live invoice per invoiced order, for its total.
     $invoices = Invoice::query()->with('order')->get();

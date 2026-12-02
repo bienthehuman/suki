@@ -7,9 +7,9 @@ namespace App\Actions\Orders;
 use App\Actions\Credit\CustomerTransaction;
 use App\Domain\Credit\LockedCustomer;
 use App\Domain\Orders\OrderStatus;
+use App\Models\Customer;
 use App\Models\Order;
 use App\Models\User;
-use App\Models\Warehouse;
 use App\Support\Audit\AuditLogger;
 use App\Support\Numbers\NextNumber;
 use Illuminate\Validation\ValidationException;
@@ -22,6 +22,7 @@ final class CreateDraftOrder
         private readonly CustomerTransaction $transaction,
         private readonly NextNumber $number,
         private readonly AuditLogger $audit,
+        private readonly HomeWarehouse $home,
     ) {}
 
     /**
@@ -32,8 +33,9 @@ final class CreateDraftOrder
     {
         $customerId = $this->access->customerFor($actor, $customerId);
         $this->orderLines->check($lines);
-        // One warehouse for now. The model supports several; choosing one is not designed yet.
-        $warehouse = Warehouse::query()->where('is_active', true)->orderBy('id')->firstOrFail();
+        // Read before the transaction: on MariaDB a plain read inside it would take its snapshot
+        // before the number lock, and a rival's committed number would then refuse ours (error 1020).
+        $warehouse = $this->home->for(Customer::query()->findOrFail($customerId)); // D19; a rep can move the draft later
 
         return $this->transaction->run($customerId, function (LockedCustomer $locked) use ($lines, $warehouse, $actor): Order {
             if (! $locked->customer->is_active) {
