@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 // Runs against the production build (`vite preview`), with the style guide built in.
+// The preview proxies /api to the dev stack's API, which must be up and seeded.
 export default defineConfig({
   testDir: 'e2e',
   forbidOnly: !!process.env.CI,
@@ -8,8 +9,10 @@ export default defineConfig({
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: { baseURL: 'http://127.0.0.1:4173', trace: 'retain-on-failure' },
   projects: [
-    { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
-    { name: 'phone', use: { ...devices['Pixel 7'] } },
+    // Signs each demo role in once, through the sign-in page, and keeps the session.
+    { name: 'setup', testMatch: /auth\.setup\.ts/ },
+    { name: 'desktop', use: { ...devices['Desktop Chrome'] }, dependencies: ['setup'] },
+    { name: 'phone', use: { ...devices['Pixel 7'] }, dependencies: ['setup'] },
   ],
   webServer: {
     command: 'pnpm build && pnpm preview',

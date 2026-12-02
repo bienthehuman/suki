@@ -9,7 +9,7 @@ code() { curl -sS -o /dev/null -w '%{http_code}' "$@"; }
 expect "demo products" "$(docker compose exec -T app php artisan tinker --execute 'echo App\Models\Product::query()->count();' | tr -dc 0-9)" 320
 expect "GET /up" "$(code "$base/up")" 200
 expect "API reference" "$(code "$base/docs/api")" 200
-o="Origin: http://localhost:5173"
+o="Origin: http://localhost:8281"
 expect "CSRF cookie" "$(code -c "$jar" -H "$o" "$base/sanctum/csrf-cookie")" 204
 raw="$(awk '/XSRF-TOKEN/{print $7}' "$jar")"; xsrf="$(printf '%b' "${raw//%/\\x}")"
 expect "demo login" "$(code -b "$jar" -H "$o" -H "Content-Type: application/json" -H "X-XSRF-TOKEN: $xsrf" \

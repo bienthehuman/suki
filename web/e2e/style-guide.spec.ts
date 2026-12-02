@@ -65,7 +65,7 @@ test('fits a phone without sideways scrolling', async ({ page, isMobile }) => {
 });
 
 test('answers an unknown address with the not-found page', async ({ page }) => {
-  await page.goto('/no-such-page');
+  await page.goto('/no/such/page');
   await expect(page.getByText("There's nothing here.")).toBeVisible();
   await expect(page).toHaveTitle('Not found · Suki');
 });

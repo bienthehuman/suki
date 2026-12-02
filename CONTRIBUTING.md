@@ -20,7 +20,7 @@ make down    # stop (keeps data); `make reset` also deletes it
 make web        # the web client's dev server, after `make up`
 make web-check  # web: format check, lint, typecheck, unit tests, production build
 make web-fmt    # web: fix formatting
-make e2e        # Playwright with the axe gate (WCAG 2.2 AA), light and dark, desktop and phone
+make e2e        # Playwright with the axe gate, light and dark, desktop and phone; needs `make up` and the demo data
 ```
 
 The web client's dev server proxies `/api` and `/sanctum` to the API, so the browser sees one origin, as it will in production. The style guide is at http://localhost:8281/style-guide. It's built into dev and e2e builds only.
