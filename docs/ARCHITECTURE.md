@@ -32,7 +32,7 @@ flowchart LR
 | Auth | Sanctum: SPA cookies for the web, personal access tokens for devices | |
 | Database | MySQL 8.4 LTS (primary), MariaDB, PostgreSQL, SQL Server | Versions in [DB_PORTABILITY.md](DB_PORTABILITY.md). SQLite only for fast unit tests |
 | Queue and cache | Redis + Horizon | Database queue driver as the small-setup fallback |
-| Web client | React + TypeScript + Vite, TanStack Query, React Router | Node version in `.nvmrc` |
+| Web client | React + TypeScript + Vite, TanStack Query, React Router, React Aria Components, CSS Modules on design tokens | Node version in `.nvmrc`. Visual rules in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) |
 | OpenAPI | Scramble, spec committed at `api/openapi.json` | CI fails on drift without a version note |
 | PDFs | Blade view rendered by a Chromium-based renderer | DomPDF fallback |
 | Quality | Pest 5, Larastan (level 9), Pint, Vitest, Playwright + axe | |

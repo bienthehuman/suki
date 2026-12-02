@@ -71,7 +71,7 @@ Agreed in the PoC review (2026-12-02): orders go to a chosen warehouse, and stoc
 
 ## Phase 2: v1 (portfolio-ready)
 
-Design system doc (tokens, light and dark, type, components, UX states) accepted **before** batch 2A starts.
+[Design system doc](DESIGN_SYSTEM.md) (tokens, light and dark, type, components, UX states) accepted **before** batch 2A starts.
 
 | Batch | Slices |
 |---|---|
@@ -137,6 +137,11 @@ Calls made in these docs. All accepted as written on 2026-11-28.
 | D24 | Receiving less than was shipped needs a reason; the difference is recorded as lost. Receiving more is refused | DATA_MODEL | Keeps stock conserved and explained |
 | D25 | Admins create and cancel transfers; the source warehouse ships; the destination receives | RBAC | There is no warehouse-manager role; staff act only on their own warehouse |
 | D26 | Filling one order from several warehouses stays after v1 | Backlog | It needs partial shipments and reworks the order lifecycle |
+| D27 | Interface face: Atkinson Hyperlegible Next, self-hosted; codes in the system monospace | DESIGN_SYSTEM | It tells apart `0/O` and `1/l/I`, which SKUs and document numbers depend on. Tabular figures are checked at the start of 2A, with a fallback |
+| D28 | Success badges share the accent's green | DESIGN_SYSTEM | Keeps the palette to one accent; every badge carries a word |
+| D29 | CSS Modules on CSS custom properties; no utility framework | DESIGN_SYSTEM, ARCHITECTURE | One place for the component vocabulary |
+| D30 | React Aria Components for behaviour and accessibility, unstyled | DESIGN_SYSTEM, ARCHITECTURE | Keyboard and ARIA for tables, comboboxes, menus and dialogs without a visual style to fight |
+| D31 | Tagline "Ordering and stock for wholesale suppliers" | DESIGN_SYSTEM | Says what it is in one line |
 
 ## Phase 0 baseline checklist
 
