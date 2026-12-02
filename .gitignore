@@ -10,3 +10,4 @@ Thumbs.db
 !/.vscode/extensions.json
 node_modules/
 *.log
+.pnpm-store/

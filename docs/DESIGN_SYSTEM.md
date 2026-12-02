@@ -1,6 +1,6 @@
 # Design system
 
-> Status: **proposed** (2026-12-02). It must be accepted before batch 2A starts ([BUILD_PLAN.md](BUILD_PLAN.md#phase-2-v1-portfolio-ready)). Items marked **(decision)** are listed in [BUILD_PLAN.md › Decisions to check](BUILD_PLAN.md#decisions-to-check).
+> Status: **accepted** (2026-12-02). It had to be accepted before batch 2A started ([BUILD_PLAN.md](BUILD_PLAN.md#phase-2-v1-portfolio-ready)). Items marked **(decision)** are listed in [BUILD_PLAN.md › Decisions to check](BUILD_PLAN.md#decisions-to-check).
 
 ## Direction
 
@@ -82,7 +82,7 @@ Success shares the accent's hue. That's deliberate: in this product, "done" and 
 
 - **One family for the interface: Atkinson Hyperlegible Next** (SIL OFL 1.1, variable weight), self-hosted as WOFF2. It was designed for legibility, and it tells apart the characters that SKUs, barcodes and document numbers depend on: `0` and `O`, and `1`, `l` and `I`. A wrong character in `RICE-101` or `SO-2026-000123` is a wrong order. **(decision)**
 - **Codes use the system monospace stack** (`ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`): SKUs, barcodes, and order, invoice and transfer numbers. It's used for codes only, never as decoration.
-- **Numbers use tabular figures** (`font-variant-numeric: tabular-nums`) in tables, totals and quantity fields. **Check at the start of 2A:** confirm the font file has the OpenType `tnum` feature. If it doesn't, numeric table cells fall back to the monospace stack.
+- **Numbers use tabular figures** (`font-variant-numeric: tabular-nums`, the `tabular` utility) in tables, totals and quantity fields. Checked in 2A: the font has the OpenType `tnum` feature, which gives every digit the same 632-unit width (they're proportional by default), so no fallback is needed.
 - **A fixed rem scale**, ratio about 1.15, with no fluid type. The base is 14px on staff screens and 16px on the customer and warehouse screens (see [Density and touch](#density-and-touch)).
 
 | Token | Size / line height | Weight | Used for |
@@ -195,9 +195,10 @@ Styling is **Tailwind CSS v4**, set up so that only Suki's tokens exist. **(deci
 
 - **The tokens are the theme.** `web/src/styles/theme.css` imports Tailwind, then clears every default namespace that the design system owns: `--color-*`, `--text-*`, `--font-*`, `--radius-*`, `--shadow-*` and `--ease-*` all start from `initial`. It then registers only the tokens in this doc. So `bg-surface`, `text-fg-muted`, `border-border-strong` and `text-sm` exist, and `bg-blue-500` doesn't.
 - **Spacing** keeps Tailwind's single `--spacing` base of `0.25rem`. The 4px grid above maps straight onto `p-1` … `p-16`.
-- **Themes switch variables, not classes.** The colour tokens are CSS variables on `:root`, redefined under `[data-theme="dark"]`, and under `@media (prefers-color-scheme: dark)` when no theme is set. `@theme inline` points each colour utility at its variable. Components therefore need no `dark:` variants, and the contrast table above is exactly what renders in each theme.
+- **Themes switch variables, not classes.** Each colour token is defined once on `:root` as `light-dark(light, dark)`. `color-scheme` follows the OS, and `data-theme="light"` or `"dark"` on `<html>` overrides it. `@theme inline` points each colour utility at its variable. Components therefore need no `dark:` variants, and the contrast table above is exactly what renders in each theme.
 - **State variants come from React Aria.** React Aria exposes state as data attributes (`data-hovered`, `data-pressed`, `data-focus-visible`, `data-disabled`, `data-invalid`, `data-selected`). The official `tailwindcss-react-aria-components` plugin turns them into variants, such as `focus-visible:` and `invalid:`. Every state in [Components](#components) is written that way, and the focus ring is defined once.
 - **Class lists live in the wrapper components.** `Button`, `Field`, `Table`, `Badge` and the rest are our own components over React Aria. Screens compose those and only add layout classes (flex, grid, gap, width). Variants such as primary, secondary, ghost and danger, and each badge tone, are declared once with a small variant helper, and class merging is configured for the custom token names.
 - **Lint keeps it honest.** An ESLint rule (the plugin is chosen in 2A) fails on arbitrary values for colour, spacing, size, radius and font (for example `bg-[#123456]` or `p-[13px]`), and on classes Tailwind doesn't know. A class from the cleared default theme would otherwise just produce no CSS without any warning.
-- **Fonts** are self-hosted in `web/public/fonts` and registered as `--font-sans` and `--font-mono`. Nothing is loaded from a CDN, so the CSP stays strict.
-- **The style-guide page renders from the same theme file,** so it can't drift from what the screens use.
+- **Fonts** are bundled from the `@fontsource-variable/atkinson-hyperlegible-next` package, so the build serves them from its own origin. They're registered as `--font-sans` and `--font-mono`. Nothing is loaded from a CDN, so the CSP stays strict.
+- **The style-guide page renders from the same theme file,** so it can't drift from what the screens use. It measures every contrast pair from the computed colours of the theme on screen.
+- **Tests:** unit tests compare `theme.css` with the colour table and the status table above, and check every contrast pair in both themes. `make web-check` fails if a production build contains the style guide.

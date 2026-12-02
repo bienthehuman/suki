@@ -21,7 +21,7 @@ make up
 make test
 ```
 
-The API is at http://localhost:8280/api/v1, with its OpenAPI reference at http://localhost:8280/docs/api. See [CONTRIBUTING.md](CONTRIBUTING.md) for every command and port.
+The API is at http://localhost:8280/api/v1, with its OpenAPI reference at http://localhost:8280/docs/api. `make web` starts the web client at http://localhost:8281. See [CONTRIBUTING.md](CONTRIBUTING.md) for every command and port.
 
 To try it without installing anything, [open it in Codespaces](https://codespaces.new/bienthehuman/suki). The demo logins are in [CONTRIBUTING.md](CONTRIBUTING.md#demo-logins).
 

@@ -6,7 +6,9 @@ Read [docs/README.md](docs/README.md) first. The docs are the source of truth; u
 
 - **Run PHP only in the container.** The host CLI is PHP 8.3, but the project needs 8.4 (Pest 5 and Symfony 8 require it). Use `make` targets, or `docker compose exec -T app <cmd>` with the stack up, or `docker compose run --rm --no-deps -T app <cmd>` with it down.
 - **`composer.json` pins `config.platform.php` to 8.4.28.** Symfony 8 needs at least 8.4.1, so don't lower it to `8.4.0`.
-- **Ports:** API 8280, Mailpit 8225, MySQL 13306, all bound to 127.0.0.1. Other local projects use 8000 and 8025.
+- **Ports:** API 8280, web client 8281, Mailpit 8225, MySQL 13306, all bound to 127.0.0.1. Other local projects use 8000 and 8025.
+- **Run Node only in the `web` container** (`make web-check`, `make e2e`, or `docker compose --profile web run --rm --no-deps -T web <cmd>`). Its image pins pnpm and Playwright's Chromium; bump `PLAYWRIGHT_VERSION` in `docker/web/Dockerfile` with `@playwright/test`. The whole repo is mounted at `/repo`, so the web tests can read `docs/`.
+- **Design tokens** live in `web/src/styles/theme.css` and must match the tables in `docs/DESIGN_SYSTEM.md` (a test compares them, and the contrast pairs). Tailwind's defaults are cleared, and lint rejects arbitrary values like `p-[13px]`: add a token instead.
 - **Tests:** `make test DB=<mysql|mariadb|pgsql|sqlsrv>` is what CI runs. Feature tests use database `suki_test`, migrate as `owner` (`Tests\Concerns\RefreshDatabaseAsOwner`) and run as the restricted app role. Unit tests don't touch a database.
 - **Two DB roles.** Migrations must use `--database=owner` (`make migrate`, `make fresh`). The default connection is the app role, which has no DDL rights. Grants are re-applied after each migration run by a `MigrationsEnded` listener. During migrations Laravel swaps `database.default` to `owner`, so code that needs the app connection reads `config('database.app_connection')`.
 - **New append-only table?** Add it to `config/database.php` `append_only`.

@@ -75,7 +75,7 @@ Agreed in the PoC review (2026-12-02): orders go to a chosen warehouse, and stoc
 
 | Batch | Slices |
 |---|---|
-| 2A Web shell | Vite app, login, layout per role, design system and style-guide page, axe gate in Playwright (light and dark) |
+| 2A Web shell | Three PRs. **2A.1 ✓** Vite app, design tokens, components, style-guide page, axe gate in Playwright (light and dark, desktop and phone), CI jobs `web` and `e2e`. **2A.2** Login, layout per role, 403, 404 and error pages. **2A.3** The production stack serves the built app; e2e signs in as each role |
 | 2B Customer and sales | Catalog with resolved prices, cart and draft, submit with short-line fixes, order status; sales-manager approval queue; customer holds |
 | 2C Warehouse and admin | Warehouse dashboard (pick lists, receive, count); admin for products, price lists, users, stock corrections |
 | 2D Back office | Queued CSV import with error report (**11**), PDF invoices, low-stock alerts, audit-log viewer, returns |
@@ -137,7 +137,7 @@ Calls made in these docs. All accepted as written on 2026-11-28.
 | D24 | Receiving less than was shipped needs a reason; the difference is recorded as lost. Receiving more is refused | DATA_MODEL | Keeps stock conserved and explained |
 | D25 | Admins create and cancel transfers; the source warehouse ships; the destination receives | RBAC | There is no warehouse-manager role; staff act only on their own warehouse |
 | D26 | Filling one order from several warehouses stays after v1 | Backlog | It needs partial shipments and reworks the order lifecycle |
-| D27 | Interface face: Atkinson Hyperlegible Next, self-hosted; codes in the system monospace | DESIGN_SYSTEM | It tells apart `0/O` and `1/l/I`, which SKUs and document numbers depend on. Tabular figures are checked at the start of 2A, with a fallback |
+| D27 | Interface face: Atkinson Hyperlegible Next, self-hosted; codes in the system monospace | DESIGN_SYSTEM | It tells apart `0/O` and `1/l/I`, which SKUs and document numbers depend on. Its `tnum` was confirmed in 2A.1, so no fallback is needed |
 | D28 | Success badges share the accent's green | DESIGN_SYSTEM | Keeps the palette to one accent; every badge carries a word |
 | D29 | Tailwind CSS v4 with its default theme cleared, so only Suki's tokens exist; lint fails on arbitrary values | DESIGN_SYSTEM, ARCHITECTURE | Enforces the design system rather than trusting it; themes switch variables, so no `dark:` variants; React Aria states map to variants through its plugin |
 | D30 | React Aria Components for behaviour and accessibility, unstyled | DESIGN_SYSTEM, ARCHITECTURE | Keyboard and ARIA for tables, comboboxes, menus and dialogs without a visual style to fight |

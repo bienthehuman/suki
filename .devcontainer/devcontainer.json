@@ -7,9 +7,10 @@
   "hostRequirements": { "cpus": 2, "memory": "8gb" },
   "postCreateCommand": ".devcontainer/setup.sh",
   "postStartCommand": "docker compose up -d --wait",
-  "forwardPorts": [8280, 8225],
+  "forwardPorts": [8280, 8281, 8225],
   "portsAttributes": {
     "8280": { "label": "Suki API", "onAutoForward": "notify" },
+    "8281": { "label": "Suki web (make web)", "onAutoForward": "notify" },
     "8225": { "label": "Mailpit", "onAutoForward": "silent" }
   }
 }
