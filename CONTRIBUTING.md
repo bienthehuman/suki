@@ -2,7 +2,7 @@
 
 ## Requirements
 
-Docker (with Compose v2) and `make`. Everything else (PHP 8.4, Composer, extensions) runs inside the `app` container, so the host's PHP version doesn't matter.
+Docker (with Compose v2) and `make`. Everything else runs in containers: PHP 8.4 and Composer in `app`, and Node 24, pnpm and Playwright's Chromium in `web`. The host's PHP and Node versions don't matter.
 
 ## Run it
 
@@ -16,19 +16,27 @@ make fmt     # fix formatting
 make openapi # regenerate api/openapi.json after changing the API (and add to docs/API_CHANGELOG.md)
 make shell   # shell inside the app container
 make down    # stop (keeps data); `make reset` also deletes it
+
+make web        # the web client's dev server, after `make up`
+make web-check  # web: format check, lint, typecheck, unit tests, production build
+make web-fmt    # web: fix formatting
+make e2e        # Playwright with the axe gate (WCAG 2.2 AA), light and dark, desktop and phone
 ```
+
+The web client's dev server proxies `/api` and `/sanctum` to the API, so the browser sees one origin, as it will in production. The style guide is at http://localhost:8281/style-guide. It's built into dev and e2e builds only.
 
 | Service | URL on the host |
 |---|---|
 | API | http://localhost:8280/api/v1 |
 | API reference (OpenAPI) | http://localhost:8280/docs/api |
+| Web client (`make web`) | http://localhost:8281 |
 | Mailpit (mail catcher) | http://localhost:8225 |
 | MySQL | `127.0.0.1:13306` |
 | MariaDB, PostgreSQL, SQL Server (on demand) | `127.0.0.1:13307`, `15432`, `11433` |
 
 Every database has two roles, the same on all four: `suki_owner` (migrations) and `suki_app` (the app and tests). Passwords are in `api/.env.example`. Run migrations with `make migrate`, which uses the owner role. A plain `php artisan migrate` runs as the app role and is refused.
 
-The ports avoid the usual 8000, 8025 and 3306 so Suki runs alongside other projects. Override them in a root `.env` (see `.env.example`).
+The ports avoid the usual 8000, 8025, 3306 and 5173 so Suki runs alongside other projects. Override them in a root `.env` (see `.env.example`).
 
 ## Demo logins
 

@@ -19,11 +19,14 @@ TEST_RUN := $(COMPOSE) run --rm --no-deps -T $(DB_ENV_$(DB)) -e RACE_REPORT=$(RA
 # its own that is rebuilt each time, so the spec never depends on dev data.
 OPENAPI_RUN := $(COMPOSE) run --rm --no-deps -T $(DB_ENV_mysql) -e DB_DATABASE=suki_openapi -e APP_URL=http://localhost:8280 app
 
+# The web client's toolchain (docker/web): Node, pnpm and Playwright's Chromium.
+WEB_RUN := $(COMPOSE) --profile web run --rm --no-deps -T web
+
 ifeq ($(DB_ENV_$(DB)),)
 $(error Unknown DB=$(DB). Use mysql, mariadb, pgsql or sqlsrv)
 endif
 
-.PHONY: up deps image install down reset shell test unit lint fmt fmt-check stan openapi migrate fresh help
+.PHONY: up deps image install down reset shell test unit lint fmt fmt-check stan openapi migrate fresh help web web-image web-install web-check web-fmt e2e
 
 # The roles must exist before the app starts: its health check pings the database
 # as the app role, so `--wait` would never finish on an empty volume.
@@ -83,6 +86,26 @@ migrate: ## Run migrations as the owner role
 fresh: ## Drop all tables and re-run migrations and seeders
 	$(APP) php artisan migrate:fresh --database=owner
 	$(APP) php artisan db:seed
+
+web: web-image ## Start the web client's dev server on http://localhost:8281 (needs `make up`)
+	$(COMPOSE) --profile web up -d --wait web
+
+web-image: ## Build the web toolchain image
+	$(COMPOSE) --profile web build web
+
+web-install: ## Install the web client's dependencies from the lockfile
+	$(WEB_RUN) pnpm install --frozen-lockfile
+
+web-check: web-install ## Format check, lint, typecheck, unit tests and a production build of the web client
+	$(WEB_RUN) sh -c "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build"
+	@# A production build leaves the style guide out (docs/DESIGN_SYSTEM.md).
+	$(WEB_RUN) sh -c "! grep -rlq 'Measured contrast' dist/assets" || (echo "The style guide is in the production build." && exit 1)
+
+web-fmt: ## Format the web client with Prettier
+	$(WEB_RUN) pnpm format
+
+e2e: web-install ## Playwright with the axe gate, light and dark, against a production build
+	$(WEB_RUN) env CI=$(CI) pnpm e2e
 
 help:
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-10s %s\n", $$1, $$2}'

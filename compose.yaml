@@ -93,5 +93,30 @@ services:
     ports:
       - "127.0.0.1:${MAILPIT_PORT:-8225}:8025"
 
+  # The React web client's dev server (`make web`). It proxies /api to the app, so the
+  # browser sees one origin. Its image also runs lint, unit tests and Playwright.
+  web:
+    image: suki-web
+    profiles: [web]
+    build:
+      context: docker/web
+      args:
+        UID: ${HOST_UID:-1000}
+        GID: ${HOST_GID:-1000}
+    command: sh -c "pnpm install --frozen-lockfile && pnpm dev"
+    volumes:
+      - .:/repo
+      - pnpm-store:/home/node/.local/share/pnpm
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8281}:5173"
+    depends_on:
+      app:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5173/').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 3s
+      retries: 60
+
 volumes:
   mysql-data:
+  pnpm-store:

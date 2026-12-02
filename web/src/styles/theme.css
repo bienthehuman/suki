@@ -1,0 +1,169 @@
+/*
+ * Suki's design tokens (docs/DESIGN_SYSTEM.md). Tailwind's own theme is cleared, so
+ * only these exist: `bg-surface` works and `bg-blue-500` doesn't. Each colour is
+ * defined once as light-dark(light, dark): the OS decides, and `data-theme` on <html>
+ * overrides it. A test checks every value here against the doc's token table.
+ */
+@import 'tailwindcss';
+@import '@fontsource-variable/atkinson-hyperlegible-next';
+@plugin 'tailwindcss-react-aria-components';
+
+@theme {
+  --color-*: initial;
+  --font-*: initial;
+  --text-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --ease-*: initial;
+  --animate-*: initial;
+  --blur-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --text-shadow-*: initial;
+  --perspective-*: initial;
+  --tracking-*: initial;
+  --leading-*: initial;
+
+  --font-sans: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.125rem;
+  --text-base: 0.875rem;
+  --text-base--line-height: 1.25rem;
+  --text-md: 1rem;
+  --text-md--line-height: 1.5rem;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.625rem;
+  --text-xl: 1.3125rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 2rem;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Motion means something changed or is loading (docs/DESIGN_SYSTEM.md › Motion). */
+  --animate-spin: spin 1s linear infinite;
+  --animate-pulse: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @keyframes pulse {
+    50% {
+      opacity: 0.5;
+    }
+  }
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-subtle: var(--fg-subtle);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-on-accent: var(--on-accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-text: var(--accent-text);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-text: var(--danger-text);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-text: var(--warning-text);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-info-text: var(--info-text);
+  --color-neutral-soft: var(--neutral-soft);
+  --color-neutral-text: var(--neutral-text);
+  --shadow-float: var(--float);
+}
+
+:root {
+  color-scheme: light dark;
+
+  --canvas: light-dark(#f5f7f6, #0f1412);
+  --surface: light-dark(#ffffff, #161c19);
+  --surface-2: light-dark(#eaeeec, #1d2521);
+  --border: light-dark(#d3dad6, #2e3833);
+  --border-strong: light-dark(#7d8982, #6b7871);
+  --fg: light-dark(#16201b, #e5ebe8);
+  --fg-muted: light-dark(#4a5650, #b0bbb5);
+  --fg-subtle: light-dark(#5f6b65, #949f99);
+  --accent: light-dark(#1d6a43, #4fbf86);
+  --accent-hover: light-dark(#175736, #6ccd9b);
+  --on-accent: light-dark(#ffffff, #08160f);
+  --accent-soft: light-dark(#e2efe7, #163024);
+  --accent-text: light-dark(#175736, #7fd6a8);
+  --danger: light-dark(#b42318, #f97066);
+  --danger-soft: light-dark(#fdecea, #3b1613);
+  --danger-text: light-dark(#9a1c13, #fca39c);
+  --warning: light-dark(#b54708, #f5a524);
+  --warning-soft: light-dark(#fdf1e3, #382a0d);
+  --warning-text: light-dark(#8a3510, #f8c56b);
+  --info: light-dark(#1f5fa6, #6aa8f0);
+  --info-soft: light-dark(#e7eff9, #132741);
+  --info-text: light-dark(#1a4f8a, #9cc5f6);
+  --neutral-soft: light-dark(#eaeeec, #232c28);
+  --neutral-text: light-dark(#3d4842, #c3ccc7);
+
+  --float:
+    0 4px 12px light-dark(rgb(22 32 27 / 0.12), rgb(0 0 0 / 0.5)),
+    0 1px 3px light-dark(rgb(22 32 27 / 0.08), rgb(0 0 0 / 0.5));
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+@layer base {
+  body {
+    @apply bg-canvas font-sans text-base text-fg antialiased;
+    caret-color: var(--accent);
+  }
+
+  ::selection {
+    background-color: var(--accent-soft);
+    color: var(--fg);
+  }
+
+  /* One focus ring for everything, keyboard only. */
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  a {
+    @apply text-accent underline underline-offset-2;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      transition-duration: 0s !important;
+      animation-duration: 0s !important;
+    }
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
