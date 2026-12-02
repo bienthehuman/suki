@@ -7,6 +7,7 @@ import { SECTIONS, startPath } from './lib/nav';
 import { ErrorPage } from './pages/ErrorPage';
 import { Forbidden } from './pages/Forbidden';
 import { NotFound } from './pages/NotFound';
+import { Catalog, CartPage } from './pages/Catalog';
 import { SectionPage } from './pages/SectionPage';
 import { SignIn } from './pages/SignIn';
 
@@ -60,6 +61,9 @@ function Allowed({ anyOf, children }: { anyOf: string[]; children: ReactNode }) 
   return user && anyOf.some((p) => can(user, p)) ? children : <Forbidden />;
 }
 
+/** Screens that are built. The rest show which batch builds them. */
+const BUILT: Record<string, ReactNode> = { '/catalog': <Catalog /> };
+
 const routes: RouteObject[] = [
   { path: '/login', element: <SignIn />, errorElement: <ErrorPage /> },
   // Behind the constant, so a build without the style guide drops the page entirely.
@@ -72,12 +76,16 @@ const routes: RouteObject[] = [
       { index: true, element: <StartPage /> },
       ...SECTIONS.map((section) => ({
         path: section.path.slice(1),
+        element: <Allowed anyOf={section.anyOf}>{BUILT[section.path] ?? <SectionPage section={section} />}</Allowed>,
+      })),
+      {
+        path: 'cart',
         element: (
-          <Allowed anyOf={section.anyOf}>
-            <SectionPage section={section} />
+          <Allowed anyOf={['orders.create']}>
+            <CartPage />
           </Allowed>
         ),
-      })),
+      },
     ],
   },
   { path: '*', element: <NotFound /> },

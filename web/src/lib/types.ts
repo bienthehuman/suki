@@ -1,0 +1,56 @@
+/** Shapes of the API's resources (api/openapi.json), as far as the web client uses them. */
+import type { MoneyValue } from '../components/Money';
+
+export type Page<T> = { data: T[]; meta: { next_cursor: string | null; prev_cursor: string | null; limit: number } };
+
+export type Product = {
+  id: number;
+  sku: string;
+  barcode: string;
+  name: string;
+  unit: string;
+  is_active: boolean;
+  /** Units that can be ordered now in the order's warehouse (D21). Left out when no warehouse applies. */
+  available?: number;
+  price?: MoneyValue;
+  tiers?: { min_qty: number; unit_price: MoneyValue }[];
+};
+
+export type OrderLine = {
+  product_id: number;
+  sku: string;
+  name: string;
+  unit: string;
+  qty: number;
+  unit_price: MoneyValue | null;
+  line_total: MoneyValue | null;
+};
+
+export type OrderStatus =
+  'draft' | 'pending_approval' | 'approved' | 'picking' | 'packed' | 'shipped' | 'invoiced' | 'cancelled' | 'rejected';
+
+export type Order = {
+  id: number;
+  number: string;
+  customer_id: number;
+  warehouse_id: number;
+  status: OrderStatus;
+  /** Send it back when changing or submitting the draft. */
+  version: number;
+  subtotal: MoneyValue | null;
+  total: MoneyValue | null;
+  lines: OrderLine[];
+};
+
+export type OrderSummary = {
+  id: number;
+  number: string;
+  customer_id: number;
+  customer_name: string;
+  status: OrderStatus;
+};
+
+export type Customer = { id: number; code: string; name: string; is_on_hold: boolean; is_active: boolean };
+
+/** One short line of a 409 insufficient-stock (docs/API.md). */
+export type ShortLine = { product_id: number; requested: number; available: number; sku: string };
