@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Actions\Orders\ApproveOrder;
 use App\Actions\Orders\CancelOrder;
+use App\Actions\Orders\ChangeDraftWarehouse;
 use App\Actions\Orders\CreateDraftOrder;
 use App\Actions\Orders\OrderAccess;
 use App\Actions\Orders\PackOrder;
@@ -19,6 +20,7 @@ use App\Domain\Orders\StaleDraft;
 use App\Domain\Stock\InsufficientStock;
 use App\Http\Controllers\Controller;
 use App\Http\Pagination\CursorPage;
+use App\Http\Requests\Orders\ChangeWarehouseRequest;
 use App\Http\Requests\Orders\CreateOrderRequest;
 use App\Http\Requests\Orders\ListOrdersRequest;
 use App\Http\Requests\Orders\ReasonRequest;
@@ -94,6 +96,21 @@ final class OrderController extends Controller
     public function lines(ReplaceLinesRequest $request, int $order, ReplaceDraftLines $replace): OrderResource
     {
         return new OrderResource($replace->handle($order, $request->integer('version'), $request->lines(), $this->actor($request)));
+    }
+
+    /**
+     * Move a draft to another warehouse.
+     *
+     * Reps, sales managers and admins. Its stock will be reserved and picked there. Moving it to the warehouse it is already in changes nothing.
+     *
+     * @throws AuthorizationException
+     * @throws ModelNotFoundException
+     * @throws InvalidTransition
+     * @throws StaleDraft
+     */
+    public function warehouse(ChangeWarehouseRequest $request, int $order, ChangeDraftWarehouse $change): OrderResource
+    {
+        return new OrderResource($change->handle($order, $request->integer('version'), $request->integer('warehouse_id'), $this->actor($request)));
     }
 
     /**

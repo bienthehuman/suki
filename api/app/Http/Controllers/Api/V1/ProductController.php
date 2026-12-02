@@ -27,6 +27,8 @@ final class ProductController extends Controller
      *
      * A customer user sees their own prices and tiers. A rep can pass `customer_id` for that customer's. Warehouse staff see none.
      *
+     * `available` counts what can be ordered now in one warehouse: a customer user's order warehouse, a warehouse user's own, or for other staff `warehouse_id`, else the `customer_id`'s home warehouse.
+     *
      * @response array{data: list<ProductResource>, meta: array{next_cursor: string|null, prev_cursor: string|null, limit: int}}
      *
      * @throws AuthorizationException
@@ -36,13 +38,17 @@ final class ProductController extends Controller
         Gate::authorize('viewAny', Product::class);
         $actor = $this->actor($request);
         $customer = $access->priceFor($actor, $request->has('customer_id') ? $request->integer('customer_id') : null);
+        $warehouse = $access->availableIn($actor, $request->has('warehouse_id') ? $request->integer('warehouse_id') : null, $customer);
         $products = $access->visible($actor);
 
         if ($request->filled('search')) {
             Search::apply($products, $request->string('search')->toString(), ['name', 'sku', 'barcode']);
         }
 
-        return CursorPage::respond($request, $products, ProductResource::class, fn ($page) => $access->showPrices($actor, $page, $customer));
+        return CursorPage::respond($request, $products, ProductResource::class, function ($page) use ($access, $actor, $customer, $warehouse): void {
+            $access->showPrices($actor, $page, $customer);
+            $access->showAvailable($page, $warehouse);
+        });
     }
 
     /**
@@ -56,7 +62,9 @@ final class ProductController extends Controller
         Gate::authorize('viewAny', Product::class);
         $actor = $this->actor($request);
         $product = $access->visible($actor)->where('barcode', mb_strtoupper(trim($code)))->firstOrFail();
-        $access->showPrices($actor, collect([$product]), $access->priceFor($actor, null));
+        $customer = $access->priceFor($actor, null);
+        $access->showPrices($actor, collect([$product]), $customer);
+        $access->showAvailable(collect([$product]), $access->availableIn($actor, null, $customer));
 
         return new ProductResource($product);
     }

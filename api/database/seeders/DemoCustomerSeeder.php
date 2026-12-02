@@ -8,9 +8,10 @@ use App\Domain\Money;
 use App\Models\Customer;
 use App\Models\PriceList;
 use App\Models\User;
+use App\Models\Warehouse;
 use Illuminate\Database\Seeder;
 
-/** 39 made-up customers, which with the demo customer makes 40. */
+/** 39 made-up customers, which with the demo customer makes 40. A quarter of them, the second buyer's included, order from the south warehouse. */
 class DemoCustomerSeeder extends Seeder
 {
     use DemoOnly;
@@ -61,6 +62,7 @@ class DemoCustomerSeeder extends Seeder
     {
         $this->demoPassword();
         $lists = PriceList::query()->whereIn('name', ['Retail', 'Wholesale', 'Key accounts'])->pluck('id', 'name');
+        $homes = Warehouse::query()->whereIn('code', ['MAIN', 'SOUTH'])->pluck('id', 'code');
         $reps = array_map(fn (string $login): int => User::query()->where('email', $login.'@suki.test')->sole()->id, ['sales_rep', 'sales_rep2', 'sales_rep3']);
 
         Customer::query()->where('code', 'DEMO')->whereNull('price_list_id')->update(['price_list_id' => $lists['Wholesale']]);
@@ -79,6 +81,7 @@ class DemoCustomerSeeder extends Seeder
             $customer->forceFill([
                 'sales_rep_id' => $reps[$i % 3],
                 'price_list_id' => [$lists['Retail'], $lists['Wholesale'], $lists['Key accounts'], null][$i % 4],
+                'warehouse_id' => $homes[$i % 4 === 0 ? 'SOUTH' : 'MAIN'],
                 'is_on_hold' => $held = in_array($i, [12, 27], true),
                 'hold_reason' => $held ? 'Overdue balance' : null,
                 'is_active' => $i !== 38,

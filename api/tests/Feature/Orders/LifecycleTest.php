@@ -435,6 +435,7 @@ it('reads before it writes, in every action, so that submits cannot deadlock on 
     }
     $draft = ($this->order)('draft');
     ($this->as)($this->rep, 'PUT', "orders/{$draft->id}/lines", ['version' => 1, 'lines' => [['product_id' => $this->b->id, 'qty' => 1]]])->assertOk();
+    ($this->as)($this->rep, 'PUT', "orders/{$draft->id}/warehouse", ['version' => 2, 'warehouse_id' => $this->wh2->id])->assertOk();
 
     expect(array_values(array_unique($broken)))->toBe([])->and($seen)->toBeGreaterThan(50);
 });

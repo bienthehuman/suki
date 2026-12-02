@@ -4,6 +4,14 @@ Every change to the published contract (`api/openapi.json`) gets an entry here. 
 
 Until v1 ships, minor versions may break. After that, `/api/v1` only grows.
 
+## 0.8.0 (2026-12-02)
+
+- `GET /warehouses`, `POST /warehouses`, `PUT /warehouses/{id}`.
+- `PUT /orders/{id}/warehouse`: move a draft to another warehouse.
+- `OrderResource` and `CustomerResource` gain `warehouse_id`.
+- `ProductResource` gains `available`; `GET /products` takes `warehouse_id`.
+- New permission `orders.set_warehouse` in `GET /me`.
+
 ## 0.7.0 (2026-12-02)
 
 - Catalog: `GET/POST /products`, `GET /products/by-barcode/{code}`, `PUT /products/{id}`, and price lists with their items.

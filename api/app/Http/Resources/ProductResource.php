@@ -29,6 +29,8 @@ final class ProductResource extends JsonResource
             'is_active' => $this->is_active,
             // Staff only.
             'reorder_point' => $this->when($user->hasPermission(Permission::StockView), $this->reorder_point),
+            /** @var int Units that can be ordered now in one warehouse (see the list's description). Left out when no warehouse applies. */
+            'available' => $this->when($this->available !== null, fn (): ?int => $this->available),
             /** @var array{amount: int, formatted: string} For one unit, as the caller may see it. Left out for warehouse staff. */
             'price' => $this->when($this->shown !== null, fn (): ?array => $this->shown?->price->jsonSerialize()),
             /** @var list<array{min_qty: int, unit_price: array{amount: int, formatted: string}}> The customer's price from each quantity. Left out for warehouse staff. */

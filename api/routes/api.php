@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\V1\PriceListController;
 use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\SessionController;
 use App\Http\Controllers\Api\V1\StockController;
+use App\Http\Controllers\Api\V1\WarehouseController;
 use App\Http\Middleware\EnsureActiveUser;
 use Illuminate\Support\Facades\Route;
 
@@ -35,6 +36,7 @@ Route::middleware(['auth:sanctum', EnsureActiveUser::class])->group(function () 
         Route::post('/', [OrderController::class, 'store'])->name('v1.orders.store');
         Route::get('{order}', [OrderController::class, 'show'])->name('v1.orders.show');
         Route::put('{order}/lines', [OrderController::class, 'lines'])->name('v1.orders.lines');
+        Route::put('{order}/warehouse', [OrderController::class, 'warehouse'])->name('v1.orders.warehouse');
         Route::post('{order}/submit', [OrderController::class, 'submit'])->name('v1.orders.submit');
         Route::post('{order}/approve', [OrderController::class, 'approve'])->name('v1.orders.approve');
         Route::post('{order}/reject', [OrderController::class, 'reject'])->name('v1.orders.reject');
@@ -86,6 +88,12 @@ Route::middleware(['auth:sanctum', EnsureActiveUser::class])->group(function () 
         Route::post('{priceList}/items', [PriceListController::class, 'addItem'])->name('v1.price-lists.items.store');
         Route::put('{priceList}/items/{item}', [PriceListController::class, 'updateItem'])->name('v1.price-lists.items.update');
         Route::delete('{priceList}/items/{item}', [PriceListController::class, 'removeItem'])->name('v1.price-lists.items.destroy');
+    });
+
+    Route::prefix('warehouses')->where(['warehouse' => '[0-9]{1,18}'])->group(function () {
+        Route::get('/', [WarehouseController::class, 'index'])->name('v1.warehouses.index');
+        Route::post('/', [WarehouseController::class, 'store'])->name('v1.warehouses.store');
+        Route::put('{warehouse}', [WarehouseController::class, 'update'])->name('v1.warehouses.update');
     });
 
     Route::get('stock-levels', [StockController::class, 'levels'])->name('v1.stock-levels.index');

@@ -30,6 +30,9 @@ class Product extends Model
     /** What the current viewer may see (ProductAccess). Not a column. */
     public ?ShownPrice $shown = null;
 
+    /** Filled in for display (ProductAccess::showAvailable): on hand less reserved, in one warehouse. Not a column. */
+    public ?int $available = null;
+
     /** @use HasFactory<ProductFactory> */
     use HasFactory;
 

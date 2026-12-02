@@ -10,6 +10,7 @@ use App\Domain\Money;
 use App\Models\PriceList;
 use App\Models\PriceListItem;
 use App\Models\Product;
+use App\Models\StockMovement;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
@@ -17,7 +18,7 @@ use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 /**
- * 320 grocery products (made-up brands), their opening stock and three price lists.
+ * 320 grocery products (made-up brands), their opening stock in both warehouses and three price lists.
  * Products and stock go through the actions, so the ledger explains every unit.
  */
 class DemoCatalogSeeder extends Seeder
@@ -88,6 +89,7 @@ class DemoCatalogSeeder extends Seeder
                     }
                 }, attempts: 3);
             }
+            $this->stockSouth();
         } finally {
             Carbon::setTestNow($clock);
         }
@@ -124,6 +126,38 @@ class DemoCatalogSeeder extends Seeder
         }
 
         return $products;
+    }
+
+    /** The south warehouse holds a third of the range, plus plenty of what the main one has sold out of. */
+    public static function southQty(int $n, int $mainStock): int
+    {
+        return match (true) {
+            $mainStock === 0 => 150,
+            $n % 3 === 0 => 40 + ($n * 13) % 120,
+            default => 0,
+        };
+    }
+
+    /** Products that already have a movement there were stocked by an earlier run. */
+    private function stockSouth(): void
+    {
+        $picker = $this->login('warehouse2');
+        $southId = $picker->warehouse_id ?? throw new RuntimeException('The second demo warehouse user has no warehouse.');
+        $products = Product::query()->pluck('id', 'sku');
+        $stocked = StockMovement::query()->where('warehouse_id', $southId)->distinct()->pluck('product_id')->map(fn (mixed $id): int => is_numeric($id) ? (int) $id : 0)->flip();
+        $lines = [];
+
+        foreach (self::products() as $i => [$data, $stock]) {
+            $id = $products->get($data['sku']);
+            $qty = self::southQty($i + 1, $stock);
+            if (is_numeric($id) && $qty > 0 && ! $stocked->has((int) $id)) {
+                $lines[(int) $id] = $qty;
+            }
+        }
+
+        foreach (array_chunk($lines, 20, preserve_keys: true) as $chunk) {
+            app(ReceiveStock::class)->handle($southId, $chunk, $picker);
+        }
     }
 
     /** Adds the check digit. Prefix 200 is reserved for in-store use, so no real product matches. */

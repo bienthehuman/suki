@@ -89,8 +89,8 @@ Keys are scoped per user and kept for 7 days.
 
 | Method and path | Who | Purpose |
 |---|---|---|
-| `GET /api/v1/products?search=&cursor=` | All | Catalog. Customer users see their own price and tiers. Reps, managers and admins can pass `customer_id` to see that customer's; without it they see base prices. Warehouse sees no prices. Customers and reps see only what is for sale |
-| `GET /api/v1/products/by-barcode/{code}` | All | Scan lookup, any case |
+| `GET /api/v1/products?search=&cursor=&warehouse_id=` | All | Catalog. Customer users see their own price and tiers. Reps, managers and admins can pass `customer_id` to see that customer's; without it they see base prices. Warehouse sees no prices. Customers and reps see only what is for sale. `available` is what can be ordered now in one warehouse (D21): a customer user's home, a warehouse user's own, or for other staff `warehouse_id`, else the `customer_id`'s home; left out when none applies |
+| `GET /api/v1/products/by-barcode/{code}` | All | Scan lookup, any case. With `available`, as above |
 | `POST/PUT /api/v1/products` **(new)** | Admin | Manage catalog (deactivate, never delete). Money is in centavos. `PUT` sends every field, `is_active` included |
 | `GET/POST /api/v1/price-lists`, `PUT /price-lists/{id}`, `GET/POST /price-lists/{id}/items`, `PUT/DELETE /price-lists/{id}/items/{item}` **(new)** | Admin | Manage price lists and tiers |
 | `GET /api/v1/stock-levels?search=&below_reorder=` **(new)** | Staff | On hand, reserved, available |
@@ -100,14 +100,17 @@ Keys are scoped per user and kept for 7 days.
 | `POST /api/v1/stock-movements/{id}/reverse` **(new)** | Admin | Correction: posts the opposite `adjustment` |
 | `POST /api/v1/stock-adjustments` **(new)** | Admin | Damage, loss, found stock, with a reason |
 
-### Warehouses and transfers (planned, 1.9 and 1.10)
+### Warehouses
 
 | Method and path | Who | Purpose |
 |---|---|---|
 | `GET /api/v1/warehouses` | Staff | List warehouses |
-| `POST/PUT /api/v1/warehouses` | Admin | Create, rename or deactivate |
-| `PUT /api/v1/orders/{id}/warehouse` | Rep, sales manager, admin | Move a draft to another warehouse (send `version`) |
-| `GET /api/v1/products` | All | Gains `available` for the order's warehouse: a customer user's home, or `warehouse_id` for staff. Warehouse staff see their own |
+| `POST /api/v1/warehouses`, `PUT /warehouses/{id}` | Admin | Create, rename or deactivate. Every product gets a stock row in a new warehouse. One warehouse always stays active |
+
+### Transfers (planned, 1.10)
+
+| Method and path | Who | Purpose |
+|---|---|---|
 | `GET/POST /api/v1/transfers`, `GET /transfers/{id}` | Admin; warehouse staff (their own) | Transfers and their lines |
 | `POST /api/v1/transfers/{id}/ship` | Warehouse (source) | `open → in_transit` |
 | `POST /api/v1/transfers/{id}/receive` | Warehouse (destination) | `in_transit → received`. Body: received quantity per line, and a reason for any shortfall |
@@ -121,6 +124,7 @@ Keys are scoped per user and kept for 7 days.
 | `GET /api/v1/orders/{id}` **(new)** | Scoped | Order with lines, and prices (null while it is a draft). The submit, approve, ship and cancel times, and the reason if it was rejected or cancelled |
 | `POST /api/v1/orders` | Customer, sales rep | Create a draft with 1 to 200 lines. Reps send `customer_id`; for customer users it is always their own company |
 | `PUT /api/v1/orders/{id}/lines` | Customer, sales rep | Replace a draft's lines (send `version`; 409 `stale-draft` on mismatch) |
+| `PUT /api/v1/orders/{id}/warehouse` | Sales rep, sales manager, admin | Move a draft to another active warehouse (send `version`). A new order starts in its customer's home warehouse (D19, D20) |
 | `POST /api/v1/orders/{id}/submit` | Customer, sales rep | Send `version`, so what the buyer saw is what they submit. Price, credit check, reserve stock; 409 lists every short line |
 | `POST /api/v1/orders/{id}/approve` | Sales manager | `pending_approval → approved` |
 | `POST /api/v1/orders/{id}/reject` | Sales manager | With `reason`; releases the reservation |

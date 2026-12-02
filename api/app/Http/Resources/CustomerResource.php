@@ -27,6 +27,8 @@ final class CustomerResource extends JsonResource
             'payment_terms_days' => $this->payment_terms_days,
             'price_list_id' => $this->price_list_id,
             'sales_rep_id' => $this->sales_rep_id,
+            // Where new orders go. Null until set: they go to the first active warehouse.
+            'warehouse_id' => $this->warehouse_id,
             /** @var array{amount: int, formatted: string} */
             'credit_limit' => $this->credit_limit->jsonSerialize(),
             /** @var array{amount: int, formatted: string} Open orders plus unpaid invoices. */
