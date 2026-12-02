@@ -5,7 +5,7 @@ Suki isn't hosted ([ADR 0007](docs/adr/0007-codespaces-demo-no-paid-host.md)), b
 ## First deploy
 
 ```bash
-(umask 077 && scripts/generate-secrets.sh api.example.com > .env.production)
+(umask 077 && scripts/generate-secrets.sh suki.example.com > .env.production)
 ```
 
 ```bash
@@ -13,10 +13,10 @@ scripts/deploy.sh
 ```
 
 ```bash
-scripts/smoke.sh https://api.example.com
+scripts/smoke.sh https://suki.example.com
 ```
 
-FrankenPHP (Caddy) obtains and renews the HTTPS certificate. **Back up `.env.production`**: MySQL creates its roles from it only when its volume is empty, and changing `APP_KEY` invalidates sessions.
+The web app is at the domain's root and the API under `/api/v1`, from one container, so sign-in cookies stay same-origin. FrankenPHP (Caddy) obtains and renews the HTTPS certificate. **Back up `.env.production`**: MySQL creates its roles from it only when its volume is empty, and changing `APP_KEY` invalidates sessions.
 
 ## Later deploys
 
@@ -24,7 +24,7 @@ Pull, then run `scripts/deploy.sh` again. It builds, migrates, and replaces the 
 
 ## Web client on another host
 
-Set `WEB_DOMAIN` (for example `app.example.com`). It must share the API's parent domain, because login uses same-site cookies.
+The image serves the web app itself, so this is rarely needed. To serve a build from elsewhere, set `WEB_DOMAIN` (for example `app.example.com`). It must share the API's parent domain, because login uses same-site cookies.
 
 ## Roles and secrets
 

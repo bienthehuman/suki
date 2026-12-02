@@ -1,24 +1,49 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// Runs against the production build (`vite preview`), with the style guide built in.
-// The preview proxies /api to the dev stack's API, which must be up and seeded.
+/**
+ * Two ways to run:
+ * - Default: against the production build (`vite preview`, with the style guide built in),
+ *   which proxies /api to the dev stack's API. That stack must be up and seeded.
+ * - E2E_BASE_URL set: against a deployed production stack (scripts/ci-production.sh),
+ *   where the style guide is left out.
+ */
+const deployed = process.env.E2E_BASE_URL;
+
 export default defineConfig({
   testDir: 'e2e',
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
-  use: { baseURL: 'http://127.0.0.1:4173', trace: 'retain-on-failure' },
-  projects: [
-    // Signs each demo role in once, through the sign-in page, and keeps the session.
-    { name: 'setup', testMatch: /auth\.setup\.ts/ },
-    { name: 'desktop', use: { ...devices['Desktop Chrome'] }, dependencies: ['setup'] },
-    { name: 'phone', use: { ...devices['Pixel 7'] }, dependencies: ['setup'] },
-  ],
-  webServer: {
-    command: 'pnpm build && pnpm preview',
-    url: 'http://127.0.0.1:4173',
-    env: { VITE_STYLE_GUIDE: 'true' },
-    reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
+  use: {
+    baseURL: deployed ?? 'http://127.0.0.1:4173',
+    ignoreHTTPSErrors: deployed !== undefined, // the CI stack serves a self-signed certificate
+    trace: 'retain-on-failure',
   },
+  projects: deployed
+    ? [
+        { name: 'setup', testMatch: /auth\.setup\.ts/ },
+        {
+          name: 'production',
+          use: { ...devices['Desktop Chrome'] },
+          dependencies: ['setup'],
+          testIgnore: /style-guide/,
+        },
+      ]
+    : [
+        // Signs each demo role in once, through the sign-in page, and keeps the session.
+        { name: 'setup', testMatch: /auth\.setup\.ts/ },
+        { name: 'desktop', use: { ...devices['Desktop Chrome'] }, dependencies: ['setup'], testIgnore: /production/ },
+        { name: 'phone', use: { ...devices['Pixel 7'] }, dependencies: ['setup'], testIgnore: /production/ },
+      ],
+  ...(deployed
+    ? {}
+    : {
+        webServer: {
+          command: 'pnpm build && pnpm preview',
+          url: 'http://127.0.0.1:4173',
+          env: { VITE_STYLE_GUIDE: 'true' },
+          reuseExistingServer: !process.env.CI,
+          timeout: 120_000,
+        },
+      }),
 });

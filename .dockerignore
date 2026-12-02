@@ -2,6 +2,7 @@
 *
 !api
 !docker/prod
+!web
 api/.env*
 api/vendor
 api/tests
@@ -9,3 +10,9 @@ api/node_modules
 api/storage/logs/*
 api/storage/framework/**/*
 api/bootstrap/cache/*.php
+web/node_modules
+web/dist
+web/test-results
+web/playwright-report
+web/e2e/.auth
+web/coverage

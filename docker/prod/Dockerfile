@@ -1,4 +1,16 @@
-# Production image: FrankenPHP (Caddy + PHP 8.4) serving the API over HTTPS.
+# Production image: FrankenPHP (Caddy + PHP 8.4) serving the API and the web client
+# over HTTPS, from one origin (docker/prod/Caddyfile).
+
+# The web client, built without the style guide. pnpm comes from packageManager.
+FROM node:24-bookworm-slim AS web
+ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+RUN corepack enable
+WORKDIR /web
+COPY web/package.json web/pnpm-lock.yaml web/.npmrc ./
+RUN pnpm install --frozen-lockfile
+COPY web/ ./
+RUN pnpm build
+
 FROM dunglas/frankenphp:1-php8.4-bookworm
 
 RUN install-php-extensions pdo_mysql redis intl zip pcntl bcmath opcache \
@@ -11,6 +23,8 @@ COPY api/composer.json api/composer.lock ./
 RUN composer install --no-dev --no-scripts --no-autoloader --no-interaction --no-progress
 COPY api/ ./
 COPY docker/prod/entrypoint.sh /usr/local/bin/suki-entrypoint
+COPY docker/prod/Caddyfile /etc/frankenphp/Caddyfile
+COPY --from=web /web/dist /app/web
 
 # Runs as an ordinary user. The binary's file capability is dropped because
 # compose removes every capability and Docker already allows low ports.

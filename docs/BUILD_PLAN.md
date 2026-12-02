@@ -75,7 +75,7 @@ Agreed in the PoC review (2026-12-02): orders go to a chosen warehouse, and stoc
 
 | Batch | Slices |
 |---|---|
-| 2A Web shell | Three PRs. **2A.1 ✓** Vite app, design tokens, components, style-guide page, axe gate in Playwright (light and dark, desktop and phone), CI jobs `web` and `e2e`. **2A.2 ✓** Sign-in, layout and start page per role, density per role, 403, 404 and error pages; e2e signs in as each role. **2A.3** The production stack serves the built app; e2e signs in as each role |
+| 2A Web shell | Three PRs. **2A.1 ✓** Vite app, design tokens, components, style-guide page, axe gate in Playwright (light and dark, desktop and phone), CI jobs `web` and `e2e`. **2A.2 ✓** Sign-in, layout and start page per role, density per role, 403, 404 and error pages; e2e signs in as each role. **2A.3 ✓** The production stack serves the built app from the API's origin, with its own CSP; e2e signs in as each role against it |
 | 2B Customer and sales | Catalog with resolved prices, cart and draft, submit with short-line fixes, order status; sales-manager approval queue; customer holds |
 | 2C Warehouse and admin | Warehouse dashboard (pick lists, receive, count); admin for products, price lists, users, stock corrections |
 | 2D Back office | Queued CSV import with error report (**11**), PDF invoices, low-stock alerts, audit-log viewer, returns |

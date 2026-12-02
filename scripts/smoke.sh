@@ -27,6 +27,21 @@ check "errors are problems" "$(has "$tmp/404" 'problems.{1,2}not-found')" yes
 check "no debug details" "$(has "$tmp/404" '"debug"|/app/vendor')" no
 check ".env is not served" "$(status "$base/.env")" 404
 
+# The web client, from the same origin: its own CSP, allowing only itself.
+curl_ -D "$tmp/wh" -o "$tmp/index" "$base/"
+check "web app is served" "$(has "$tmp/index" '<div id="root">')" yes
+check "web CSP is same-origin only" "$(has "$tmp/wh" "^content-security-policy: default-src 'self'; script-src 'self'; style-src 'self'( 'sha256-[A-Za-z0-9+/=]+')?;")" yes
+check "web CSP allows nothing inline" "$(has "$tmp/wh" 'unsafe-inline|unsafe-eval')" no
+check "web HSTS" "$(has "$tmp/wh" '^strict-transport-security: max-age=')" yes
+check "web sends its referrer only to itself" "$(has "$tmp/wh" '^referrer-policy: same-origin')" yes
+check "index.html is never cached stale" "$(has "$tmp/wh" '^cache-control: no-cache')" yes
+curl_ -D "$tmp/rh" -o "$tmp/route" "$base/orders?status=draft"
+check "an app route gets the app" "$(has "$tmp/route" '<div id="root">')" yes
+asset="$(grep -oE '/assets/index-[A-Za-z0-9_-]+\.js' "$tmp/index" | head -1)"
+curl_ -D "$tmp/ah" -o /dev/null "$base${asset:-/assets/missing.js}"
+check "hashed assets are cached for a year" "$(has "$tmp/ah" '^cache-control: public, max-age=31536000, immutable')" yes
+check "a dotfile under the app is not served" "$(status "$base/assets/.secret")" 404
+
 if [ -n "${SMOKE_EMAIL:-}" ]; then
   o="Origin: $base"; j="Content-Type: application/json"
   printf '{"email":"%s","password":"%s"}' "$SMOKE_EMAIL" "${SMOKE_PASSWORD:?}" > "$tmp/body"
