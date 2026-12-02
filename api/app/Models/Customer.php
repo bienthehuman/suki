@@ -15,18 +15,23 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * @property int $id
+ * @property string $code
  * @property string $name
  * @property Money $credit_limit
  * @property int $payment_terms_days
  * @property int|null $price_list_id
  * @property int|null $sales_rep_id
  * @property bool $is_on_hold
+ * @property string|null $hold_reason
  * @property bool $is_active
  */
 #[Fillable(['code', 'name', 'credit_limit', 'payment_terms_days', 'sales_rep_id', 'price_list_id'])]
 #[ScopedBy(OwnCompany::class)]
 class Customer extends Model
 {
+    /** Filled in for display (CreditExposure). Not a column. */
+    public ?Money $exposure = null;
+
     /** @use HasFactory<CustomerFactory> */
     use HasFactory;
 

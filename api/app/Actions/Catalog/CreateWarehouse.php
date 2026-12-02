@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace App\Actions\Catalog;
 
 use App\Actions\Stock\EnsureStockLevels;
-use App\Auth\Permission;
+use App\Models\Product;
 use App\Models\User;
 use App\Models\Warehouse;
 use App\Support\Audit\AuditLogger;
-use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 
 final class CreateWarehouse
 {
@@ -19,9 +19,7 @@ final class CreateWarehouse
     /** @param array{code: string, name: string} $data */
     public function handle(array $data, User $actor): Warehouse
     {
-        if (! $actor->hasPermission(Permission::CatalogManage)) {
-            throw new AuthorizationException;
-        }
+        Gate::forUser($actor)->authorize('create', Product::class); // the catalog permission covers both
 
         return DB::transaction(function () use ($data, $actor): Warehouse {
             $this->levels->lock();

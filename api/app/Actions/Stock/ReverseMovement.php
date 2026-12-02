@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Actions\Stock;
 
-use App\Auth\Permission;
 use App\Domain\Stock\AlreadyReversed;
 use App\Domain\Stock\MovementType;
 use App\Models\StockMovement;
@@ -24,8 +23,8 @@ final class ReverseMovement
 
     public function handle(int $movementId, string $reason, User $actor): StockMovement
     {
-        $original = StockMovement::query()->findOrFail($movementId);
-        $this->access->check($actor, Permission::StockAdjust, $original->warehouse_id);
+        $original = $this->access->visible($actor)->findOrFail($movementId);
+        $this->access->check($actor, 'adjust', $original->warehouse_id);
         $reason = $this->access->reason($reason);
 
         // Shipments and returns belong to an order; its own flow corrects them.

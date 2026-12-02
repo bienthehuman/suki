@@ -438,3 +438,18 @@ it('reads before it writes, in every action, so that submits cannot deadlock on 
 
     expect(array_values(array_unique($broken)))->toBe([])->and($seen)->toBeGreaterThan(50);
 });
+
+it('asks the same number of questions however many pick lists it shows', function () {
+    $count = function (): int {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        ($this->as)($this->picker, 'GET', 'pick-lists')->assertOk();
+
+        return count(DB::getQueryLog());
+    };
+    ($this->order)('approved');
+    $one = $count();
+    ($this->order)('approved');
+    ($this->order)('approved');
+    expect($count())->toBe($one);
+});

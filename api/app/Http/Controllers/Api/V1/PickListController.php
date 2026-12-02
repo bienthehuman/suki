@@ -40,7 +40,7 @@ final class PickListController extends Controller
 
         Gate::authorize('viewAny', PickList::class);
 
-        $lists = $access->visible($actor)->with('order');
+        $lists = $access->visible($actor)->with(['order', 'lines.orderLine.product']);
 
         if ($request->has('status')) {
             $lists->where('status', $request->string('status')->toString());

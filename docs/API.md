@@ -89,10 +89,10 @@ Keys are scoped per user and kept for 7 days.
 
 | Method and path | Who | Purpose |
 |---|---|---|
-| `GET /api/v1/products?search=&cursor=` | All | Catalog. Customer users see their own resolved price and tiers. A rep can pass `customer_id` to see that customer's prices. Warehouse sees no prices |
-| `GET /api/v1/products/by-barcode/{code}` | Warehouse | Scan lookup |
-| `POST/PUT /api/v1/products` **(new)** | Admin | Manage catalog (deactivate, never delete) |
-| `GET/POST/PUT /api/v1/price-lists[/{id}/items]` **(new)** | Admin | Manage price lists and tiers |
+| `GET /api/v1/products?search=&cursor=` | All | Catalog. Customer users see their own price and tiers. Reps, managers and admins can pass `customer_id` to see that customer's; without it they see base prices. Warehouse sees no prices. Customers and reps see only what is for sale |
+| `GET /api/v1/products/by-barcode/{code}` | All | Scan lookup, any case |
+| `POST/PUT /api/v1/products` **(new)** | Admin | Manage catalog (deactivate, never delete). Money is in centavos. `PUT` sends every field, `is_active` included |
+| `GET/POST /api/v1/price-lists`, `PUT /price-lists/{id}`, `GET/POST /price-lists/{id}/items`, `PUT/DELETE /price-lists/{id}/items/{item}` **(new)** | Admin | Manage price lists and tiers |
 | `GET /api/v1/stock-levels?search=&below_reorder=` **(new)** | Staff | On hand, reserved, available |
 | `GET /api/v1/stock-movements?product_id=` **(new)** | Staff | Ledger history for one product |
 | `POST /api/v1/stock-receipts` **(new)** | Warehouse | Receive goods: posts `receipt` movements |
@@ -133,7 +133,8 @@ Keys are scoped per user and kept for 7 days.
 
 | Method and path | Who | Purpose |
 |---|---|---|
-| `GET /api/v1/customers[/{id}]` **(new)** | Staff (reps: assigned only) | Includes credit limit, exposure, available credit |
+| `GET /api/v1/customers[/{id}]` **(new)** | Staff (reps: assigned only) | Includes credit limit, exposure, available credit. Filters: `search`, `on_hold` |
+| `GET /api/v1/me/credit` **(new)** | Customer | Their own company's credit (D9) |
 | `POST /api/v1/customers/{id}/hold` and `/release-hold` **(new)** | Sales manager, admin | With `reason` |
 | `GET /api/v1/invoices[/{id}]` **(new)** | Scoped | List filters: `status` (`open`, `overdue`, `paid`, `void`) and `customer_id` |
 | `GET /api/v1/invoices/{id}/pdf` **(new, v1)** | Scoped | Signed, expiring link to the PDF |

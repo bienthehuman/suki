@@ -2,13 +2,17 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Api\V1\CustomerController;
 use App\Http\Controllers\Api\V1\DeviceTokenController;
 use App\Http\Controllers\Api\V1\InvoiceController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\MetaController;
 use App\Http\Controllers\Api\V1\OrderController;
 use App\Http\Controllers\Api\V1\PickListController;
+use App\Http\Controllers\Api\V1\PriceListController;
+use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\SessionController;
+use App\Http\Controllers\Api\V1\StockController;
 use App\Http\Middleware\EnsureActiveUser;
 use Illuminate\Support\Facades\Route;
 
@@ -57,4 +61,37 @@ Route::middleware(['auth:sanctum', EnsureActiveUser::class])->group(function () 
         Route::post('{list}/lines/{line}/pick', [PickListController::class, 'pick'])->name('v1.pick-lists.pick');
         Route::post('{list}/lines/{line}/unpick', [PickListController::class, 'unpick'])->name('v1.pick-lists.unpick');
     });
+
+    Route::get('me/credit', [CustomerController::class, 'credit'])->name('v1.me.credit');
+
+    Route::prefix('customers')->where(['customer' => '[0-9]{1,18}'])->group(function () {
+        Route::get('/', [CustomerController::class, 'index'])->name('v1.customers.index');
+        Route::get('{customer}', [CustomerController::class, 'show'])->name('v1.customers.show');
+        Route::post('{customer}/hold', [CustomerController::class, 'hold'])->name('v1.customers.hold');
+        Route::post('{customer}/release-hold', [CustomerController::class, 'releaseHold'])->name('v1.customers.release-hold');
+    });
+
+    Route::prefix('products')->where(['product' => '[0-9]{1,18}', 'code' => '[^/]{1,50}'])->group(function () {
+        Route::get('/', [ProductController::class, 'index'])->name('v1.products.index');
+        Route::get('by-barcode/{code}', [ProductController::class, 'byBarcode'])->name('v1.products.by-barcode');
+        Route::post('/', [ProductController::class, 'store'])->name('v1.products.store');
+        Route::put('{product}', [ProductController::class, 'update'])->name('v1.products.update');
+    });
+
+    Route::prefix('price-lists')->where(['priceList' => '[0-9]{1,18}', 'item' => '[0-9]{1,18}'])->group(function () {
+        Route::get('/', [PriceListController::class, 'index'])->name('v1.price-lists.index');
+        Route::post('/', [PriceListController::class, 'store'])->name('v1.price-lists.store');
+        Route::put('{priceList}', [PriceListController::class, 'update'])->name('v1.price-lists.update');
+        Route::get('{priceList}/items', [PriceListController::class, 'items'])->name('v1.price-lists.items.index');
+        Route::post('{priceList}/items', [PriceListController::class, 'addItem'])->name('v1.price-lists.items.store');
+        Route::put('{priceList}/items/{item}', [PriceListController::class, 'updateItem'])->name('v1.price-lists.items.update');
+        Route::delete('{priceList}/items/{item}', [PriceListController::class, 'removeItem'])->name('v1.price-lists.items.destroy');
+    });
+
+    Route::get('stock-levels', [StockController::class, 'levels'])->name('v1.stock-levels.index');
+    Route::get('stock-movements', [StockController::class, 'movements'])->name('v1.stock-movements.index');
+    Route::post('stock-movements/{movement}/reverse', [StockController::class, 'reverse'])->where('movement', '[0-9]{1,18}')->name('v1.stock-movements.reverse');
+    Route::post('stock-receipts', [StockController::class, 'receive'])->name('v1.stock-receipts.store');
+    Route::post('stock-counts', [StockController::class, 'count'])->name('v1.stock-counts.store');
+    Route::post('stock-adjustments', [StockController::class, 'adjust'])->name('v1.stock-adjustments.store');
 });

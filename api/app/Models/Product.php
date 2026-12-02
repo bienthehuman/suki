@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Casts\MoneyCast;
 use App\Domain\Money;
+use App\Domain\Pricing\ShownPrice;
 use Database\Factories\ProductFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -26,6 +27,9 @@ use Illuminate\Support\Str;
 #[Fillable(['sku', 'barcode', 'name', 'unit', 'base_price', 'reorder_point'])]
 class Product extends Model
 {
+    /** What the current viewer may see (ProductAccess). Not a column. */
+    public ?ShownPrice $shown = null;
+
     /** @use HasFactory<ProductFactory> */
     use HasFactory;
 

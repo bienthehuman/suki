@@ -5,12 +5,11 @@ declare(strict_types=1);
 namespace App\Actions\Customers;
 
 use App\Actions\Users\RevokeAccess;
-use App\Auth\Permission;
 use App\Models\Customer;
 use App\Models\User;
 use App\Support\Audit\AuditLogger;
-use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 
 final class DeactivateCustomer
 {
@@ -18,9 +17,7 @@ final class DeactivateCustomer
 
     public function handle(Customer $customer, User $actor): void
     {
-        if (! $actor->hasPermission(Permission::CustomersManage)) {
-            throw new AuthorizationException;
-        }
+        Gate::forUser($actor)->authorize('manage', $customer);
 
         DB::transaction(function () use ($customer, $actor): void {
             $customer->forceFill(['is_active' => false])->save();

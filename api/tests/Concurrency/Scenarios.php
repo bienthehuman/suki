@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Concurrency;
 
+use App\Actions\Catalog\AddPriceListItem;
 use App\Actions\Catalog\CreateProduct;
 use App\Actions\Catalog\CreateWarehouse;
 use App\Actions\Credit\CreditExposure;
@@ -69,6 +70,11 @@ final class Scenarios
     public static function product(int $i, int $user): void
     {
         app(CreateProduct::class)->handle(['sku' => "race-{$i}", 'barcode' => "race-{$i}", 'name' => 'x', 'unit' => 'pc', 'base_price' => Money::zero()], User::query()->findOrFail($user));
+    }
+
+    public static function tier(int $list, int $product, int $user): void
+    {
+        app(AddPriceListItem::class)->handle($list, $product, 5, Money::centavos(1), User::query()->findOrFail($user));
     }
 
     public static function warehouse(int $i, int $user): void

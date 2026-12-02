@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Actions\Stock;
 
-use App\Auth\Permission;
 use App\Domain\Stock\MovementType;
 use App\Models\StockMovement;
 use App\Models\User;
@@ -19,7 +18,7 @@ final class AdjustStock
 
     public function handle(int $warehouseId, int $productId, int $qty, string $reason, User $actor): StockMovement
     {
-        $warehouse = $this->access->check($actor, Permission::StockAdjust, $warehouseId);
+        $warehouse = $this->access->check($actor, 'adjust', $warehouseId);
         $reason = $this->access->reason($reason);
 
         if ($qty === 0 || abs($qty) > StockAccess::MAX_QTY) {

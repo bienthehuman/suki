@@ -26,7 +26,7 @@ final class PickListResource extends JsonResource
             'warehouse_id' => $this->warehouse_id,
             'status' => $this->status,
             'assigned_to' => $this->assigned_to,
-            'lines' => PickListLineResource::collection($this->lines()->with('orderLine.product')->orderBy('id')->get()),
+            'lines' => PickListLineResource::collection($this->relationLoaded('lines') ? $this->lines->sortBy('id')->values() : $this->lines()->with('orderLine.product')->orderBy('id')->get()),
         ];
     }
 }
