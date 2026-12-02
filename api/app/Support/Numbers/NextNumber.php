@@ -15,9 +15,9 @@ use LogicException;
  */
 final class NextNumber
 {
-    private const array PREFIX = ['order' => 'SO', 'invoice' => 'INV'];
+    private const array PREFIX = ['order' => 'SO', 'invoice' => 'INV', 'transfer' => 'TR'];
 
-    /** @param 'order'|'invoice' $name */
+    /** @param 'order'|'invoice'|'transfer' $name */
     public function handle(string $name): string
     {
         if (DB::transactionLevel() === 0) {

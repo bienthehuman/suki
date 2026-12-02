@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\V1\PriceListController;
 use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\SessionController;
 use App\Http\Controllers\Api\V1\StockController;
+use App\Http\Controllers\Api\V1\TransferController;
 use App\Http\Controllers\Api\V1\WarehouseController;
 use App\Http\Middleware\EnsureActiveUser;
 use Illuminate\Support\Facades\Route;
@@ -94,6 +95,15 @@ Route::middleware(['auth:sanctum', EnsureActiveUser::class])->group(function () 
         Route::get('/', [WarehouseController::class, 'index'])->name('v1.warehouses.index');
         Route::post('/', [WarehouseController::class, 'store'])->name('v1.warehouses.store');
         Route::put('{warehouse}', [WarehouseController::class, 'update'])->name('v1.warehouses.update');
+    });
+
+    Route::prefix('transfers')->where(['transfer' => '[0-9]{1,18}'])->group(function () {
+        Route::get('/', [TransferController::class, 'index'])->name('v1.transfers.index');
+        Route::post('/', [TransferController::class, 'store'])->name('v1.transfers.store');
+        Route::get('{transfer}', [TransferController::class, 'show'])->name('v1.transfers.show');
+        Route::post('{transfer}/ship', [TransferController::class, 'ship'])->name('v1.transfers.ship');
+        Route::post('{transfer}/receive', [TransferController::class, 'receive'])->name('v1.transfers.receive');
+        Route::post('{transfer}/cancel', [TransferController::class, 'cancel'])->name('v1.transfers.cancel');
     });
 
     Route::get('stock-levels', [StockController::class, 'levels'])->name('v1.stock-levels.index');

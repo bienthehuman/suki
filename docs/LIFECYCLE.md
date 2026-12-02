@@ -70,7 +70,7 @@ stateDiagram-v2
 
 ## Rules that span transitions
 
-- **Lock order.** Every action that locks more than one row locks in this order: `customers` → `stock_levels` (by `product_id` ascending, then `warehouse_id`) → `orders` → `pick_lists` → `stock_transfers` (planned, 1.10). This extends the sorted-locking rule in `ReserveStock` to the whole system (test 2).
+- **Lock order.** Every action that locks more than one row locks in this order: `customers` → `stock_levels` (by `product_id` ascending, then `warehouse_id`) → `orders` → `pick_lists` → `stock_transfers`. This extends the sorted-locking rule in `ReserveStock` to the whole system (test 2).
 - **Exposure changes under the customer lock.** Anything that raises a customer's exposure, or moves it between an order and an invoice (submit, invoice, void, un-mark paid), runs in a `CustomerTransaction`. Cancelling, rejecting and marking paid only lower it, so they don't need to.
 - **One way to change a status.** `LockOrder` locks the stock rows (if stock will change) and then the order; `MoveOrder` checks the table above, writes and audits. Lines are read before the transaction, and the `version` proves they are still the lines.
 - **A pick list is written under its order's row,** so claiming, picking, packing and cancelling can't overlap.
@@ -86,9 +86,9 @@ stateDiagram-v2
 - **Shipped orders are never cancelled.** Goods that come back go through a return (see [DATA_MODEL.md › Correction paths](DATA_MODEL.md#correction-paths)).
 - **Shortages found while picking.** If the shelf has less than the pick line needs, the picker records a stock count. A count may not bring `on_hand` below `reserved`. In that case the API returns 409 naming the orders that hold the reservation, and a sales manager resolves it by cancelling or amending one (amending an approved order is in the v1 backlog). (decision)
 
-## Stock transfers (planned, 1.10)
+## Stock transfers
 
-A transfer has its own short lifecycle. It joins the doc-matched tables when 1.10 builds it.
+A transfer has its own short lifecycle. The allowed moves live in `App\Domain\Transfers\TransferTransitions`, and a test matches the table below against it. Any other move returns **409** `invalid-transition`.
 
 ```mermaid
 stateDiagram-v2
@@ -100,13 +100,16 @@ stateDiagram-v2
     cancelled --> [*]
 ```
 
+<!-- transfer-table:start -->
 | From | To | Action | Who | Side effects |
 |---|---|---|---|---|
 | — | `open` | `CreateTransfer` | admin | Lines and quantities. Reserves nothing (D22) |
 | `open` | `in_transit` | `ShipTransfer` | warehouse staff of the source | A `transfer_out` movement per line; 409 `insufficient-stock` listing every short line if orders took the stock first |
 | `open` | `cancelled` | `CancelTransfer` | admin | With a reason. Nothing moved |
-| `in_transit` | `received` | `ReceiveTransfer` | warehouse staff of the destination | A `transfer_in` movement per line for what arrived. Less than shipped needs a reason and is recorded as lost (D24) |
+| `in_transit` | `received` | `ReceiveTransfer` | warehouse staff of the destination | A `transfer_in` movement per line for what arrived. Less than shipped needs a reason and is recorded as lost (D24). More than shipped is refused |
+<!-- transfer-table:end -->
 
-- **Shipping locks the source's stock rows first**, like any other stock change, then the transfer.
-- **Shipping and submitting compete for the same available stock.** Whichever locks first wins; the other gets 409. Test 14 and a race test cover it.
+- **Shipping locks the source's stock rows first**, like any other stock change, then the transfer; receiving does the same at the destination. Lines never change after creation, so they are read before the transaction.
+- **Available means not reserved.** Shipping counts `on_hand - reserved` at the source, so an order's reservation is never shipped away.
+- **Shipping and submitting compete for the same available stock.** Whichever locks first wins; the other gets 409. `TransferRaceTest` covers it, and shipping or receiving the same transfer twice at once.
 

@@ -23,14 +23,14 @@
 | `price_lists` | id, name (unique), is_active | |
 | `price_list_items` | id, price_list_id, product_id, min_qty, unit_price | Unique `(price_list_id, product_id, min_qty)`. `min_qty >= 1`, `unit_price >= 0` |
 | `stock_levels` | product_id, warehouse_id, on_hand, reserved | PK `(product_id, warehouse_id)`. `CHECK (on_hand >= 0 AND reserved >= 0 AND reserved <= on_hand)`. A row is created for every product × warehouse when either is created, so reservations and movements never need an upsert (decision) |
-| `stock_movements` | id, product_id, warehouse_id, qty (signed), type, reason (nullable), reference_type, reference_id, reverses_movement_id (nullable) **(new)**, created_by, created_at | Append-only. `type` CHECK in `receipt, shipment, return, adjustment, count` (`transfer_out` and `transfer_in` join in 1.10). `qty <> 0`; receipts and returns are positive, shipments negative. Only an adjustment may reverse a movement. Index `(product_id, warehouse_id)`. "Reversed once" is enforced by `stock_reversals`. Writers lock `stock_levels`: the app role can't `SELECT ... FOR UPDATE` an append-only table |
+| `stock_movements` | id, product_id, warehouse_id, qty (signed), type, reason (nullable), reference_type, reference_id, reverses_movement_id (nullable) **(new)**, created_by, created_at | Append-only. `type` CHECK in `receipt, shipment, return, adjustment, count, transfer_out, transfer_in`. `qty <> 0`; receipts, returns and transfers in are positive, shipments and transfers out negative. Only an adjustment may reverse a movement. Index `(product_id, warehouse_id)`. "Reversed once" is enforced by `stock_reversals`. Writers lock `stock_levels`: the app role can't `SELECT ... FOR UPDATE` an append-only table |
 | `stock_reversals` **(new)** | movement_id, reversal_id | Append-only. PK `movement_id`, unique `reversal_id`: a second reversal of a movement can't be stored |
 | `orders` | id, number (unique), customer_id, warehouse_id, status, subtotal, total, placed_by, submitted_at, approved_by, approved_at, rejected_by, rejection_reason, cancelled_by, cancelled_at, cancellation_reason, shipped_at, created_at, updated_at, version | `status` CHECK in the lifecycle states. `subtotal >= 0`, `total >= 0`. `version` is an optimistic-lock counter for draft edits (decision) |
 | `order_lines` | id, order_id, product_id, qty, unit_price, line_total | `qty > 0`. Unique `(order_id, product_id)`. Prices are null while the order is a draft and are copied in at submit (test 4). CHECK: both null, or both set with `line_total = unit_price * qty` |
 | `pick_lists` | id, order_id (unique), warehouse_id, status, assigned_to (nullable), created_at, voided_at | `status` CHECK in `open, picked, voided`; `voided_at` is set exactly when voided |
 | `pick_list_lines` | id, pick_list_id, order_line_id, qty_to_pick, qty_picked, picked_by, picked_at | `qty_to_pick > 0`, `0 <= qty_picked <= qty_to_pick`. Unique `order_line_id` |
-| `stock_transfers` **(planned, 1.10)** | id, number (unique), from_warehouse_id, to_warehouse_id, status, reason (nullable), created_by, shipped_by, shipped_at, received_by, received_at, cancelled_by, cancelled_at | `status` CHECK in `open, in_transit, received, cancelled`. `from_warehouse_id <> to_warehouse_id`. Numbers like `TR-2026-000012` |
-| `stock_transfer_lines` **(planned, 1.10)** | id, stock_transfer_id, product_id, qty, qty_received (nullable), lost_reason (nullable) | Unique `(stock_transfer_id, product_id)`. `qty > 0`. `qty_received` is null until received, then `0 <= qty_received <= qty`; a reason is required when it is less |
+| `stock_transfers` | id, number (unique), from_warehouse_id, to_warehouse_id, status, reason (nullable), created_by, shipped_by, shipped_at, received_by, received_at, cancelled_by, cancelled_at | `status` CHECK in `open, in_transit, received, cancelled`. `from_warehouse_id <> to_warehouse_id`. Numbers like `TR-2026-000012` |
+| `stock_transfer_lines` | id, stock_transfer_id, product_id, qty, qty_received (nullable), lost_reason (nullable) | Unique `(stock_transfer_id, product_id)`. `qty > 0`. `qty_received` is null until received, then `0 <= qty_received <= qty`; a reason is required when it is less |
 | `invoices` | id, order_id, number (unique), amount, issued_at, due_date, paid_at (nullable), paid_recorded_by, voided_at (nullable) **(new)**, void_reason | At most one non-void invoice per order (enforced in `InvoiceOrder` under a lock, since partial unique indexes aren't portable). `paid_at` and `paid_recorded_by` go together, as do `voided_at` and `void_reason`. An invoice can't be both paid and void: un-mark it paid first |
 | `number_sequences` **(new)** | name, period, next_value | PK `(name, period)`. Gapless order and invoice numbers (`SO-2026-000123`, `INV-2026-000045`), allocated by `NextNumber` under `lockForUpdate` inside the calling transaction. The year is Manila's. The `order`/`lock` and `invoice`/`lock` rows are what is locked, so starting a new year can't deadlock. The `catalog`/`lock` row is a mutex for creating products and warehouses, so neither misses the other's stock rows |
 | `audit_logs` | id, actor_id, action, subject_type, subject_id, before JSON, after JSON, ip, user_agent, created_at | Append-only. Written by every action class |
@@ -59,7 +59,7 @@ A line's unit price is the tier with the highest `min_qty` the quantity reaches 
 
 - **Each customer has a home warehouse** (`customers.warehouse_id`). A new order starts there; a rep, manager or admin can move a draft to another active warehouse, which bumps its `version`. Stock is reserved and picked only in the order's warehouse.
 - **While a customer has no home, or it is inactive,** new orders go to the first active warehouse (`HomeWarehouse`). The migration adds the column empty and fills it with the first warehouse, so it runs while the previous release is still serving; the column stays nullable until customers can be edited (2C).
-- **(planned, 1.10) A transfer moves stock in two steps.** Shipping posts a `transfer_out` movement (−qty) at the source for each line; receiving posts `transfer_in` (+qty received) at the destination. Between the two, the goods are *in transit*: in neither warehouse's `on_hand`, and recorded on the transfer.
+- **A transfer moves stock in two steps.** Shipping posts a `transfer_out` movement (−qty) at the source for each line; receiving posts `transfer_in` (+qty received) at the destination. Between the two, the goods are *in transit*: in neither warehouse's `on_hand`, and recorded on the transfer.
 
 ### Credit exposure
 
@@ -78,7 +78,7 @@ Each one is tested in CI on all four databases and checked nightly by `stock:rec
 1. `stock_levels.on_hand = sum(stock_movements.qty)` for every product × warehouse (test 7).
 2. `stock_levels.reserved = sum(order_lines.qty)` over orders in reserving statuses, for every product × warehouse.
 3. `reserved <= on_hand`, and both are non-negative (CHECK constraint; a test proves it fires).
-4. **(planned, 1.10)** Stock is conserved across warehouses: for every transfer line, −(its `transfer_out` movements) equals the shipped `qty`; once received, `qty_received` equals its `transfer_in` movements, and `qty - qty_received` is the quantity recorded as lost.
+4. Stock is conserved across warehouses: for every transfer line, −(its `transfer_out` movements) equals the shipped `qty`; once received, `qty_received` equals its `transfer_in` movements, and `qty - qty_received` is the quantity recorded as lost.
 
 ## Correction paths
 
@@ -95,8 +95,8 @@ Playbook rule: every write has a designed way to undo or correct it.
 | Stock receipt | Reversal | Admin | Receipts, adjustments and counts only. Posts an `adjustment` movement with the opposite qty and `reverses_movement_id`. The original is never edited. A movement can be reversed once |
 | Stock count | Another count, or a reversal | Warehouse staff, admin | Counts post differences, so a recount simply posts the new difference |
 | Adjustment | Reversal | Admin | Same as receipt |
-| Transfer, before shipping | Cancel **(planned, 1.10)** | Admin | Nothing moved, so nothing to undo |
-| Transfer, shipped | Receive it, then send it back **(planned, 1.10)** | Warehouse staff | D23: shipped goods can't be un-shipped |
+| Transfer, before shipping | Cancel | Admin | Nothing moved, so nothing to undo |
+| Transfer, shipped | Receive it, then send it back | Warehouse staff | D23: shipped goods can't be un-shipped |
 | Order's warehouse | Change it while the order is a draft | Rep, manager, admin | After submit, cancel and re-order |
 | Invoice | Void | Admin | Sets `voided_at` and the reason, moves the order back to `shipped` |
 | Invoice marked paid | Un-mark | Admin | Clears `paid_at`; the audit log keeps both events |

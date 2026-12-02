@@ -28,6 +28,8 @@ enum Permission: string
     case StockReceive = 'stock.receive';
     case StockCount = 'stock.count';
     case StockAdjust = 'stock.adjust';
+    case TransfersManage = 'transfers.manage';
+    case TransfersShip = 'transfers.ship';
     case ReturnsRecord = 'returns.record';
     case ReturnsApprove = 'returns.approve';
     case InvoicesView = 'invoices.view';
