@@ -141,6 +141,25 @@ test.describe('a buyer', () => {
   });
 });
 
+test.describe('an emptied cart', () => {
+  test.use({ storageState: ({ isMobile }, provide) => provide(session(isMobile ? 'customer2' : 'customer')) });
+
+  test('cancels the draft, since an order needs at least one line', async ({ page, isMobile }) => {
+    await page.goto('/catalog');
+    await cleanUp(page);
+    await page.reload();
+    await page.getByRole('button', { name: /^Add /, disabled: false }).first().click();
+    const cart = await openCart(page, isMobile);
+    await expect(cart.getByRole('list', { name: 'Order lines' }).getByRole('listitem')).toHaveCount(1);
+
+    await cart.getByRole('button', { name: /^Remove / }).click();
+    await expect(cart.getByText('Your order is empty.')).toBeVisible();
+    await page.reload();
+    await expect(page.getByText('Your order is empty.').filter({ visible: true })).toBeVisible();
+    expect((await (await apiAs(page)).get('/orders?status=draft')).data).toEqual([]);
+  });
+});
+
 test.describe('a sales rep', () => {
   test.use({ storageState: session('sales_rep') });
 
