@@ -100,6 +100,19 @@ Keys are scoped per user and kept for 7 days.
 | `POST /api/v1/stock-movements/{id}/reverse` **(new)** | Admin | Correction: posts the opposite `adjustment` |
 | `POST /api/v1/stock-adjustments` **(new)** | Admin | Damage, loss, found stock, with a reason |
 
+### Warehouses and transfers (planned, 1.9 and 1.10)
+
+| Method and path | Who | Purpose |
+|---|---|---|
+| `GET /api/v1/warehouses` | Staff | List warehouses |
+| `POST/PUT /api/v1/warehouses` | Admin | Create, rename or deactivate |
+| `PUT /api/v1/orders/{id}/warehouse` | Rep, sales manager, admin | Move a draft to another warehouse (send `version`) |
+| `GET /api/v1/products` | All | Gains `available` for the order's warehouse: a customer user's home, or `warehouse_id` for staff. Warehouse staff see their own |
+| `GET/POST /api/v1/transfers`, `GET /transfers/{id}` | Admin; warehouse staff (their own) | Transfers and their lines |
+| `POST /api/v1/transfers/{id}/ship` | Warehouse (source) | `open → in_transit` |
+| `POST /api/v1/transfers/{id}/receive` | Warehouse (destination) | `in_transit → received`. Body: received quantity per line, and a reason for any shortfall |
+| `POST /api/v1/transfers/{id}/cancel` | Admin | `open → cancelled`, with `reason` |
+
 ### Orders
 
 | Method and path | Who | Purpose |

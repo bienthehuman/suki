@@ -60,6 +60,15 @@
 
 **PoC gate:** tests 1–8 green on all four databases. Tag `v0.5.0`. Stop and review before investing in the UI.
 
+### Batch 1D: warehouses (after the PoC gate)
+
+Agreed in the PoC review (2026-12-02): orders go to a chosen warehouse, and stock moves between warehouses. Filling one order from several warehouses stays after v1. API only, so it can run while the design system document is reviewed.
+
+| Slice | Scope | Tests |
+|---|---|---|
+| 1.9 Choosing a warehouse | `customers.warehouse_id` (home warehouse), a rep can change a draft's warehouse, availability shown for the order's warehouse, `GET/POST/PUT /warehouses`, a second demo warehouse | **13** |
+| 1.10 Transfers | `stock_transfers` and their lines, `transfer_out` and `transfer_in` movements, ship and receive with short receipts, cancel before shipping, `stock:reconcile` checks stock in transit | **14**, races: ship once, ship against a submit for the last units, receive once |
+
 ## Phase 2: v1 (portfolio-ready)
 
 Design system doc (tokens, light and dark, type, components, UX states) accepted **before** batch 2A starts.
@@ -93,6 +102,8 @@ Design system doc (tokens, light and dark, type, components, UX states) accepted
 | 10 | Wrong barcode scanned for a pick line | 422; nothing recorded | v1 |
 | 11 | CSV import of 5,000 products with 20 bad rows | 4,980 imported; a downloadable error report lists the 20 rows | v1 |
 | 12 | Customer flow: browse, order, submit, see status | Playwright end-to-end test passes | v1 |
+| 13 | An order for a customer whose home warehouse is out of stock, while another warehouse has plenty | 409 listing the short lines; nothing reserved anywhere. Moved to the other warehouse, it submits and reserves only there | v1 (1.9) |
+| 14 | A transfer shipped, then received short with a reason | Source loses the shipped quantity at shipping; destination gains what arrived; the difference is recorded as lost; `stock:reconcile` is clean before, during and after | v1 (1.10) |
 
 ## Decisions to check
 
@@ -118,6 +129,14 @@ Calls made in these docs. All accepted as written on 2026-11-28.
 | D16 | Admins can't place, approve or pick orders | RBAC | Separation of duties |
 | D17 | PHP 8.4 in Docker and CI (local CLI is 8.3) | ARCHITECTURE | Current, and supported by `pdo_sqlsrv` |
 | D18 | No paid host; CI-booted prod stack plus Codespaces | ADR 0007 | Agreed at kickoff |
+| D19 | Each customer has a home warehouse; new orders start there | DATA_MODEL | The simplest rule that makes a second warehouse useful |
+| D20 | Reps, managers and admins can change a draft's warehouse; customer users can't | API, RBAC | Buyers shouldn't have to know the warehouses |
+| D21 | Buyers see how many units are available in their order's warehouse | API | Lets them fix a short line before submitting. Easy to change to in stock / low / out |
+| D22 | An open transfer reserves nothing; shipping checks what is available then | LIFECYCLE | Avoids a second kind of reservation. Shipping can fail with 409 if orders took the stock first |
+| D23 | Once shipped, a transfer can't be cancelled. A wrong transfer is received and sent back | LIFECYCLE | Goods in a truck can't be un-shipped |
+| D24 | Receiving less than was shipped needs a reason; the difference is recorded as lost. Receiving more is refused | DATA_MODEL | Keeps stock conserved and explained |
+| D25 | Admins create and cancel transfers; the source warehouse ships; the destination receives | RBAC | There is no warehouse-manager role; staff act only on their own warehouse |
+| D26 | Filling one order from several warehouses stays after v1 | Backlog | It needs partial shipments and reworks the order lifecycle |
 
 ## Phase 0 baseline checklist
 
@@ -180,5 +199,5 @@ Ideas that came up and don't belong in a current slice.
 | Stale-pending report: orders waiting for approval more than N hours | ADR 0002 | v1 (2E) |
 | VAT line on orders and invoices | D12 | After v1 |
 | Automatic invoicing on ship (config flag) | D5 | After v1 |
-| Partial shipments and backorders | Lifecycle design | After v1 |
+| Partial shipments and backorders, including one order filled from several warehouses | Lifecycle design, D26 | After v1 |
 | MAUI warehouse app | Kickoff | After v1, separate repo |
