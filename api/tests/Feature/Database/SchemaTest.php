@@ -215,3 +215,9 @@ it('gives every documented integer attribute as an integer (SQL Server returns B
         }
     }
 })->with([Warehouse::class, Product::class, PriceListItem::class, Order::class, OrderLine::class, PickList::class, PickListLine::class, Invoice::class, Customer::class, User::class]);
+
+it('runs SQL Server with READ COMMITTED SNAPSHOT exactly when asked, so its CI job tests what it says', function () {
+    $on = (bool) DB::selectOne('SELECT is_read_committed_snapshot_on AS is_on FROM sys.databases WHERE name = DB_NAME()')->is_on;
+
+    expect($on)->toBe((bool) config('database.connections.sqlsrv.read_committed_snapshot'));
+})->skip(fn (): bool => config('database.app_connection') !== 'sqlsrv', 'SQL Server only');

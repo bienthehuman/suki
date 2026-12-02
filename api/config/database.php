@@ -95,6 +95,9 @@ $connections = [
         'prefix_indexes' => true,
         'encrypt' => env('DB_ENCRYPT', 'yes'),
         'trust_server_certificate' => env('DB_TRUST_SERVER_CERTIFICATE', 'false'),
+        // Set by db:bootstrap (dev and CI). Off is the strict case the code is written for;
+        // on is what we recommend for SQL Server deployments (docs/DB_PORTABILITY.md).
+        'read_committed_snapshot' => (bool) env('DB_READ_COMMITTED_SNAPSHOT', false),
     ],
 
 ];

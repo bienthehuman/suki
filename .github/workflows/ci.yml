@@ -98,3 +98,17 @@ jobs:
       - name: Database logs on failure
         if: failure()
         run: docker compose --profile ${{ matrix.db }} logs ${{ matrix.db }} | tail -100
+
+  # SQL Server as we recommend deploying it, with READ COMMITTED SNAPSHOT on. The
+  # main sqlsrv job keeps it off, the strict case the code is written for.
+  test-sqlsrv-snapshot:
+    name: test (sqlsrv, snapshot)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: make test DB=sqlsrv SNAPSHOT=1
+      - name: Database logs on failure
+        if: failure()
+        run: docker compose --profile sqlsrv logs sqlsrv | tail -100

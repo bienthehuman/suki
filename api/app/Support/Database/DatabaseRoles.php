@@ -126,6 +126,15 @@ final class DatabaseRoles
         }
         $root->unprepared("ALTER ROLE db_owner ADD MEMBER [{$owner['username']}]");
         $root->unprepared('USE [master]');
+
+        // Set it either way, so a database left on by an earlier run goes back to the strict default.
+        $on = (bool) config('database.connections.sqlsrv.read_committed_snapshot');
+        /** @var object{is_on: bool|int|string}|null $current */
+        $current = $root->selectOne('SELECT is_read_committed_snapshot_on AS is_on FROM sys.databases WHERE name = ?', [$database]);
+        if ((bool) $current?->is_on !== $on) {
+            // Needs the database to itself for a moment. Dev and CI only, like the rest of bootstrap.
+            $root->unprepared("ALTER DATABASE [{$database}] SET READ_COMMITTED_SNAPSHOT ".($on ? 'ON' : 'OFF').' WITH ROLLBACK IMMEDIATE');
+        }
     }
 
     /** @param list<string> $appendOnly */

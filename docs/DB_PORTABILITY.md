@@ -13,7 +13,8 @@ One GitHub Actions job per database, each running that database as a service con
 | `test (mysql)` | `mysql:8.4` (LTS) | Primary. CHECK constraints enforced since 8.0.16 |
 | `test (mariadb)` | `mariadb:11.8` (LTS) | |
 | `test (pgsql)` | `postgres:17` | |
-| `test (sqlsrv)` | `mcr.microsoft.com/mssql/server:2022-latest` | Needs `pdo_sqlsrv` (installed by `setup-php`) and the ODBC driver. The slowest job, so it gets a longer timeout |
+| `test (sqlsrv)` | `mcr.microsoft.com/mssql/server:2022-latest` | Needs `pdo_sqlsrv` (installed by `setup-php`) and the ODBC driver. The slowest job, so it gets a longer timeout. Plain READ COMMITTED, the strict case |
+| `test (sqlsrv, snapshot)` | Same | READ COMMITTED SNAPSHOT on, as recommended for deployments (`make test DB=sqlsrv SNAPSHOT=1`). Not a required check yet |
 | `unit` | — | Fast unit tests that never touch a database |
 | `pint`, `larastan` | — | Format check and static analysis (level 9) |
 
@@ -43,6 +44,15 @@ CI and local runs use the same command: `make test DB=pgsql` (and so on) starts 
 | Grants | Syntax differs, and so does what survives `DROP TABLE` | `App\Support\Database\DatabaseRoles` holds one implementation per dialect, re-applied after every migration run. MySQL and MariaDB need a database-level `SELECT` before the app role can even connect, and keep table grants after a drop (so they're reset first). PostgreSQL uses schema-wide grants plus `REVOKE` on append-only tables. SQL Server uses a schema grant plus `DENY`. `AppRoleGrantsTest` proves it on all four |
 | Reports | Date bucketing and some functions differ | One `ReportQueries` interface, one SQL file per dialect, and one test asserting identical results on the same seed data |
 | Identifiers | Reserved words differ (`order`, `user`, `count`) | Table names are plural and column names avoid reserved words |
+
+## SQL Server: READ COMMITTED SNAPSHOT
+
+SQL Server's default READ COMMITTED takes read locks: a read waits for rows another transaction is changing, even rows it only scans past. The other three databases read the last committed version instead. READ COMMITTED SNAPSHOT makes SQL Server do the same.
+
+- **The code is written for the strict default.** Actions lock first, read and decide, and write last (docs/LIFECYCLE.md). The main `sqlsrv` job runs that way, and a test fails on any read of order tables after a write, so ordering mistakes still show up.
+- **For a SQL Server deployment, turn it on.** List pages then never wait on writers, and a whole class of deadlocks goes away. Locking reads (`lockForUpdate`) still read the latest data, so every guarantee holds. The `test (sqlsrv, snapshot)` job proves the full suite passes that way too.
+- **Turning it on needs the database to itself for a moment:** `ALTER DATABASE [suki] SET READ_COMMITTED_SNAPSHOT ON WITH ROLLBACK IMMEDIATE`. In dev and CI, `db:bootstrap` sets it from `DB_READ_COMMITTED_SNAPSHOT`, and turns it back off when that isn't set.
+- **Cost:** row versions are kept in `tempdb`.
 
 ## Execution plans (v1 bonus)
 
