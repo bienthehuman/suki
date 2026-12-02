@@ -4,6 +4,12 @@ Every change to the published contract (`api/openapi.json`) gets an entry here. 
 
 Until v1 ships, minor versions may break. After that, `/api/v1` only grows.
 
+## 0.7.0 (2026-12-02)
+
+- Catalog: `GET/POST /products`, `GET /products/by-barcode/{code}`, `PUT /products/{id}`, and price lists with their items.
+- Stock: `GET /stock-levels`, `GET /stock-movements`, `POST /stock-receipts`, `/stock-counts`, `/stock-adjustments`, `/stock-movements/{id}/reverse`.
+- Customers: `GET /customers`, `GET /customers/{id}`, `POST /customers/{id}/hold`, `/release-hold`, `GET /me/credit`.
+
 ## 0.6.0 (2026-12-01)
 
 - `GET /orders`: the order list, filtered by `status` and `customer_id`.

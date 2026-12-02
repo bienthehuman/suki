@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace App\Actions\Users;
 
-use App\Auth\Permission;
 use App\Models\User;
 use App\Support\Audit\AuditLogger;
-use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 
 final class DeactivateUser
 {
@@ -16,9 +15,7 @@ final class DeactivateUser
 
     public function handle(User $user, User $actor): void
     {
-        if (! $actor->hasPermission(Permission::UsersManage)) {
-            throw new AuthorizationException;
-        }
+        Gate::forUser($actor)->authorize('manage', User::class);
 
         DB::transaction(function () use ($user, $actor): void {
             $user->forceFill(['is_active' => false])->save();

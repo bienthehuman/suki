@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Actions\Stock;
 
-use App\Auth\Permission;
 use App\Domain\Orders\OrderStatus;
 use App\Domain\Stock\CountBelowReserved;
 use App\Domain\Stock\MovementType;
@@ -24,7 +23,7 @@ final class RecordCount
      */
     public function handle(int $warehouseId, array $lines, User $actor): array
     {
-        $warehouse = $this->access->check($actor, Permission::StockCount, $warehouseId);
+        $warehouse = $this->access->check($actor, 'count', $warehouseId);
         $this->access->checkLines($lines, 0);
 
         return DB::transaction(function () use ($warehouse, $lines, $actor): array {

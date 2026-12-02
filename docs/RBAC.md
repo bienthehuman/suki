@@ -5,7 +5,7 @@
 ## Model
 
 - **Permissions are in code** (`App\Auth\Permission`, a string-backed enum). **Roles are a fixed set** stored on `users.role`. The role → permission map below is the source of truth: a test parses the table between the markers and asserts it equals the map in `App\Auth\RolePermissions`.
-- **Policies** (`App\Policies`) say what a role may do to a record it can see. **Access classes** (`OrderAccess`, `PickListAccess`, `InvoiceAccess`) say which records those are, then ask the policy. Actions call them, so no caller can skip the check; list endpoints call `Gate::authorize('viewAny', ...)`. Policies don't exist yet for stock and catalog actions, which check the permission themselves (1.8b).
+- **Policies** (`App\Policies`) say what a role may do to a record it can see. **Access classes** (`OrderAccess`, `PickListAccess`, `InvoiceAccess`, `CustomerAccess`, `StockAccess`, `ProductAccess`) say which records those are, then ask the policy. Actions call them, so no caller can skip the check; list endpoints call `Gate::authorize('viewAny', ...)`.
 - **`OwnCompany`** is the safety net: while a customer user is logged in, every Eloquent query on orders, invoices and customers is limited to their company, even one that forgot the access classes. Query-builder queries (`DB::table`) aren't covered.
 - **Scope before permission.** Records outside a user's scope return **404**, not 403, so IDs can't be probed (test 8). A permission failure on a record inside scope returns 403. `ScopeTest` finds every route with an id by itself and tries it as each kind of outsider: a new endpoint is tested without anyone remembering to.
 

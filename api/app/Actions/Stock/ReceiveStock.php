@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Stock;
 
-use App\Auth\Permission;
+use App\Actions\Orders\OrderLines;
 use App\Domain\Stock\MovementType;
 use App\Models\StockMovement;
 use App\Models\User;
@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 
 final class ReceiveStock
 {
-    public function __construct(private readonly StockAccess $access, private readonly LockStockLevels $lock, private readonly PostStockMovement $post, private readonly AuditLogger $audit) {}
+    public function __construct(private readonly StockAccess $access, private readonly OrderLines $orderLines, private readonly LockStockLevels $lock, private readonly PostStockMovement $post, private readonly AuditLogger $audit) {}
 
     /**
      * @param  array<int, int>  $lines  productId => qty received
@@ -21,8 +21,9 @@ final class ReceiveStock
      */
     public function handle(int $warehouseId, array $lines, User $actor): array
     {
-        $warehouse = $this->access->check($actor, Permission::StockReceive, $warehouseId);
+        $warehouse = $this->access->check($actor, 'receive', $warehouseId);
         $this->access->checkLines($lines, 1);
+        $this->orderLines->checkActive($lines);
 
         return DB::transaction(function () use ($warehouse, $lines, $actor): array {
             $this->lock->handle($warehouse->id, array_keys($lines));

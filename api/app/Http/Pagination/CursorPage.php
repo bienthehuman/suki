@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Pagination;
 
+use Closure;
 use Illuminate\Contracts\Database\Query\Builder as QueryBuilderContract;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -11,6 +12,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Pagination\Cursor;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -29,8 +31,9 @@ final class CursorPage
      *
      * @param  EloquentBuilder<TModel>|QueryBuilder  $query
      * @param  class-string<JsonResource>  $resource
+     * @param  (Closure(Collection<int, TModel>): void)|null  $prepare  fills in what the page's items need, all at once
      */
-    public static function respond(Request $request, QueryBuilderContract $query, string $resource): JsonResponse
+    public static function respond(Request $request, QueryBuilderContract $query, string $resource, ?Closure $prepare = null): JsonResponse
     {
         $input = $request->validate([
             'limit' => ['sometimes', 'integer', 'min:1', 'max:'.self::MAX_LIMIT],
@@ -54,6 +57,12 @@ final class CursorPage
         }
 
         $page = $query->cursorPaginate($limit, ['*'], 'cursor', $cursor);
+
+        if ($prepare !== null) {
+            /** @var Collection<int, TModel> $items */
+            $items = collect($page->items());
+            $prepare($items);
+        }
 
         return new JsonResponse([
             'data' => $resource::collection($page->items())->resolve($request),

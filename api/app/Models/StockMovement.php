@@ -16,6 +16,8 @@ use Illuminate\Support\Carbon;
  * @property int $qty
  * @property MovementType $type
  * @property string|null $reason
+ * @property string|null $reference_type
+ * @property int|null $reference_id
  * @property int|null $reverses_movement_id
  * @property int $created_by
  * @property Carbon $created_at
@@ -28,6 +30,6 @@ class StockMovement extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['product_id' => 'integer', 'warehouse_id' => 'integer', 'reverses_movement_id' => 'integer', 'created_by' => 'integer', 'qty' => 'integer', 'type' => MovementType::class, 'created_at' => 'datetime'];
+        return ['product_id' => 'integer', 'warehouse_id' => 'integer', 'reverses_movement_id' => 'integer', 'reference_id' => 'integer', 'created_by' => 'integer', 'qty' => 'integer', 'type' => MovementType::class, 'created_at' => 'datetime'];
     }
 }

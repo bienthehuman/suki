@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Actions\Stock;
 
-use App\Auth\Permission;
+use App\Auth\Role;
+use App\Models\StockMovement;
 use App\Models\User;
 use App\Models\Warehouse;
-use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
 /** Checks shared by the stock actions. Scope comes first: another warehouse looks missing. */
@@ -16,17 +18,19 @@ final class StockAccess
 {
     public const int MAX_QTY = 1_000_000;
 
-    public function check(User $actor, Permission $permission, int $warehouseId): Warehouse
+    /** @param string $ability a method of StockMovementPolicy */
+    public function check(User $actor, string $ability, int $warehouseId): Warehouse
     {
         if ($actor->warehouse_id !== null && $actor->warehouse_id !== $warehouseId) {
             throw (new ModelNotFoundException)->setModel(Warehouse::class, [$warehouseId]);
         }
 
-        $warehouse = Warehouse::query()->findOrFail($warehouseId);
-
-        if (! $actor->hasPermission($permission)) {
-            throw new AuthorizationException;
+        if ($actor->role === Role::Customer) {
+            throw (new ModelNotFoundException)->setModel(Warehouse::class, [$warehouseId]);
         }
+
+        $warehouse = Warehouse::query()->findOrFail($warehouseId);
+        Gate::forUser($actor)->authorize($ability, StockMovement::class);
 
         return $warehouse;
     }
@@ -43,6 +47,16 @@ final class StockAccess
                 throw ValidationException::withMessages(['lines' => "Product {$productId}: the quantity must be between {$min} and ".self::MAX_QTY.'.']);
             }
         }
+    }
+
+    /** @return Builder<StockMovement> */
+    public function visible(User $actor): Builder
+    {
+        return match ($actor->role) {
+            Role::Customer => StockMovement::query()->whereRaw('1 = 0'),
+            Role::Warehouse => StockMovement::query()->where('warehouse_id', $actor->warehouse_id),
+            default => StockMovement::query(),
+        };
     }
 
     public function reason(string $reason): string

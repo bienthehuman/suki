@@ -9,6 +9,7 @@ use App\Auth\Role;
 use App\Auth\RolePermissions;
 use App\Domain\Money;
 use App\Domain\Orders\OrderStatus;
+use App\Domain\Stock\MovementType;
 use App\Http\Middleware\EnsureActiveUser;
 use App\Models\Customer;
 use App\Models\Invoice;
@@ -16,6 +17,10 @@ use App\Models\Order;
 use App\Models\OrderLine;
 use App\Models\PickList;
 use App\Models\PickListLine;
+use App\Models\PriceList;
+use App\Models\PriceListItem;
+use App\Models\Product;
+use App\Models\StockMovement;
 use App\Models\User;
 use App\Models\Warehouse;
 use Illuminate\Routing\Route;
@@ -36,9 +41,11 @@ function company(Warehouse $wh, OrderStatus $status = OrderStatus::Shipped): arr
     $list = PickList::factory()->create(['order_id' => $order->id, 'warehouse_id' => $wh->id]);
     $pickLine = PickListLine::factory()->create(['pick_list_id' => $list->id, 'order_line_id' => $line->id]);
     $invoice = Invoice::factory()->create(['order_id' => $order->id]);
+    $movement = StockMovement::query()->create(['product_id' => $line->product_id, 'warehouse_id' => $wh->id, 'qty' => 1, 'type' => MovementType::Receipt, 'created_by' => $rep->id, 'created_at' => now()]);
+    $item = PriceListItem::factory()->create();
 
     return [
-        'rep' => $rep, 'customer' => $customer, 'order' => $order, 'list' => $list, 'line' => $pickLine, 'invoice' => $invoice, 'warehouse' => $wh,
+        'rep' => $rep, 'customer' => $customer, 'order' => $order, 'list' => $list, 'line' => $pickLine, 'invoice' => $invoice, 'movement' => $movement, 'product' => $line->product, 'priceList' => $item->price_list_id, 'item' => $item, 'warehouse' => $wh,
         'buyer' => User::factory()->create(['role' => Role::Customer, 'customer_id' => $customer->id]),
         'picker' => User::factory()->create(['role' => Role::Warehouse, 'warehouse_id' => $wh->id]),
     ];
@@ -53,8 +60,8 @@ beforeEach(function () {
         return $this->actingAs($user, 'sanctum')->json($method, '/'.ltrim($uri, '/'), $body);
     };
     // Valid for every endpoint, so nothing is refused before the scope is checked.
-    $this->body = ['version' => 1, 'lines' => [['product_id' => $this->b['line']->orderLine->product_id, 'qty' => 1]], 'reason' => 'x', 'user_id' => $this->b['picker']->id, 'barcode' => 'x', 'qty' => 1];
-    $this->uri = fn (Route $r, array $ids): string => preg_replace_callback('/\{(\w+)\}/', fn (array $m): string => (string) ($ids[$m[1]]->id ?? $ids[$m[1]]), $r->uri());
+    $this->body = ['version' => 1, 'lines' => [['product_id' => $this->b['line']->orderLine->product_id, 'qty' => 1]], 'reason' => 'x', 'user_id' => $this->b['picker']->id, 'barcode' => 'x', 'qty' => 1, 'sku' => 'x', 'name' => 'x', 'unit' => 'pc', 'base_price' => 1, 'reorder_point' => 1, 'is_active' => true, 'unit_price' => 1, 'min_qty' => 5, 'product_id' => $this->b['line']->orderLine->product_id];
+    $this->uri = fn (Route $r, array $ids): string => preg_replace_callback('/\{(\w+)\}/', fn (array $m): string => (string) (is_object($ids[$m[1]]) ? $ids[$m[1]]->id : $ids[$m[1]]), $r->uri());
     $this->snapshot = fn (): array => array_map(fn (string $t) => DB::table($t)->orderBy('id')->get()->map(fn ($r) => (array) $r)->all(), ['orders', 'order_lines', 'pick_lists', 'pick_list_lines', 'invoices', 'audit_logs', 'customers']);
 });
 
@@ -74,43 +81,48 @@ it("T8: answers 404 when customer A requests customer B's order by id, and leaks
 
 it('answers 404, exactly as for an id that does not exist, on every endpoint for every outsider', function (string $who) {
     $user = $this->a[$who];
-    $missing = ['order' => 99_999_999, 'invoice' => 99_999_999, 'list' => 99_999_999, 'line' => 99_999_999];
+    $missing = ['order' => 99_999_999, 'invoice' => 99_999_999, 'list' => 99_999_999, 'line' => 99_999_999, 'customer' => 99_999_999, 'movement' => 99_999_999, 'product' => 99_999_999, 'priceList' => 99_999_999, 'item' => 99_999_999];
     $before = ($this->snapshot)();
     $checked = [];
 
     foreach (apiRoutes() as $route) {
-        if ($route->parameterNames() === []) {
+        if ($route->parameterNames() === [] || $route->getName() === 'v1.products.by-barcode') { // the catalog is everyone's
             continue;
         }
+        // Not anyone's in particular: closed to outsiders by role, before the id is looked at.
+        $byRole = array_intersect(['product', 'priceList'], $route->parameterNames()) !== [] || ($who === 'rep' && in_array('movement', $route->parameterNames(), true));
         expect(array_diff($route->parameterNames(), array_keys($missing)))->toBe([], "{$route->uri()}: add its record to company()");
 
         foreach (array_diff($route->methods(), ['HEAD']) as $method) {
             $real = ($this->as)($user, $method, ($this->uri)($route, $this->b), $this->body);
             $none = ($this->as)($user, $method, ($this->uri)($route, $missing), $this->body);
-            expect($real->status())->toBe(404, "{$who} {$method} {$route->uri()}")->and($real->json())->toBe($none->json());
+            expect($real->status())->toBe($byRole ? 403 : 404, "{$who} {$method} {$route->uri()}");
+            if (! in_array('movement', $route->parameterNames(), true) || $who !== 'rep') { // a rep may see movements, so a 403 gives nothing away
+                expect($real->json())->toBe($none->json());
+            }
             $checked[] = $method.' '.$route->uri();
         }
     }
 
-    expect(count($checked))->toBeGreaterThanOrEqual(19)->and(($this->snapshot)())->toBe($before);
+    expect(count($checked))->toBeGreaterThanOrEqual(28)->and(($this->snapshot)())->toBe($before);
 })->with(['buyer', 'rep', 'picker']);
 
 it('lists nothing of anyone else, on every list', function (string $who) {
     $lists = 0;
 
     foreach (apiRoutes() as $route) {
-        if ($route->parameterNames() !== [] || ! in_array('GET', $route->methods(), true) || in_array($route->getName(), ['v1.meta', 'v1.me'], true)) {
+        if ($route->parameterNames() !== [] || ! in_array('GET', $route->methods(), true) || in_array($route->getName(), ['v1.meta', 'v1.me', 'v1.me.credit'], true)) {
             continue;
         }
         foreach (['', "?customer_id={$this->b['customer']->id}"] as $query) {
             $response = ($this->as)($this->a[$who], 'GET', $route->uri().$query);
-            expect($response->status())->toBeIn([200, 403], $route->uri())
+            expect($response->status())->toBeIn($query === '' ? [200, 403] : [200, 403, 422], $route->uri())
                 ->and($response->getContent())->not->toContain($this->b['order']->number)->not->toContain($this->b['customer']->name)->not->toContain($this->b['invoice']->number);
         }
         $lists++;
     }
 
-    expect($lists)->toBeGreaterThanOrEqual(3);
+    expect($lists)->toBeGreaterThanOrEqual(8);
 })->with(['buyer', 'rep', 'picker']);
 
 it('shows their own records to each of them, so the checks above mean something', function () {
@@ -241,4 +253,34 @@ it('allows each role exactly what the matrix says, whatever it can see', functio
     [Invoice::class, 'markPaid', [Permission::InvoicesMarkPaid]],
     [Invoice::class, 'unmarkPaid', [Permission::InvoicesUnmarkPaid]],
     [Invoice::class, 'void', [Permission::InvoicesVoid]],
+    [Product::class, 'viewAny', [Permission::CatalogView]],
+    [Product::class, 'view', [Permission::CatalogView]],
+    [Product::class, 'create', [Permission::CatalogManage]],
+    [Product::class, 'update', [Permission::CatalogManage]],
+    [PriceList::class, 'viewAny', [Permission::PriceListsManage]],
+    [PriceList::class, 'manage', [Permission::PriceListsManage]],
+    [StockMovement::class, 'viewAny', [Permission::StockView]],
+    [StockMovement::class, 'receive', [Permission::StockReceive]],
+    [StockMovement::class, 'count', [Permission::StockCount]],
+    [StockMovement::class, 'adjust', [Permission::StockAdjust]],
+    [Customer::class, 'viewAny', [Permission::CustomersView]],
+    [Customer::class, 'view', [Permission::CustomersView]],
+    [Customer::class, 'manage', [Permission::CustomersManage]],
+    [Customer::class, 'hold', [Permission::CustomersHold]],
+    [User::class, 'manage', [Permission::UsersManage]],
 ]);
+
+it('shows warehouse staff no price or money on any endpoint they can read', function () {
+    $read = 0;
+    foreach (apiRoutes() as $route) {
+        if (! in_array('GET', $route->methods(), true) || $route->getName() === 'v1.meta') {
+            continue;
+        }
+        $response = ($this->as)($this->a['picker'], 'GET', ($this->uri)($route, [...$this->a, 'code' => $this->a['product']->barcode]));
+        if ($response->status() === 200 && $route->getName() !== 'v1.me') {
+            expect($response->getContent())->not->toMatch('/price|total|amount|tiers|credit|₱/i', $route->uri());
+            $read++;
+        }
+    }
+    expect($read)->toBeGreaterThanOrEqual(6);
+});
