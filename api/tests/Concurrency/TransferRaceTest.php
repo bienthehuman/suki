@@ -49,6 +49,23 @@ it('receives a transfer once when 10 people try', function () {
         ->and(($this->level)($p))->toBe([30, 20]);
 });
 
+it('either ships or cancels a transfer, never both', function () {
+    // Cancelling locks no stock, so only the transfer's own lock keeps these two apart. Without it this
+    // fails on MySQL, PostgreSQL and SQL Server; MariaDB 11.6+ refuses the stale write itself (error 1020).
+    foreach (range(1, 4) as $round) {
+        $p = ($this->product)(50);
+        $t = ($this->transfer)([$p->id => 20]);
+        $jobs = [];
+        foreach (range(1, 4) as $_) {
+            array_push($jobs, ['act', ['Transfers\\ShipTransfer', $t->id, $this->sender->id]], ['act', ['Transfers\\CancelTransfer', $t->id, $this->admin->id, 'race']]);
+        }
+
+        expect(($this->race)($jobs))->toEqual(['ok' => 1, 'InvalidTransition' => 7]);
+        $shipped = $t->refresh()->status->value === 'in_transit';
+        expect(($this->level)($p))->toBe($shipped ? [30, 0] : [50, 0]);
+    }
+});
+
 it('gives the last units to either the transfer or the order, never both', function () {
     foreach (range(1, 6) as $round) {
         $p = ($this->product)(5);
