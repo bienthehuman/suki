@@ -43,7 +43,8 @@ jobs:
       - name: Spec is current, and changes come with a changelog entry
         run: scripts/check-openapi.sh ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
 
-  # Boots compose.prod.yaml from nothing and checks it from outside and inside.
+  # Boots compose.prod.yaml from nothing and checks it from outside and inside,
+  # including the web client it serves, signed in as each role.
   production:
     name: production
     runs-on: ubuntu-24.04

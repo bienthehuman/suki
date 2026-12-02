@@ -1,0 +1,50 @@
+# One origin for the API and the web client, so Sanctum's same-site cookies work
+# (DEPLOY.md). Laravel answers its own paths; everything else is the built web app.
+{
+	skip_install_trust
+	frankenphp
+}
+
+{$SERVER_NAME:localhost} {
+	encode zstd br gzip
+
+	# Laravel's paths. Its SecurityHeaders middleware sets their headers.
+	@laravel path /api/* /sanctum/* /up /docs/api /docs/api.json /problems/*
+	handle @laravel {
+		root * /app/public
+		php_server
+	}
+
+	# Dotfiles are never served, and never fall back to the app either.
+	@hidden path */.*
+	handle @hidden {
+		respond 404
+	}
+
+	# The web client: built files, and index.html for its own routes.
+	handle {
+		root * /app/web
+		header {
+			# Same-origin only: no inline script, no third-party anything (docs/DESIGN_SYSTEM.md). The one
+			# hash is React Aria's own <style> for touch handling (usePress); e2e checks it still applies.
+			Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'sha256-38RhXrc7EdReTKsOm23ZPOCUgniTUUcjky8QOOrQx6o='; img-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+			Strict-Transport-Security "max-age=31536000; includeSubDomains"
+			X-Content-Type-Options nosniff
+			X-Frame-Options DENY
+			# Not no-referrer: a same-origin GET carries no Origin header, so Sanctum needs the
+			# Referer to recognise the web app. same-origin still sends nothing to other sites.
+			Referrer-Policy same-origin
+			Cross-Origin-Opener-Policy same-origin
+			Cross-Origin-Resource-Policy same-site
+			Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+		}
+		# Built assets carry a content hash in their name; index.html must always be fresh.
+		@hashed path /assets/*
+		header @hashed Cache-Control "public, max-age=31536000, immutable"
+		header @hashed -Content-Security-Policy
+		@page not path /assets/*
+		header @page Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+}

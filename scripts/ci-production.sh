@@ -25,6 +25,12 @@ product="$("${c[@]}" exec -T app php artisan tinker --execute "echo DB::table('s
 SMOKE_INSECURE=1 SMOKE_EMAIL=customer@suki.test SMOKE_PASSWORD="$password" SMOKE_PRODUCT="${product:?no product in stock}" scripts/smoke.sh "https://localhost:$HTTPS_PORT"
 "${c[@]}" exec -T app php artisan stock:reconcile >/dev/null || fail "stock drifts after an order"; echo "ok    stock still agrees after the order"
 
+echo "-- the web client, signed in as each role, against this stack"
+docker build -q -t suki-web --build-arg UID="$(id -u)" --build-arg GID="$(id -g)" docker/web >/dev/null
+docker run --rm --network host -e CI=1 -e E2E_BASE_URL="https://localhost:$HTTPS_PORT" -e DEMO_PASSWORD="$password" \
+  -v "$PWD:/repo" suki-web sh -c 'pnpm install --frozen-lockfile >/dev/null && pnpm exec playwright test' || fail "web e2e"
+echo "ok    web e2e"
+
 echo "-- inside the container"
 [ "$("${c[@]}" exec -T app id -u)" != 0 ] || fail "app runs as root"; echo "ok    not root"
 # Capture, then grep: with pipefail, `cmd | grep -q` fails whenever grep stops reading before cmd stops writing.

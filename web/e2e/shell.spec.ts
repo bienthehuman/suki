@@ -68,6 +68,34 @@ for (const role of ROLES) {
   });
 }
 
+test.describe('the content security policy', () => {
+  test.use({ storageState: session('admin') });
+
+  test('blocks nothing the app needs on any screen', async ({ page }) => {
+    await page.addInitScript(() => {
+      (window as unknown as { violations: string[] }).violations = [];
+      document.addEventListener('securitypolicyviolation', (e) =>
+        (window as unknown as { violations: string[] }).violations.push(`${e.violatedDirective} ${e.sourceFile}`),
+      );
+    });
+    await page.goto('/');
+    for (const href of await page
+      .getByRole('navigation', { name: 'Main' })
+      .getByRole('link')
+      .evaluateAll((as) => as.map((a) => a.getAttribute('href')))) {
+      await page.goto(href ?? '/');
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      // React Aria injects one <style> for touch handling; the CSP allows it by hash.
+      expect(
+        await page.evaluate(
+          () => (document.getElementById('react-aria-pressable-style') as HTMLStyleElement | null)?.sheet !== null,
+        ),
+      ).toBe(true);
+      expect(await page.evaluate(() => (window as unknown as { violations: string[] }).violations)).toEqual([]);
+    }
+  });
+});
+
 test.describe('a customer', () => {
   test.use({ storageState: session('customer') });
 
