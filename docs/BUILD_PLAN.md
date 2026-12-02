@@ -139,7 +139,7 @@ Calls made in these docs. All accepted as written on 2026-11-28.
 | D26 | Filling one order from several warehouses stays after v1 | Backlog | It needs partial shipments and reworks the order lifecycle |
 | D27 | Interface face: Atkinson Hyperlegible Next, self-hosted; codes in the system monospace | DESIGN_SYSTEM | It tells apart `0/O` and `1/l/I`, which SKUs and document numbers depend on. Tabular figures are checked at the start of 2A, with a fallback |
 | D28 | Success badges share the accent's green | DESIGN_SYSTEM | Keeps the palette to one accent; every badge carries a word |
-| D29 | CSS Modules on CSS custom properties; no utility framework | DESIGN_SYSTEM, ARCHITECTURE | One place for the component vocabulary |
+| D29 | Tailwind CSS v4 with its default theme cleared, so only Suki's tokens exist; lint fails on arbitrary values | DESIGN_SYSTEM, ARCHITECTURE | Enforces the design system rather than trusting it; themes switch variables, so no `dark:` variants; React Aria states map to variants through its plugin |
 | D30 | React Aria Components for behaviour and accessibility, unstyled | DESIGN_SYSTEM, ARCHITECTURE | Keyboard and ARIA for tables, comboboxes, menus and dialogs without a visual style to fight |
 | D31 | Tagline "Ordering and stock for wholesale suppliers" | DESIGN_SYSTEM | Says what it is in one line |
 

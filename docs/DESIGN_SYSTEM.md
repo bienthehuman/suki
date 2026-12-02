@@ -31,9 +31,9 @@ The strategy is restrained: green-tinted neutrals and one accent. Both themes de
 | `--surface-2` | `#eaeeec` | `#1d2521` | Sidebar, toolbars, table header, hover rows |
 | `--border` | `#d3dad6` | `#2e3833` | Dividers and panel edges (decorative, so no contrast minimum) |
 | `--border-strong` | `#7d8982` | `#6b7871` | Field and checkbox outlines (3:1 for UI parts) |
-| `--text` | `#16201b` | `#e5ebe8` | Body text, values |
-| `--text-muted` | `#4a5650` | `#b0bbb5` | Labels, secondary columns |
-| `--text-subtle` | `#5f6b65` | `#949f99` | Hints, placeholders, timestamps |
+| `--fg` | `#16201b` | `#e5ebe8` | Body text, values |
+| `--fg-muted` | `#4a5650` | `#b0bbb5` | Labels, secondary columns |
+| `--fg-subtle` | `#5f6b65` | `#949f99` | Hints, placeholders, timestamps |
 | `--accent` | `#1d6a43` | `#4fbf86` | Primary buttons, links, focus ring, selected nav item |
 | `--accent-hover` | `#175736` | `#6ccd9b` | Primary button hover and press |
 | `--on-accent` | `#ffffff` | `#08160f` | Text and icons on `--accent` |
@@ -50,9 +50,9 @@ The strategy is restrained: green-tinted neutrals and one accent. Both themes de
 
 | Pair | Light | Dark | Needed |
 |---|---|---|---|
-| `--text` on `--canvas` / `--surface` / `--surface-2` | 15.5 / 16.7 / 14.3 | 15.4 / 14.3 / 13.0 | 4.5 |
-| `--text-muted` on `--canvas` / `--surface` / `--surface-2` | 7.1 / 7.7 / 6.6 | 9.4 / 8.8 / 7.9 | 4.5 |
-| `--text-subtle` on `--canvas` / `--surface` / `--surface-2` | 5.2 / 5.6 / 4.8 | 6.8 / 6.3 / 5.7 | 4.5 |
+| `--fg` on `--canvas` / `--surface` / `--surface-2` | 15.5 / 16.7 / 14.3 | 15.4 / 14.3 / 13.0 | 4.5 |
+| `--fg-muted` on `--canvas` / `--surface` / `--surface-2` | 7.1 / 7.7 / 6.6 | 9.4 / 8.8 / 7.9 | 4.5 |
+| `--fg-subtle` on `--canvas` / `--surface` / `--surface-2` | 5.2 / 5.6 / 4.8 | 6.8 / 6.3 / 5.7 | 4.5 |
 | `--on-accent` on `--accent` / `--accent-hover` | 6.6 / 8.6 | 8.1 / 9.6 | 4.5 |
 | `--accent` (links) on `--surface` / `--canvas` | 6.6 / 6.1 | 7.5 / 8.1 | 4.5 |
 | `--accent-text` on `--accent-soft` | 7.2 | 8.2 | 4.5 |
@@ -132,7 +132,7 @@ Motion appears only when something changed: a toast arriving, a panel opening, a
 ## Browser details
 
 - **Focus:** a 2px `--accent` outline with a 2px offset, on `:focus-visible` only, the same for every control. It's at least 3:1 against every background above.
-- **Selection** uses `--accent-soft` behind `--text`, and the caret is `--accent`. `color-scheme` follows the theme, so native scrollbars and form controls match.
+- **Selection** uses `--accent-soft` behind `--fg`, and the caret is `--accent`. `color-scheme` follows the theme, so native scrollbars and form controls match.
 - **Links** are `--accent` with an underline at 2px offset. Underlines are only left out in navigation and table row actions, where position makes the link obvious.
 
 ## Components
@@ -179,7 +179,7 @@ Every screen handles all of these. The style-guide page has a sample of each.
 
 ## Brand
 
-- **Name and wordmark:** "Suki" set in the interface face at 700 weight, in `--text`. It doesn't use the accent, which stays reserved for actions. *Suki* is the Filipino word for a regular customer, which is who the product serves.
+- **Name and wordmark:** "Suki" set in the interface face at 700 weight, in `--fg`. It doesn't use the accent, which stays reserved for actions. *Suki* is the Filipino word for a regular customer, which is who the product serves.
 - **Tagline:** "Ordering and stock for wholesale suppliers." **(decision)**
 - **Favicon:** an SVG, a white lowercase "s" from the wordmark on a 4px-rounded `--accent` square. `theme-color` is `--canvas` for each theme.
 
@@ -191,7 +191,13 @@ Every screen handles all of these. The style-guide page has a sample of each.
 
 ## Implementation (2A)
 
-- **Tokens** are CSS custom properties on `:root`, with dark values under `[data-theme="dark"]` and under `@media (prefers-color-scheme: dark)` when no theme is set. The token names above are the variable names.
-- **Styling:** CSS Modules per component on these tokens. No utility framework, so the component vocabulary stays in one place. **(decision)**
-- **Behaviour:** [React Aria Components](https://react-spectrum.adobe.com/react-aria/) for fields, selects, comboboxes, menus, dialogs and tables. It covers keyboard handling and ARIA, and it renders no styles of its own. **(decision)**
-- **Fonts** are self-hosted in `web/public/fonts`, with nothing loaded from a CDN, so the CSP stays strict.
+Styling is **Tailwind CSS v4**, set up so that only Suki's tokens exist. **(decision)**
+
+- **The tokens are the theme.** `web/src/styles/theme.css` imports Tailwind, then clears every default namespace that the design system owns: `--color-*`, `--text-*`, `--font-*`, `--radius-*`, `--shadow-*` and `--ease-*` all start from `initial`. It then registers only the tokens in this doc. So `bg-surface`, `text-fg-muted`, `border-border-strong` and `text-sm` exist, and `bg-blue-500` doesn't.
+- **Spacing** keeps Tailwind's single `--spacing` base of `0.25rem`. The 4px grid above maps straight onto `p-1` … `p-16`.
+- **Themes switch variables, not classes.** The colour tokens are CSS variables on `:root`, redefined under `[data-theme="dark"]`, and under `@media (prefers-color-scheme: dark)` when no theme is set. `@theme inline` points each colour utility at its variable. Components therefore need no `dark:` variants, and the contrast table above is exactly what renders in each theme.
+- **State variants come from React Aria.** React Aria exposes state as data attributes (`data-hovered`, `data-pressed`, `data-focus-visible`, `data-disabled`, `data-invalid`, `data-selected`). The official `tailwindcss-react-aria-components` plugin turns them into variants, such as `focus-visible:` and `invalid:`. Every state in [Components](#components) is written that way, and the focus ring is defined once.
+- **Class lists live in the wrapper components.** `Button`, `Field`, `Table`, `Badge` and the rest are our own components over React Aria. Screens compose those and only add layout classes (flex, grid, gap, width). Variants such as primary, secondary, ghost and danger, and each badge tone, are declared once with a small variant helper, and class merging is configured for the custom token names.
+- **Lint keeps it honest.** An ESLint rule (the plugin is chosen in 2A) fails on arbitrary values for colour, spacing, size, radius and font (for example `bg-[#123456]` or `p-[13px]`), and on classes Tailwind doesn't know. A class from the cleared default theme would otherwise just produce no CSS without any warning.
+- **Fonts** are self-hosted in `web/public/fonts` and registered as `--font-sans` and `--font-mono`. Nothing is loaded from a CDN, so the CSP stays strict.
+- **The style-guide page renders from the same theme file,** so it can't drift from what the screens use.
