@@ -1,7 +1,14 @@
-import { lazy, Suspense } from 'react';
-import { createBrowserRouter, type RouteObject } from 'react-router';
-import { Home } from './pages/Home';
+import { lazy, Suspense, type ReactNode } from 'react';
+import { createBrowserRouter, Navigate, useLocation, type RouteObject } from 'react-router';
+import { AppShell } from './components/AppShell';
+import { Skeleton } from './components/Skeleton';
+import { can, useMe } from './lib/auth';
+import { SECTIONS, startPath } from './lib/nav';
+import { ErrorPage } from './pages/ErrorPage';
+import { Forbidden } from './pages/Forbidden';
 import { NotFound } from './pages/NotFound';
+import { SectionPage } from './pages/SectionPage';
+import { SignIn } from './pages/SignIn';
 
 /** Built into local and demo builds only (docs/DESIGN_SYSTEM.md); a production build leaves the page out. */
 export const STYLE_GUIDE = import.meta.env.DEV || import.meta.env.VITE_STYLE_GUIDE === 'true';
@@ -21,10 +28,58 @@ function styleGuideRoutes(): RouteObject[] {
   ];
 }
 
+/** Everything behind sign-in. Without a session, the sign-in page, then back here. */
+function SignedIn() {
+  const me = useMe();
+  const location = useLocation();
+
+  if (me.isPending) {
+    return (
+      <div aria-busy="true" aria-label="Loading" className="flex flex-col gap-3 p-6">
+        <Skeleton className="w-40" />
+        <Skeleton className="w-full max-w-xl" />
+      </div>
+    );
+  }
+  if (me.isError) throw me.error; // the error page shows the server's words
+  if (me.data === null) {
+    return <Navigate to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
+  }
+
+  return <AppShell user={me.data} />;
+}
+
+function StartPage() {
+  const me = useMe();
+  return me.data ? <Navigate to={startPath(me.data)} replace /> : null;
+}
+
+/** The API refuses what a role can't do anyway; this keeps the screen from offering it. */
+function Allowed({ anyOf, children }: { anyOf: string[]; children: ReactNode }) {
+  const user = useMe().data;
+  return user && anyOf.some((p) => can(user, p)) ? children : <Forbidden />;
+}
+
 const routes: RouteObject[] = [
-  { path: '/', element: <Home styleGuide={STYLE_GUIDE} /> },
+  { path: '/login', element: <SignIn />, errorElement: <ErrorPage /> },
   // Behind the constant, so a build without the style guide drops the page entirely.
   ...(STYLE_GUIDE ? styleGuideRoutes() : []),
+  {
+    path: '/',
+    element: <SignedIn />,
+    errorElement: <ErrorPage />,
+    children: [
+      { index: true, element: <StartPage /> },
+      ...SECTIONS.map((section) => ({
+        path: section.path.slice(1),
+        element: (
+          <Allowed anyOf={section.anyOf}>
+            <SectionPage section={section} />
+          </Allowed>
+        ),
+      })),
+    ],
+  },
   { path: '*', element: <NotFound /> },
 ];
 

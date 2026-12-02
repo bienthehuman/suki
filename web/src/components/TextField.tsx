@@ -10,6 +10,7 @@ import {
   type TextFieldProps as AriaTextFieldProps,
 } from 'react-aria-components';
 import { cn } from '../lib/cn';
+import { useDensity, type Density } from '../lib/density';
 
 export type TextFieldProps = Omit<AriaTextFieldProps, 'className'> & {
   label: string;
@@ -20,12 +21,22 @@ export type TextFieldProps = Omit<AriaTextFieldProps, 'className'> & {
   className?: string;
 };
 
-export const inputClass =
-  'h-8 w-full rounded-sm border border-border-strong bg-surface px-2.5 text-base text-fg placeholder:text-fg-subtle invalid:border-danger disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-fg-subtle pointer-coarse:h-11 pointer-coarse:text-md';
+const INPUT = {
+  staff: 'h-8 text-base pointer-coarse:h-11 pointer-coarse:text-md',
+  customer: 'h-10 text-md pointer-coarse:h-11',
+  warehouse: 'h-12 text-md',
+} satisfies Record<Density, string>;
+
+export const inputClass = (density: Density) =>
+  cn(
+    'w-full rounded-sm border border-border-strong bg-surface px-2.5 text-fg placeholder:text-fg-subtle invalid:border-danger disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-fg-subtle',
+    INPUT[density],
+  );
 
 /** Label above, hint and error below, linked to the input for screen readers. */
 export function TextField({ label, hint, error, placeholder, className, type, ...props }: TextFieldProps) {
   const [shown, setShown] = useState(false);
+  const density = useDensity();
   const password = type === 'password';
 
   return (
@@ -37,7 +48,10 @@ export function TextField({ label, hint, error, placeholder, className, type, ..
     >
       <Label className="text-base font-medium text-fg-muted">{label}</Label>
       <div className="relative">
-        <Input {...(placeholder !== undefined && { placeholder })} className={cn(inputClass, password && 'pr-10')} />
+        <Input
+          {...(placeholder !== undefined && { placeholder })}
+          className={cn(inputClass(density), password && 'pr-10')}
+        />
         {password && (
           <AriaButton
             aria-label={shown ? 'Hide password' : 'Show password'}
