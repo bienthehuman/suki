@@ -1,7 +1,7 @@
 import { expect, test as setup } from '@playwright/test';
-import { ROLES, session, signIn } from './roles';
+import { ACCOUNTS, session, signIn } from './roles';
 
-for (const role of ROLES) {
+for (const role of ACCOUNTS) {
   setup(`sign in as ${role}`, async ({ page }) => {
     await page.goto('/login');
     await signIn(page, `${role}@suki.test`);
