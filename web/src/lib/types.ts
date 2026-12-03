@@ -61,7 +61,20 @@ export type OrderSummary = {
   submitted_at: string | null;
 };
 
-export type Customer = { id: number; code: string; name: string; is_on_hold: boolean; is_active: boolean };
+export type Customer = {
+  id: number;
+  code: string;
+  name: string;
+  is_active: boolean;
+  is_on_hold: boolean;
+  hold_reason: string | null;
+  payment_terms_days: number;
+  credit_limit: MoneyValue;
+  /** Open orders plus unpaid invoices. */
+  exposure: MoneyValue;
+  /** Below zero when over the limit. */
+  available_credit: MoneyValue;
+};
 
 /** One short line of a 409 insufficient-stock (docs/API.md). */
 export type ShortLine = { product_id: number; requested: number; available: number; sku: string };

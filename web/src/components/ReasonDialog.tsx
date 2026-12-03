@@ -14,6 +14,8 @@ type Props = {
   /** The confirming button: "Cancel order SO-2026-000123". */
   confirm: string;
   onConfirm: (reason: string) => Promise<unknown>;
+  /** Red for what removes or blocks; the accent for what restores. */
+  tone?: 'danger' | 'primary';
 };
 
 /**
@@ -21,7 +23,7 @@ type Props = {
  * (docs/DESIGN_SYSTEM.md › UX states, "Confirm destructive"). Built on the native dialog
  * semantics React Aria gives Modal, so focus stays inside until it closes.
  */
-export function ReasonDialog({ trigger, title, consequence, confirm, onConfirm }: Props) {
+export function ReasonDialog({ trigger, title, consequence, confirm, onConfirm, tone = 'danger' }: Props) {
   const [reason, setReason] = useState('');
   const [error, setError] = useState<ApiProblem | null>(null);
   const [busy, setBusy] = useState(false);
@@ -67,7 +69,7 @@ export function ReasonDialog({ trigger, title, consequence, confirm, onConfirm }
                 />
                 <div className="flex flex-wrap justify-end gap-3">
                   <Button onPress={close}>Keep it</Button>
-                  <Button type="submit" variant="danger" loading={busy} isDisabled={reason.trim() === ''}>
+                  <Button type="submit" variant={tone} loading={busy} isDisabled={reason.trim() === ''}>
                     {confirm}
                   </Button>
                 </div>
