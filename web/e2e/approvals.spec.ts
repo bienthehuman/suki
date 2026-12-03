@@ -43,6 +43,10 @@ test.describe('a sales manager', () => {
     test.skip(isMobile, 'approvals are a desktop task');
     const { order, rep, close } = await pendingOrder(browser);
     expect(order.status).toBe('pending_approval');
+    await rep.goto(`/orders/${order.id}`); // the rep who placed it can't decide it
+    await expect(rep.getByText('Waiting for a sales manager.')).toBeVisible();
+    await expect(rep.getByRole('button', { name: 'Approve' })).toBeHidden();
+    await expect(rep.getByRole('region', { name: 'Customer credit now' })).toBeHidden();
 
     await page.goto('/approvals');
     const row = page
