@@ -20,8 +20,11 @@ make down    # stop (keeps data); `make reset` also deletes it
 make web        # the web client's dev server, after `make up`
 make web-check  # web: format check, lint, typecheck, unit tests, production build
 make web-fmt    # web: fix formatting
-make e2e        # Playwright with the axe gate, light and dark, desktop and phone; needs `make up` and the demo data
+make e2e        # Playwright with the axe gate, light and dark, desktop and phone, on its own database; needs `make up`
+make e2e-db     # only rebuild and seed e2e's database and start its API (`make e2e` does this first)
 ```
+
+`make e2e` never touches the dev database. It rebuilds `suki_e2e` (migrate, then the demo seed), clears e2e's own Redis cache, and starts `api-e2e`, the same API on that database (`compose.yaml`, profile `e2e`, no host port). Then Playwright runs against a production build that proxies `/api` there. Each run starts from the same data, and the reset takes about a minute. To look at what a run left behind, query `suki_e2e`, e.g. `docker compose exec mysql mysql -uroot -proot suki_e2e`.
 
 The web client's dev server proxies `/api` and `/sanctum` to the API, so the browser sees one origin, as it will in production. The style guide is at http://localhost:8281/style-guide. It's built into dev and e2e builds only.
 

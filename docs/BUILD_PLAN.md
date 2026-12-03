@@ -165,7 +165,7 @@ From the new-project playbook. Ticked as slices land.
 - [x] Health endpoint, API reference page, problem-details errors with codes, one list and pagination contract — 0.4
 - [x] Auth, RBAC (permissions in code), append-only audit log, restricted DB role — 0.3/0.5
 - [x] Security headers, rate limits on auth, secure cookies, no production secrets in the repo, demo users only in `local`/`demo` — 0.4/0.5
-- [ ] Docker Compose (DB, Redis, mail catcher), seeded demo data, one command for e2e on a fresh DB — 0.2/1.3
+- [x] Docker Compose (DB, Redis, mail catcher), seeded demo data, one command for e2e on a fresh DB (`make e2e`, database `suki_e2e`) — 0.2/1.3/2B
 
 **Delivery**
 - [x] Deploy target chosen (ADR 0007), prod stack booted in CI, release tag per gate (from `v0.1.0`), demo logins in Codespaces — 0.6. Each codespace is private to its user and rebuilt from scratch, so a nightly reset isn't needed

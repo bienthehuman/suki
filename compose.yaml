@@ -27,6 +27,31 @@ services:
       interval: 3s
       retries: 20
 
+  # The API that e2e talks to (`make e2e`): the same code as `app`, but on its own
+  # database and Redis databases, which `make e2e` rebuilds and seeds before each run,
+  # so e2e never touches the dev demo data. No host port: only the web container
+  # reaches it. --no-reload, because `artisan serve` with reloading drops environment
+  # variables it doesn't know, and the child would fall back to DB_DATABASE in .env.
+  api-e2e:
+    image: suki-app
+    profiles: [e2e]
+    command: php artisan serve --host=0.0.0.0 --port=8000 --no-reload
+    environment:
+      DB_DATABASE: suki_e2e
+      REDIS_DB: "2"
+      REDIS_CACHE_DB: "3"
+    volumes:
+      - .:/var/www
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8000/up') === false ? 1 : 0);"]
+      interval: 3s
+      retries: 20
+
   mysql:
     image: mysql:8.4
     environment:

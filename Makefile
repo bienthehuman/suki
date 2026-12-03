@@ -22,11 +22,16 @@ OPENAPI_RUN := $(COMPOSE) run --rm --no-deps -T $(DB_ENV_mysql) -e DB_DATABASE=s
 # The web client's toolchain (docker/web): Node, pnpm and Playwright's Chromium.
 WEB_RUN := $(COMPOSE) --profile web run --rm --no-deps -T web
 
+# e2e's own API (service api-e2e in compose.yaml): database suki_e2e and its own Redis
+# databases, so a run never touches the dev demo data. One-off commands run in that
+# service too, so they see the same environment.
+E2E_RUN := $(COMPOSE) --profile e2e run --rm --no-deps -T api-e2e
+
 ifeq ($(DB_ENV_$(DB)),)
 $(error Unknown DB=$(DB). Use mysql, mariadb, pgsql or sqlsrv)
 endif
 
-.PHONY: up deps image install down reset shell test unit lint fmt fmt-check stan openapi migrate fresh help web web-image web-install web-check web-fmt e2e
+.PHONY: up deps image install down reset shell test unit lint fmt fmt-check stan openapi migrate fresh help web web-image web-install web-check web-fmt e2e e2e-db
 
 # The roles must exist before the app starts: its health check pings the database
 # as the app role, so `--wait` would never finish on an empty volume.
@@ -104,8 +109,17 @@ web-check: web-install ## Format check, lint, typecheck, unit tests and a produc
 web-fmt: ## Format the web client with Prettier
 	$(WEB_RUN) pnpm format
 
-e2e: web-install ## Playwright with the axe gate, light and dark, against a production build
-	$(WEB_RUN) env CI=$(CI) pnpm e2e
+e2e: web-install e2e-db ## Playwright with the axe gate, light and dark, against a production build and e2e's own database
+	$(WEB_RUN) env CI=$(CI) API_PROXY=http://api-e2e:8000 pnpm e2e
+
+e2e-db: ## Rebuild and seed e2e's database (suki_e2e) and start its API (needs `make up` once)
+	$(COMPOSE) up -d --wait mysql redis
+	$(E2E_RUN) php artisan db:bootstrap
+	$(E2E_RUN) php artisan migrate:fresh --database=owner --force
+	$(E2E_RUN) php artisan db:seed --force
+	@# Sign-in rate limits and other cached state from the last run.
+	$(E2E_RUN) php artisan cache:clear
+	$(COMPOSE) --profile e2e up -d --wait api-e2e
 
 help:
-	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-10s %s\n", $$1, $$2}'
+	@grep -E '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-10s %s\n", $$1, $$2}'
