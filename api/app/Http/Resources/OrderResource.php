@@ -21,6 +21,7 @@ final class OrderResource extends JsonResource
             'id' => $this->id,
             'number' => $this->number,
             'customer_id' => $this->customer_id,
+            'customer_name' => $this->customer->name,
             // Where its stock is reserved and picked. A rep can change it while it is a draft.
             'warehouse_id' => $this->warehouse_id,
             'status' => $this->status,

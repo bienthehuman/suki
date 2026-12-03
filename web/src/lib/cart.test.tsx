@@ -10,10 +10,18 @@ const order = (qty: number, version: number): Order => ({
   number: 'SO-2026-000007',
   customer_id: 1,
   warehouse_id: 1,
+  customer_name: 'Demo Customer',
   status: 'draft',
   version,
   subtotal: null,
   total: null,
+  placed_by: 1,
+  submitted_at: null,
+  approved_at: null,
+  shipped_at: null,
+  cancelled_at: null,
+  rejection_reason: null,
+  cancellation_reason: null,
   lines: [{ product_id: 1, sku: 'RICE-101', name: 'Rice', unit: 'sack', qty, unit_price: null, line_total: null }],
 });
 const json = (body: unknown) =>

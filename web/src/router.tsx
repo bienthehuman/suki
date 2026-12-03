@@ -8,6 +8,7 @@ import { ErrorPage } from './pages/ErrorPage';
 import { Forbidden } from './pages/Forbidden';
 import { NotFound } from './pages/NotFound';
 import { Catalog, CartPage } from './pages/Catalog';
+import { OrderDetail, Orders } from './pages/Orders';
 import { SectionPage } from './pages/SectionPage';
 import { SignIn } from './pages/SignIn';
 
@@ -62,7 +63,7 @@ function Allowed({ anyOf, children }: { anyOf: string[]; children: ReactNode }) 
 }
 
 /** Screens that are built. The rest show which batch builds them. */
-const BUILT: Record<string, ReactNode> = { '/catalog': <Catalog /> };
+const BUILT: Record<string, ReactNode> = { '/catalog': <Catalog />, '/orders': <Orders /> };
 
 const routes: RouteObject[] = [
   { path: '/login', element: <SignIn />, errorElement: <ErrorPage /> },
@@ -78,6 +79,14 @@ const routes: RouteObject[] = [
         path: section.path.slice(1),
         element: <Allowed anyOf={section.anyOf}>{BUILT[section.path] ?? <SectionPage section={section} />}</Allowed>,
       })),
+      {
+        path: 'orders/:id',
+        element: (
+          <Allowed anyOf={['orders.view']}>
+            <OrderDetail />
+          </Allowed>
+        ),
+      },
       {
         path: 'cart',
         element: (

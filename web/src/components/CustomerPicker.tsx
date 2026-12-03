@@ -10,7 +10,15 @@ import { useDensity } from '../lib/density';
 import { cn } from '../lib/cn';
 
 /** A rep's own customers, searched on the server. Only the customers the API lets them see appear. */
-export function CustomerPicker({ value, onChange }: { value: number | null; onChange: (id: number | null) => void }) {
+export function CustomerPicker({
+  value,
+  onChange,
+  label = 'Ordering for',
+}: {
+  value: number | null;
+  onChange: (id: number | null) => void;
+  label?: string;
+}) {
   const density = useDensity();
   const [text, setText] = useState('');
   const search = useDebounced(text);
@@ -32,7 +40,7 @@ export function CustomerPicker({ value, onChange }: { value: number | null; onCh
       menuTrigger="focus"
       className="flex w-full max-w-md flex-col gap-1"
     >
-      <Label className="text-base font-medium text-fg-muted">Ordering for</Label>
+      <Label className="text-base font-medium text-fg-muted">{label}</Label>
       <div className="relative">
         <Input placeholder="Search your customers" className={cn(inputClass(density), 'pr-9')} />
         <AriaButton className="absolute inset-y-0 right-0 flex w-9 items-center justify-center text-fg-muted">

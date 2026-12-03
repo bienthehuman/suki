@@ -33,12 +33,20 @@ export type Order = {
   id: number;
   number: string;
   customer_id: number;
+  customer_name: string;
   warehouse_id: number;
   status: OrderStatus;
   /** Send it back when changing or submitting the draft. */
   version: number;
   subtotal: MoneyValue | null;
   total: MoneyValue | null;
+  placed_by: number;
+  submitted_at: string | null;
+  approved_at: string | null;
+  shipped_at: string | null;
+  cancelled_at: string | null;
+  rejection_reason: string | null;
+  cancellation_reason: string | null;
   lines: OrderLine[];
 };
 
@@ -48,6 +56,9 @@ export type OrderSummary = {
   customer_id: number;
   customer_name: string;
   status: OrderStatus;
+  /** Null while the order is a draft. */
+  total: MoneyValue | null;
+  submitted_at: string | null;
 };
 
 export type Customer = { id: number; code: string; name: string; is_on_hold: boolean; is_active: boolean };
