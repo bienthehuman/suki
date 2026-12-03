@@ -54,7 +54,15 @@ test.describe('a buyer', () => {
 
   test('keeps the cart on the server, changes it, and submits it', async ({ page, isMobile }) => {
     await page.getByRole('searchbox', { name: 'Search' }).fill('RICE-1');
+    await expect(page).toHaveURL(/q=RICE-1/);
     await page.getByRole('button', { name: /^Add /, disabled: false }).first().click();
+    // Until the first add is back from the server, that product still shows "Add".
+    await expect(
+      page
+        .getByText(/\b1 line\b/)
+        .filter({ visible: true })
+        .first(),
+    ).toBeVisible();
     await page.getByRole('button', { name: /^Add /, disabled: false }).first().click();
     let cart = await openCart(page, isMobile);
     const lines = cart.getByRole('list', { name: 'Order lines' }).getByRole('listitem');

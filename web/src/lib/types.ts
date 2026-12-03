@@ -56,7 +56,7 @@ export type OrderSummary = {
   customer_id: number;
   customer_name: string;
   status: OrderStatus;
-  /** Null while the order is a draft. */
+  /** Null until the order is submitted. */
   total: MoneyValue | null;
   submitted_at: string | null;
 };

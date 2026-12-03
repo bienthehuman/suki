@@ -39,7 +39,7 @@ function company(Warehouse $wh, OrderStatus $status = OrderStatus::Shipped): arr
     $rep = User::factory()->create(['role' => Role::SalesRep]);
     $customer = Customer::factory()->create(['sales_rep_id' => $rep->id, 'name' => 'Secret Sari-sari '.$rep->id]);
     $order = Order::factory()->create(['customer_id' => $customer->id, 'warehouse_id' => $wh->id, 'status' => $status, 'number' => 'SO-SECRET-'.$rep->id]);
-    $order->forceFill(['total' => Money::centavos(987_654)])->save();
+    $order->forceFill(['total' => Money::centavos(987_654), 'submitted_at' => '2026-01-02 03:04:05'])->save(); // as the lifecycle leaves a shipped order
     $line = OrderLine::factory()->create(['order_id' => $order->id]);
     $list = PickList::factory()->create(['order_id' => $order->id, 'warehouse_id' => $wh->id]);
     $pickLine = PickListLine::factory()->create(['pick_list_id' => $list->id, 'order_line_id' => $line->id]);
@@ -203,7 +203,7 @@ it('lists orders newest first, filtered, a page at a time, with no lines', funct
     $page = $get('limit=3');
     expect($page->json('data.*.id'))->toBe([$more[2], $more[1], $more[0]])->and($ids('limit=3&cursor='.$page->json('meta.next_cursor')))->toBe([$first]);
     expect($get('status=shipped')->json('data.0'))->toBe(['id' => $first, 'number' => $this->a['order']->number, 'customer_id' => $this->a['customer']->id, 'customer_name' => $this->a['customer']->name,
-        'status' => 'shipped', 'total' => ['amount' => 987_654, 'formatted' => '₱9,876.54'], 'placed_by' => $this->a['order']->placed_by, 'submitted_at' => null])
+        'status' => 'shipped', 'total' => ['amount' => 987_654, 'formatted' => '₱9,876.54'], 'placed_by' => $this->a['order']->placed_by, 'submitted_at' => '2026-01-02T03:04:05Z'])
         ->and($get('status=draft')->json('data.0.total'))->toBeNull();
     foreach (['status=lost', 'limit=0', 'limit=101', 'customer_id=x', 'cursor=x'] as $bad) {
         $get($bad)->assertStatus(422);

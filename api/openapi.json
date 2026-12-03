@@ -4443,7 +4443,7 @@
                             "object",
                             "null"
                         ],
-                        "description": "Null while the order is a draft.",
+                        "description": "Null until the order is submitted.",
                         "properties": {
                             "amount": {
                                 "type": "integer"
@@ -4462,7 +4462,7 @@
                             "object",
                             "null"
                         ],
-                        "description": "Null while the order is a draft.",
+                        "description": "Null until the order is submitted.",
                         "properties": {
                             "amount": {
                                 "type": "integer"
@@ -4581,7 +4581,7 @@
                             "object",
                             "null"
                         ],
-                        "description": "Null while the order is a draft.",
+                        "description": "Null until the order is submitted.",
                         "properties": {
                             "amount": {
                                 "type": "integer"
