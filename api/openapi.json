@@ -2,7 +2,7 @@
     "openapi": "3.1.2",
     "info": {
         "title": "Suki API reference",
-        "version": "0.9.0",
+        "version": "0.10.0",
         "description": "B2B ordering and inventory API. Every error is an RFC 9457 problem: `{type, title, status, detail, errors}`. Lists use cursor pagination: `?cursor=&limit=` returns `{data, meta: {next_cursor, prev_cursor, limit}}`. See docs/API.md in the repository."
     },
     "servers": [
@@ -4424,6 +4424,9 @@
                     "customer_id": {
                         "type": "integer"
                     },
+                    "customer_name": {
+                        "type": "string"
+                    },
                     "warehouse_id": {
                         "type": "integer",
                         "description": "Where its stock is reserved and picked. A rep can change it while it is a draft."
@@ -4440,7 +4443,7 @@
                             "object",
                             "null"
                         ],
-                        "description": "Null while the order is a draft.",
+                        "description": "Null until the order is submitted.",
                         "properties": {
                             "amount": {
                                 "type": "integer"
@@ -4459,7 +4462,7 @@
                             "object",
                             "null"
                         ],
-                        "description": "Null while the order is a draft.",
+                        "description": "Null until the order is submitted.",
                         "properties": {
                             "amount": {
                                 "type": "integer"
@@ -4523,6 +4526,7 @@
                     "id",
                     "number",
                     "customer_id",
+                    "customer_name",
                     "warehouse_id",
                     "status",
                     "version",
@@ -4577,7 +4581,7 @@
                             "object",
                             "null"
                         ],
-                        "description": "Null while the order is a draft.",
+                        "description": "Null until the order is submitted.",
                         "properties": {
                             "amount": {
                                 "type": "integer"

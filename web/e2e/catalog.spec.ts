@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { apiAs, cancelOrder, emptyCart } from './api';
 import { session } from './roles';
 
 // The cart is the company's draft order, so each project orders for its own company:
@@ -7,35 +8,6 @@ import { session } from './roles';
 test.describe.configure({ mode: 'serial' });
 
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
-
-/**
- * The API as this page's signed-in user. Sanctum recognises the web app by its Referer
- * (a same-origin GET has no Origin), and writes need the XSRF token.
- */
-async function apiAs(page: Page) {
-  const headers = {
-    Referer: page.url(),
-    Accept: 'application/json',
-    'X-XSRF-TOKEN': decodeURIComponent(
-      (await page.context().cookies()).find((c) => c.name === 'XSRF-TOKEN')?.value ?? '',
-    ),
-  };
-  return {
-    get: async (path: string) => (await page.request.get(`/api/v1${path}`, { headers })).json(),
-    post: (path: string, data: unknown) => page.request.post(`/api/v1${path}`, { data, headers }),
-  };
-}
-
-/** Cancels whatever the test left, a draft or a submitted order, so reruns start clean. */
-async function cleanUp(page: Page, customerId?: string | null) {
-  const api = await apiAs(page);
-  const filter = customerId ? `&customer_id=${customerId}` : '';
-  for (const status of ['draft', 'approved', 'pending_approval']) {
-    for (const o of (await api.get(`/orders?status=${status}${filter}`)).data) {
-      await api.post(`/orders/${o.id}/cancel`, { reason: 'e2e clean-up' });
-    }
-  }
-}
 
 /** The cart: beside the catalog from 1280px, on its own page on a phone. */
 async function openCart(page: Page, isMobile: boolean) {
@@ -48,7 +20,7 @@ test.describe('a buyer', () => {
 
   test.beforeEach(async ({ page }) => {
     await page.goto('/catalog');
-    await cleanUp(page);
+    await emptyCart(page);
     await page.reload();
   });
 
@@ -82,7 +54,15 @@ test.describe('a buyer', () => {
 
   test('keeps the cart on the server, changes it, and submits it', async ({ page, isMobile }) => {
     await page.getByRole('searchbox', { name: 'Search' }).fill('RICE-1');
+    await expect(page).toHaveURL(/q=RICE-1/);
     await page.getByRole('button', { name: /^Add /, disabled: false }).first().click();
+    // Until the first add is back from the server, that product still shows "Add".
+    await expect(
+      page
+        .getByText(/\b1 line\b/)
+        .filter({ visible: true })
+        .first(),
+    ).toBeVisible();
     await page.getByRole('button', { name: /^Add /, disabled: false }).first().click();
     let cart = await openCart(page, isMobile);
     const lines = cart.getByRole('list', { name: 'Order lines' }).getByRole('listitem');
@@ -107,7 +87,7 @@ test.describe('a buyer', () => {
     await cart.getByRole('button', { name: 'Submit order' }).click();
     await expect(cart.getByText(/^Order SO-\d{4}-\d{6} submitted\.$/)).toBeVisible();
     await expect(cart.getByText(/₱[\d,]+\.\d\d/)).toBeVisible(); // the total, as the API formatted it
-    await cleanUp(page);
+    await cancelOrder(page, ((await cart.getByText(/^Order SO-/).innerText()).match(/SO-\d{4}-\d{6}/) ?? [''])[0]);
   });
 
   test('fixes a line the warehouse is short of, from the error itself', async ({ page, isMobile }) => {
@@ -137,7 +117,7 @@ test.describe('a buyer', () => {
 
     await cart.getByRole('button', { name: 'Submit order' }).click();
     await expect(cart.getByText(/submitted\.$/)).toBeVisible();
-    await cleanUp(page);
+    await cancelOrder(page, ((await cart.getByText(/^Order SO-/).innerText()).match(/SO-\d{4}-\d{6}/) ?? [''])[0]);
   });
 });
 
@@ -146,7 +126,7 @@ test.describe('an emptied cart', () => {
 
   test('cancels the draft, since an order needs at least one line', async ({ page, isMobile }) => {
     await page.goto('/catalog');
-    await cleanUp(page);
+    await emptyCart(page);
     await page.reload();
     await page.getByRole('button', { name: /^Add /, disabled: false }).first().click();
     const cart = await openCart(page, isMobile);
@@ -172,7 +152,7 @@ test.describe('a sales rep', () => {
     await page.getByRole('option', { name: /Balintawak Wholesale/ }).click();
     await expect(page).toHaveURL(/customer=\d+/);
     const customerId = new URL(page.url()).searchParams.get('customer');
-    await cleanUp(page, customerId);
+    await emptyCart(page, customerId);
     await page.reload();
     await expect(page.getByRole('grid', { name: 'Products' }).getByText('RICE-101')).toBeVisible();
 
@@ -181,6 +161,6 @@ test.describe('a sales rep', () => {
     await expect(cart.getByRole('list', { name: 'Order lines' }).getByRole('listitem')).toHaveCount(1);
     const draft = (await (await apiAs(page)).get(`/orders?status=draft&customer_id=${customerId}`)).data[0];
     expect(draft.customer_name).toBe('Balintawak Wholesale');
-    await cleanUp(page, customerId);
+    await emptyCart(page, customerId);
   });
 });

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Resources;
 
-use App\Domain\Orders\OrderStatus;
 use App\Models\Order;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -25,8 +24,8 @@ final class OrderSummaryResource extends JsonResource
             'customer_id' => $this->customer_id,
             'customer_name' => $this->customer->name,
             'status' => $this->status,
-            /** @var array{amount: int, formatted: string}|null Null while the order is a draft. */
-            'total' => $this->status === OrderStatus::Draft ? null : $this->total->jsonSerialize(),
+            /** @var array{amount: int, formatted: string}|null Null until the order is submitted. */
+            'total' => $this->submitted_at === null ? null : $this->total->jsonSerialize(),
             'placed_by' => $this->placed_by,
             'submitted_at' => $this->submitted_at?->toIso8601ZuluString(),
         ];

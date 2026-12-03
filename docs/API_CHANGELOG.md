@@ -4,6 +4,11 @@ Every change to the published contract (`api/openapi.json`) gets an entry here. 
 
 Until v1 ships, minor versions may break. After that, `/api/v1` only grows.
 
+## 0.10.0 (2026-12-04)
+
+- `OrderResource` gains `customer_name`, as the order list already has, so a buyer's order page can name the customer.
+- An order's `subtotal` and `total` are null until it is submitted, not only while it is a draft: a draft cancelled before submit was never priced, and showed `0.00`.
+
 ## 0.9.0 (2026-12-02)
 
 - `GET /transfers`, `GET /transfers/{id}`, `POST /transfers`, `POST /transfers/{id}/ship`, `/receive`, `/cancel`.
