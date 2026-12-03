@@ -67,6 +67,8 @@ export function useSetCart(customerId: number | null) {
         await api<{ data: Order }>('PUT', `/orders/${current.id}/lines`, { version: current.version, lines: next })
       ).data;
     },
+    // A read that started before this change would land after it and show the old cart.
+    onMutate: () => client.cancelQueries({ queryKey: key }),
     onSuccess: (order) => client.setQueryData(key, order),
     onError: (error) => {
       // Someone else changed the draft: show theirs. The page says what happened.
@@ -87,6 +89,7 @@ export function useSubmitCart(customerId: number | null) {
         throw new ApiProblem(409, 'invalid-transition', 'Nothing to submit', 'The cart is empty.', {});
       return (await api<{ data: Order }>('POST', `/orders/${current.id}/submit`, { version: current.version })).data;
     },
+    onMutate: () => client.cancelQueries({ queryKey: key }),
     onSuccess: () => {
       client.setQueryData(key, null); // submitted: no draft any more
       void client.invalidateQueries({ queryKey: ['orders'] });
