@@ -162,7 +162,7 @@ Keys are scoped per user and kept for 7 days.
 | `GET /api/v1/imports/{id}` **(new, v1)** | Admin | Progress and error-report download |
 | `GET /api/v1/reports/{sales-by-customer,ar-aging,low-stock}` **(new, v1)** | Admin, sales manager | |
 | `GET /api/v1/audit-logs?subject_type=&subject_id=` **(new, v1)** | Admin | |
-| `GET/POST/PUT /api/v1/users` **(new)** | Admin | |
+| `GET/POST/PUT /api/v1/users[/{id}]` **(new)** | Admin | Accounts, staff and buyers. List filters: `search` (name, email), `role`, `is_active`. Created with a password of at least 12 characters for the admin to pass on; a buyer needs `customer_id`, warehouse staff `warehouse_id`. A buyer stays a buyer of the same company, and staff can't become buyers. Deactivating or a new password signs the account out everywhere. One admin always stays active, and an admin can't deactivate or re-role themselves |
 | `GET /api/v1` **(new)** | Public | API name, version and reference link |
 | `GET /problems/{slug}` **(new)** | Public | Describes a problem type (what each error `type` URI resolves to) |
 | `GET /up` | Public | Health check (Laravel default), including a database ping |

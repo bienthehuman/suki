@@ -77,7 +77,7 @@ Agreed in the PoC review (2026-12-02): orders go to a chosen warehouse, and stoc
 |---|---|
 | 2A Web shell | Three PRs. **2A.1 ✓** Vite app, design tokens, components, style-guide page, axe gate in Playwright (light and dark, desktop and phone), CI jobs `web` and `e2e`. **2A.2 ✓** Sign-in, layout and start page per role, density per role, 403, 404 and error pages; e2e signs in as each role. **2A.3 ✓** The production stack serves the built app from the API's origin, with its own CSP; e2e signs in as each role against it |
 | 2B Customer and sales ✓ | Three PRs. **2B.1** Catalog with resolved prices, the cart as a server draft, submit with short-line fixes. **2B.2** Order list, details, cancel with a reason. **2B.3** Sales-manager approval queue with the customer's credit, approve and reject; customer holds |
-| 2C Warehouse and admin | Warehouse dashboard (pick lists, receive, count); admin for products, price lists, users, stock corrections |
+| 2C Warehouse and admin | Six PRs. **2C.1 ✓** Pick lists: claim, scan, pack and ship. **2C.2 ✓** Stock, receiving, counts, and shipping and receiving transfers. **2C.3 ✓** Admin for products, price lists and warehouses. **2C.4 ✓** Stock corrections (adjust, reverse) and planning or cancelling transfers. **2C.5 ✓** Users, with their endpoints. **2C.6** Creating and editing customers, and assigning pick lists |
 | 2D Back office | Queued CSV import with error report (**11**), PDF invoices, low-stock alerts, audit-log viewer, returns |
 | 2E Reports and warehouse API | Sales by customer and month, AR aging, low stock; `ReportQueries` per dialect with the identical-results test; `--plan` output; idempotency middleware; warehouse endpoints hardened (**9**, **10**) |
 | 2F Ship it | Playwright customer flow (**12**) and a run per role, README, guarantees section, ADRs final, `DEPLOY.md`, demo video, CI badges, coverage for `Actions/` |
@@ -199,7 +199,7 @@ Ideas that came up and don't belong in a current slice.
 | Amend an approved order's lines (re-reserve the difference) | D4 resolution path | v1 (2B) |
 | Credit exposure at submit, for the approver (today: only in the audit row) | 1.7a | v1 (2B), with the approval queue; the current exposure is on `GET /customers/{id}` |
 | ~~The pick list index runs a query per list for its lines~~ done | 1.8a | 1.8b |
-| Endpoints for users, and for creating and editing customers | 1.8b | 2C, with their screens |
+| Endpoints for users, and for creating and editing customers | 1.8b | Users done in 2C.5; customers in 2C.6 |
 | Order status history beyond the timestamps on the order | 1.7a | v1 (2D), with the audit viewer |
 | Stale-pending report: orders waiting for approval more than N hours | ADR 0002 | v1 (2E) |
 | VAT line on orders and invoices | D12 | After v1 |

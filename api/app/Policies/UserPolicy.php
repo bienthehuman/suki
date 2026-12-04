@@ -10,6 +10,11 @@ use App\Models\User;
 /** What a role may do (docs/RBAC.md). */
 final class UserPolicy
 {
+    public function viewAny(User $user): bool
+    {
+        return $user->hasPermission(Permission::UsersManage);
+    }
+
     public function manage(User $user): bool
     {
         return $user->hasPermission(Permission::UsersManage);

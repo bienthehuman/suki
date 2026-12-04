@@ -4,6 +4,10 @@ Every change to the published contract (`api/openapi.json`) gets an entry here. 
 
 Until v1 ships, minor versions may break. After that, `/api/v1` only grows.
 
+## 0.14.0 (2026-12-04)
+
+- `GET /users`, `POST /users` and `PUT /users/{id}` (admins): list, add and change accounts, with `AccountResource`. Non-admins get 403 before the body is validated.
+
 ## 0.13.0 (2026-12-04)
 
 - `GET /stock-levels` takes `product_id`: one product's stock in each warehouse, for its history page.

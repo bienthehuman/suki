@@ -20,6 +20,7 @@ use App\Actions\Stock\RecordCount;
 use App\Actions\Stock\ReleaseStock;
 use App\Actions\Stock\ReserveStock;
 use App\Actions\Stock\ReverseMovement;
+use App\Actions\Users\UpdateUser;
 use App\Domain\Money;
 use App\Domain\Orders\OrderStatus;
 use App\Domain\Stock\InsufficientStock;
@@ -184,6 +185,13 @@ final class Scenarios
     public static function act(string $action, int $id, int $user, mixed ...$more): void
     {
         app("App\\Actions\\{$action}")->handle($id, ...[...$more, User::query()->findOrFail($user)]);
+    }
+
+    /** One admin deactivates another: what a lockout race looks like. */
+    public static function deactivate(int $user, int $actor): void
+    {
+        $target = User::query()->findOrFail($user);
+        app(UpdateUser::class)->handle($user, ['name' => $target->name, 'email' => $target->email, 'role' => $target->role, 'warehouse_id' => null, 'is_active' => false, 'password' => null], User::query()->findOrFail($actor));
     }
 
     public static function invoiceAndVoid(int $order, int $user, int $times): void
