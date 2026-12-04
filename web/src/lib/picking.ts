@@ -54,7 +54,22 @@ export function usePicking(list: Pick<PickList, 'id' | 'order_id'>) {
     pack: useMutation({ mutationFn: () => post(`/orders/${list.order_id}/pack`), onSuccess: done }),
     unpack: useMutation({ mutationFn: () => post(`/orders/${list.order_id}/unpack`), onSuccess: done }),
     ship: useMutation({ mutationFn: () => post(`/orders/${list.order_id}/ship`), onSuccess: done }),
+    /** A manager gives the list to a picker, taking it from whoever had it. */
+    assign: useMutation({
+      mutationFn: (userId: number) => post(`/pick-lists/${list.id}/assign`, { user_id: userId }),
+      onSuccess: done,
+    }),
   };
+}
+
+/** Who a list can be given to: its warehouse's active staff. Managers and admins only. */
+export function usePickers(listId: number, enabled: boolean) {
+  return useQuery({
+    queryKey: ['pick-lists', 'pickers', listId],
+    queryFn: async () =>
+      (await api<{ data: { id: number; name: string }[] }>('GET', `/pick-lists/${listId}/pickers`)).data,
+    enabled,
+  });
 }
 
 export const remaining = (l: { qty_to_pick: number; qty_picked: number }) => l.qty_to_pick - l.qty_picked;

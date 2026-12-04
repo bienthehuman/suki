@@ -6,6 +6,7 @@ import { Badge } from '../components/Badge';
 import { Banner } from '../components/Banner';
 import { Button } from '../components/Button';
 import { CreditSummary } from '../components/CreditSummary';
+import { CustomerDialog, useReps } from '../components/CustomerDialog';
 import { DataTable, type ColumnDef } from '../components/DataTable';
 import { EmptyState } from '../components/EmptyState';
 import { Money } from '../components/Money';
@@ -15,8 +16,10 @@ import { inputClass } from '../components/TextField';
 import { ApiProblem } from '../lib/api';
 import { can, useMe } from '../lib/auth';
 import { cn } from '../lib/cn';
+import { usePriceLists } from '../lib/admin';
 import { useCustomer, useCustomers, useHold } from '../lib/customers';
 import { useDensity } from '../lib/density';
+import { useWarehouses } from '../lib/stock';
 import { usePageTitle } from '../lib/title';
 import type { Customer } from '../lib/types';
 import { useDebounced } from '../lib/useDebounced';
@@ -31,6 +34,8 @@ export function Customers() {
   const search = useDebounced(text.trim());
   const onHold = params.get('on_hold') === '1';
   const customers = useCustomers(search, onHold);
+  const me = useMe().data;
+  const manage = me !== null && me !== undefined && can(me, 'customers.manage');
 
   const columns: ColumnDef<Customer>[] = [
     { id: 'code', label: 'Code', render: (c) => <code className="font-mono text-sm whitespace-nowrap">{c.code}</code> },
@@ -66,9 +71,14 @@ export function Customers() {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-xl font-semibold">Customers</h1>
-        <p className="text-fg-muted">Credit as it stands now: the limit, what is open against it, and what is left.</p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-xl font-semibold">Customers</h1>
+          <p className="text-fg-muted">
+            Credit as it stands now: the limit, what is open against it, and what is left.
+          </p>
+        </div>
+        {manage && <CustomerDialog customer={null} />}
       </div>
       <div className="flex flex-wrap items-end gap-4">
         <SearchField
@@ -180,6 +190,7 @@ export function CustomerDetail() {
 
   const c = customer.data;
   const mayHold = me !== null && me !== undefined && can(me, 'customers.hold');
+  const manage = me !== null && me !== undefined && can(me, 'customers.manage');
 
   return (
     <div className="flex flex-col gap-6">
@@ -192,26 +203,34 @@ export function CustomerDetail() {
           <h1 className="text-xl font-semibold">{c.name}</h1>
           <code className="font-mono text-sm text-fg-subtle">{c.code}</code>
         </div>
-        {mayHold &&
-          (c.is_on_hold ? (
-            <ReasonDialog
-              trigger={<Button>Release hold</Button>}
-              title={`Release the hold on ${c.name}?`}
-              consequence="Their next orders are approved automatically again, as long as they are within the credit limit."
-              confirm="Release hold"
-              tone="primary"
-              onConfirm={(reason) => release.mutateAsync(reason)}
-            />
-          ) : (
-            <ReasonDialog
-              trigger={<Button variant="danger">Put on hold</Button>}
-              title={`Put ${c.name} on hold?`}
-              consequence="Their next orders wait for a sales manager, whatever their credit. Orders already approved carry on."
-              confirm="Put on hold"
-              onConfirm={(reason) => hold.mutateAsync(reason)}
-            />
-          ))}
+        <div className="flex flex-wrap gap-3">
+          {manage && <CustomerDialog customer={c} />}
+          {mayHold &&
+            (c.is_on_hold ? (
+              <ReasonDialog
+                trigger={<Button>Release hold</Button>}
+                title={`Release the hold on ${c.name}?`}
+                consequence="Their next orders are approved automatically again, as long as they are within the credit limit."
+                confirm="Release hold"
+                tone="primary"
+                onConfirm={(reason) => release.mutateAsync(reason)}
+              />
+            ) : (
+              <ReasonDialog
+                trigger={<Button variant="danger">Put on hold</Button>}
+                title={`Put ${c.name} on hold?`}
+                consequence="Their next orders wait for a sales manager, whatever their credit. Orders already approved carry on."
+                confirm="Put on hold"
+                onConfirm={(reason) => hold.mutateAsync(reason)}
+              />
+            ))}
+        </div>
       </div>
+      {!c.is_active && (
+        <Banner tone="info" title="Inactive.">
+          Their buyers can't sign in.
+        </Banner>
+      )}
       {c.is_on_hold && (
         <Banner tone="warning" title="On hold.">
           {c.hold_reason ?? 'New orders wait for a sales manager.'}
@@ -224,7 +243,45 @@ export function CustomerDetail() {
         <CreditSummary customer={c} />
         <p className="text-sm text-fg-muted">Payment terms: {c.payment_terms_days} days.</p>
       </section>
+      {manage && <Account customer={c} />}
       <Link to={`/orders?customer=${c.id}`}>See their orders</Link>
     </div>
+  );
+}
+
+/** Who looks after them, what they pay and where their orders go. Read from admin-only lists. */
+function Account({ customer: c }: { customer: Customer }) {
+  const reps = useReps();
+  const lists = usePriceLists();
+  const warehouses = useWarehouses();
+  const rep =
+    c.sales_rep_id === null
+      ? 'No rep'
+      : (reps.data?.find((r) => r.id === c.sales_rep_id)?.name ?? 'A rep no longer active');
+  const list =
+    c.price_list_id === null ? 'Base prices' : (lists.data?.find((l) => l.id === c.price_list_id)?.name ?? '');
+  const home =
+    c.warehouse_id === null
+      ? 'The first active one'
+      : (warehouses.data?.find((w) => w.id === c.warehouse_id)?.name ?? '');
+
+  return (
+    <section aria-labelledby="account-heading" className="flex flex-col gap-3">
+      <h2 id="account-heading" className="text-lg font-semibold">
+        Account
+      </h2>
+      <dl className="grid gap-x-8 gap-y-3 sm:grid-cols-3">
+        {[
+          ['Sales rep', rep],
+          ['Price list', list],
+          ['Home warehouse', home],
+        ].map(([term, value]) => (
+          <div key={term} className="flex flex-col">
+            <dt className="text-sm text-fg-muted">{term}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   );
 }

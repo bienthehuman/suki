@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\V1;
 
 use App\Actions\Credit\CreditExposure;
+use App\Actions\Customers\CreateCustomer;
 use App\Actions\Customers\CustomerAccess;
 use App\Actions\Customers\HoldCustomer;
 use App\Actions\Customers\ReleaseHold;
+use App\Actions\Customers\UpdateCustomer;
 use App\Domain\Orders\InvalidTransition;
 use App\Http\Controllers\Controller;
 use App\Http\Pagination\CursorPage;
+use App\Http\Requests\Customers\CustomerRequest;
 use App\Http\Requests\Customers\ListCustomersRequest;
 use App\Http\Requests\Orders\ReasonRequest;
 use App\Http\Resources\CreditResource;
@@ -62,6 +65,31 @@ final class CustomerController extends Controller
     public function show(Request $request, int $customer, CustomerAccess $access, CreditExposure $credit): CustomerResource
     {
         return $this->withCredit($access->find($this->actor($request), $customer, 'view'), $credit);
+    }
+
+    /**
+     * Add a customer. Admin only.
+     *
+     * `credit_limit` is in centavos. The rep must be an active sales rep. Without a price list they pay base prices; without a home warehouse their orders go to the first active one.
+     *
+     * @throws AuthorizationException
+     */
+    public function store(CustomerRequest $request, CreateCustomer $create, CreditExposure $credit): JsonResponse
+    {
+        return $this->withCredit($create->handle($request->customer(), $this->actor($request)), $credit)->response()->setStatusCode(201);
+    }
+
+    /**
+     * Change a customer. Admin only.
+     *
+     * Holds have their own endpoints. A new credit limit applies to the next submit; orders already submitted keep their prices and warehouse. Deactivating signs the customer's buyers out.
+     *
+     * @throws AuthorizationException
+     * @throws ModelNotFoundException
+     */
+    public function update(CustomerRequest $request, int $customer, UpdateCustomer $update, CreditExposure $credit): CustomerResource
+    {
+        return $this->withCredit($update->handle($customer, [...$request->customer(), 'is_active' => $request->boolean('is_active')], $this->actor($request)), $credit);
     }
 
     /**

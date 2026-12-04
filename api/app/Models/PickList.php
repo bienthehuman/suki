@@ -22,6 +22,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon $created_at
  * @property Carbon|null $voided_at
  * @property-read Order $order
+ * @property-read User|null $assignee
  */
 #[Fillable(['order_id', 'warehouse_id', 'status', 'created_at'])]
 class PickList extends Model
@@ -35,6 +36,12 @@ class PickList extends Model
     public function lines(): HasMany
     {
         return $this->hasMany(PickListLine::class);
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function assignee(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'assigned_to');
     }
 
     /** @return BelongsTo<Order, $this> */

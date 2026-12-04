@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, ScanBarcode, Undo2 } from 'lucide-react';
+import { ArrowLeft, Check, ScanBarcode, Undo2, UserRoundPen } from 'lucide-react';
 import { useRef, useState, type FormEvent } from 'react';
 import { Form, Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
@@ -6,13 +6,15 @@ import { Badge } from '../components/Badge';
 import { Banner } from '../components/Banner';
 import { Button } from '../components/Button';
 import { EmptyState } from '../components/EmptyState';
+import { FormDialog } from '../components/FormDialog';
 import { QuantityField } from '../components/QuantityField';
+import { SelectField } from '../components/SelectField';
 import { Skeleton } from '../components/Skeleton';
 import { StatusBadge } from '../components/StatusBadge';
 import { TextField } from '../components/TextField';
 import { ApiProblem } from '../lib/api';
 import { can, useMe } from '../lib/auth';
-import { remaining, units, usePickList, usePickLists, usePicking, type ListFilter } from '../lib/picking';
+import { remaining, units, usePickers, usePickList, usePickLists, usePicking, type ListFilter } from '../lib/picking';
 import { usePageTitle } from '../lib/title';
 import type { PickList, PickListLine } from '../lib/types';
 import { NotFound } from './NotFound';
@@ -150,6 +152,7 @@ function ListCard({ list, claimable }: { list: PickList; claimable: boolean }) {
       </div>
       <p className="text-fg-muted">
         {list.lines.length === 1 ? '1 line' : `${list.lines.length} lines`}, {picked} of {units} units picked
+        {list.assignee_name !== null && `, ${list.assignee_name}`}
       </p>
       {claimable && (
         <Button
@@ -207,6 +210,7 @@ export function PickListDetail() {
   const l = list.data;
   const mine = me !== undefined && me !== null && l.assigned_to === me.id;
   const worker = me !== undefined && me !== null && can(me, 'pick_lists.work');
+  const assigner = me !== undefined && me !== null && can(me, 'pick_lists.assign');
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-5">
@@ -221,11 +225,61 @@ export function PickListDetail() {
         </h1>
         <StatusBadge subject="order" status={l.order_status} />
       </div>
-      <p className="text-fg-muted">
-        {l.assigned_to === null ? 'Nobody is picking it yet.' : mine ? 'Assigned to you.' : 'Another picker has it.'}
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-fg-muted">
+          {l.assigned_to === null
+            ? 'Nobody is picking it yet.'
+            : mine
+              ? 'Assigned to you.'
+              : `${l.assignee_name ?? 'Another picker'} has it.`}
+        </p>
+        {assigner && l.status === 'open' && <AssignDialog list={l} />}
+      </div>
       <Work list={l} mine={mine} worker={worker} />
     </div>
+  );
+}
+
+/** A manager gives the list to one of its warehouse's pickers, taking it from whoever had it. */
+function AssignDialog({ list }: { list: PickList }) {
+  const [open, setOpen] = useState(false);
+  const pickers = usePickers(list.id, open);
+  const { assign } = usePicking(list);
+  const [picker, setPicker] = useState<number | null>(null);
+  const options = (pickers.data ?? []).map((p) => ({ id: p.id, label: p.name }));
+
+  return (
+    <FormDialog
+      trigger={
+        <Button icon={<UserRoundPen aria-hidden className="size-4" />}>
+          {list.assigned_to === null ? 'Assign' : 'Reassign'}
+        </Button>
+      }
+      title={`Assign ${list.order_number}`}
+      submit="Assign"
+      onOpen={() => {
+        setOpen(true);
+        setPicker(list.assigned_to);
+      }}
+      onSubmit={() => assign.mutateAsync(picker ?? 0)}
+    >
+      {(problem) => (
+        <>
+          {pickers.isSuccess && options.length === 0 ? (
+            <Banner tone="warning" title="Nobody works in this list's warehouse." />
+          ) : (
+            <SelectField
+              label="Picker"
+              value={picker}
+              onChange={setPicker}
+              options={options}
+              error={problem?.field('user_id')}
+              hint={list.assigned_to === null ? undefined : 'Whatever they picked stays picked.'}
+            />
+          )}
+        </>
+      )}
+    </FormDialog>
   );
 }
 

@@ -9,6 +9,7 @@ use App\Actions\PickLists\ClaimPickList;
 use App\Actions\PickLists\PickListAccess;
 use App\Actions\PickLists\RecordPick;
 use App\Actions\PickLists\UnpickLine;
+use App\Auth\Role;
 use App\Domain\Orders\AlreadyClaimed;
 use App\Domain\Orders\BarcodeMismatch;
 use App\Domain\Orders\InvalidTransition;
@@ -19,6 +20,7 @@ use App\Http\Requests\PickLists\ListRequest;
 use App\Http\Requests\PickLists\PickRequest;
 use App\Http\Resources\PickListResource;
 use App\Models\PickList;
+use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
@@ -40,7 +42,7 @@ final class PickListController extends Controller
 
         Gate::authorize('viewAny', PickList::class);
 
-        $lists = $access->visible($actor)->with(['order', 'lines.orderLine.product']);
+        $lists = $access->visible($actor)->with(['order', 'assignee', 'lines.orderLine.product']);
 
         if ($request->has('status')) {
             $lists->where('status', $request->string('status')->toString());
@@ -89,6 +91,23 @@ final class PickListController extends Controller
     public function assign(AssignRequest $request, int $list, AssignPickList $assign): PickListResource
     {
         return new PickListResource($assign->handle($list, $request->integer('user_id'), $this->actor($request)));
+    }
+
+    /**
+     * Who a list can be given to: the active warehouse staff of its warehouse, by name.
+     *
+     * @response array{data: list<array{id: int, name: string}>}
+     *
+     * @throws AuthorizationException
+     * @throws ModelNotFoundException
+     */
+    public function pickers(Request $request, int $list, PickListAccess $access): JsonResponse
+    {
+        $found = $access->find($this->actor($request), $list, 'assign');
+        $pickers = User::query()->where('role', Role::Warehouse)->where('warehouse_id', $found->warehouse_id)->where('is_active', true)
+            ->orderBy('name')->orderBy('id')->get(['id', 'name']);
+
+        return response()->json(['data' => $pickers->map(fn (User $u): array => ['id' => $u->id, 'name' => $u->name])->values()]);
     }
 
     /**

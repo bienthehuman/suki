@@ -72,6 +72,11 @@ export type Customer = {
   is_on_hold: boolean;
   hold_reason: string | null;
   payment_terms_days: number;
+  sales_rep_id: number | null;
+  /** Null: they pay base prices. */
+  price_list_id: number | null;
+  /** Their home warehouse; null: the first active one. */
+  warehouse_id: number | null;
   credit_limit: MoneyValue;
   /** Open orders plus unpaid invoices. */
   exposure: MoneyValue;
@@ -102,6 +107,7 @@ export type PickList = {
   status: 'open' | 'picked' | 'voided';
   /** The picker's user id; null until claimed or assigned. */
   assigned_to: number | null;
+  assignee_name: string | null;
   lines: PickListLine[];
 };
 

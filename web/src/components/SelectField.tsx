@@ -31,7 +31,7 @@ export function SelectField<K extends string | number>({
   onChange: (id: K) => void;
   options: SelectOption<K>[];
   error?: string | undefined;
-  hint?: string;
+  hint?: string | undefined;
 }) {
   const density = useDensity();
   return (
