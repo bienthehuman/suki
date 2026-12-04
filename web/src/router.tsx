@@ -14,6 +14,9 @@ import { CustomerDetail, Customers } from './pages/Customers';
 import { PickListDetail, PickLists } from './pages/PickLists';
 import { Stock, StockEntry } from './pages/Stock';
 import { TransferDetail, Transfers } from './pages/Transfers';
+import { PriceListDetail, PriceLists } from './pages/admin/PriceLists';
+import { Products } from './pages/admin/Products';
+import { Warehouses } from './pages/admin/Warehouses';
 import { SectionPage } from './pages/SectionPage';
 import { SignIn } from './pages/SignIn';
 
@@ -76,6 +79,9 @@ const BUILT: Record<string, ReactNode> = {
   '/pick-lists': <PickLists />,
   '/stock': <Stock />,
   '/transfers': <Transfers />,
+  '/products': <Products />,
+  '/price-lists': <PriceLists />,
+  '/warehouses': <Warehouses />,
 };
 
 const routes: RouteObject[] = [
@@ -137,6 +143,14 @@ const routes: RouteObject[] = [
         element: (
           <Allowed anyOf={['transfers.manage', 'transfers.ship']}>
             <TransferDetail />
+          </Allowed>
+        ),
+      },
+      {
+        path: 'price-lists/:id',
+        element: (
+          <Allowed anyOf={['price_lists.manage']}>
+            <PriceListDetail />
           </Allowed>
         ),
       },

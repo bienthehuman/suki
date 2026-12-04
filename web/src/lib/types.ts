@@ -12,6 +12,8 @@ export type Product = {
   is_active: boolean;
   /** Units that can be ordered now in the order's warehouse (D21). Left out when no warehouse applies. */
   available?: number;
+  /** Staff only. */
+  reorder_point?: number;
   price?: MoneyValue;
   tiers?: { min_qty: number; unit_price: MoneyValue }[];
 };
@@ -145,4 +147,15 @@ export type Transfer = {
   cancelled_at: string | null;
   /** Left out of the list. */
   lines?: TransferLine[];
+};
+
+export type PriceList = { id: number; name: string; is_active: boolean };
+
+export type PriceListItem = {
+  id: number;
+  product_id: number;
+  sku: string;
+  name: string;
+  min_qty: number;
+  unit_price: MoneyValue;
 };
