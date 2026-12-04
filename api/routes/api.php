@@ -27,6 +27,10 @@ Route::middleware('throttle:login')->group(function () {
     Route::post('auth/tokens', [DeviceTokenController::class, 'store'])->name('v1.auth.tokens.store');
 });
 
+// Opened from a signed, expiring link (GET invoices/{id}/pdf), so no login: the signature is the permission.
+Route::get('invoices/{invoice}/pdf/file', [InvoiceController::class, 'pdfFile'])
+    ->middleware(['signed:relative', 'throttle:30,1'])->where('invoice', '[0-9]{1,18}')->name('v1.invoices.pdf.file');
+
 Route::middleware(['auth:sanctum', EnsureActiveUser::class])->group(function () {
     Route::get('me', MeController::class)->name('v1.me');
     Route::post('auth/logout', [SessionController::class, 'destroy'])->name('v1.auth.logout');
@@ -52,6 +56,7 @@ Route::middleware(['auth:sanctum', EnsureActiveUser::class])->group(function () 
     Route::prefix('invoices')->where(['invoice' => '[0-9]{1,18}'])->group(function () {
         Route::get('/', [InvoiceController::class, 'index'])->name('v1.invoices.index');
         Route::get('{invoice}', [InvoiceController::class, 'show'])->name('v1.invoices.show');
+        Route::get('{invoice}/pdf', [InvoiceController::class, 'pdfLink'])->name('v1.invoices.pdf');
         Route::post('{invoice}/mark-paid', [InvoiceController::class, 'markPaid'])->name('v1.invoices.mark-paid');
         Route::post('{invoice}/unmark-paid', [InvoiceController::class, 'unmarkPaid'])->name('v1.invoices.unmark-paid');
         Route::post('{invoice}/void', [InvoiceController::class, 'void'])->name('v1.invoices.void');

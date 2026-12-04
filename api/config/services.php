@@ -37,4 +37,10 @@ return [
         ],
     ],
 
+    // Chromium-based HTML to PDF (docs/ARCHITECTURE.md). Internal to the stack, never published.
+    'gotenberg' => [
+        'url' => env('GOTENBERG_URL', 'http://gotenberg:3000'),
+        'timeout' => (int) env('GOTENBERG_TIMEOUT', 20),
+    ],
+
 ];

@@ -4,6 +4,13 @@ Every change to the published contract (`api/openapi.json`) gets an entry here. 
 
 Until v1 ships, minor versions may break. After that, `/api/v1` only grows.
 
+## 0.16.0 (2026-12-04)
+
+- `GET /invoices/{id}/pdf` returns a signed link, valid for 5 minutes, to `GET /invoices/{id}/pdf/file`, which streams the invoice as a PDF with no login.
+- `InvoiceResource` gains `customer_name`.
+- `OrderResource` gains `invoice` (`{id, number}`): the invoice that stands on an invoiced order, else null.
+- `service-unavailable` (503) also means a service the request needs is down: the PDF renderer.
+
 ## 0.15.0 (2026-12-04)
 
 - `POST /customers` and `PUT /customers/{id}` (admins): add and change customers. Adding is refused with 403 before the body is validated.

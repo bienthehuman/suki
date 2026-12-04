@@ -33,6 +33,7 @@ The image serves the web app itself, so this is rarely needed. To serve a build 
 | `mysql` | root, owner and app passwords |
 | `migrate` (one-off) | owner and app passwords, `APP_KEY` |
 | `app`, `scheduler` | app password, `APP_KEY` |
+| `gotenberg` | nothing: it turns the invoice HTML the app sends into a PDF, and publishes no port |
 
 The app runs as an ordinary user with every Linux capability dropped, and its database role can't change the schema or rewrite append-only tables. Anyone who can run Docker on the host can read every secret.
 

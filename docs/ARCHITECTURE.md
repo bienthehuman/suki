@@ -34,7 +34,7 @@ flowchart LR
 | Queue and cache | Redis + Horizon | Database queue driver as the small-setup fallback |
 | Web client | React + TypeScript + Vite, TanStack Query, React Router, React Aria Components, Tailwind CSS v4 on design tokens | Node version in `.nvmrc`. Visual rules in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) |
 | OpenAPI | Scramble, spec committed at `api/openapi.json` | CI fails on drift without a version note |
-| PDFs | Blade view rendered by a Chromium-based renderer | DomPDF fallback |
+| PDFs | Blade view rendered by Gotenberg (Chromium), its own container with no published port | Made on request and streamed through a signed, expiring link, never stored |
 | Quality | Pest 5, Larastan (level 9), Pint, Vitest, Playwright + axe | |
 | Infra | Docker Compose, GitHub Actions, devcontainer for Codespaces | |
 
@@ -101,7 +101,7 @@ From the skeleton onwards, the app never connects as the database owner.
 
 ## Hosting
 
-No paid host ([ADR 0007](adr/0007-codespaces-demo-no-paid-host.md)). The demo runs in Codespaces with seeded data. The production stack is proven by CI: `compose.prod.yaml` is built and booted on every PR, then `scripts/ci-production.sh` checks it from outside (HTTPS, headers, login) and inside (not root, no owner or root database credentials, append-only rules hold, redeploying keeps data). The smoke test also drafts and submits a real order, and the stock must still reconcile afterwards. Then Playwright signs in to the web client as each role against that stack.
+No paid host ([ADR 0007](adr/0007-codespaces-demo-no-paid-host.md)). The demo runs in Codespaces with seeded data. The production stack is proven by CI: `compose.prod.yaml` is built and booted on every PR, then `scripts/ci-production.sh` checks it from outside (HTTPS, headers, login) and inside (not root, no owner or root database credentials, append-only rules hold, redeploying keeps data). The smoke test also renders an invoice PDF through Gotenberg from a signed link, and drafts and submits a real order; the stock must still reconcile afterwards. Then Playwright signs in to the web client as each role against that stack.
 
 One container serves both clients' needs from one origin, which Sanctum's same-site cookies require. `docker/prod/Caddyfile` sends Laravel's paths (`/api/*`, `/sanctum/*`, `/up`, `/docs/api`, `/problems/*`) to PHP, and serves the built web app for everything else, with `index.html` for the app's own routes.
 
@@ -112,4 +112,4 @@ One container serves both clients' needs from one origin, which Sanctum's same-s
 - `/up` pings the database, so it fails when the database is unreachable.
 - Login and token minting share one limit of 5 attempts a minute per email and IP.
 - No secrets in the repo: `.env.example` only.
-- Uploaded CSVs and generated PDFs live on a private disk and are served through signed, expiring URLs.
+- Uploaded CSVs live on a private disk. Both they and PDFs are served through signed, expiring URLs; PDFs are made on request rather than stored.

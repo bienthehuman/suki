@@ -1,6 +1,6 @@
-import { ArrowLeft, ChevronDown } from 'lucide-react';
+import { ArrowLeft, ChevronDown, FileText } from 'lucide-react';
 import { Label, ListBox, ListBoxItem, Popover, Select, SelectValue, Button as AriaButton } from 'react-aria-components';
-import { Link, useParams, useSearchParams } from 'react-router';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { Banner } from '../components/Banner';
 import { Button } from '../components/Button';
 import { CreditSummary } from '../components/CreditSummary';
@@ -18,6 +18,7 @@ import { cn } from '../lib/cn';
 import { useDensity } from '../lib/density';
 import { dateTime } from '../lib/format';
 import { useCustomer } from '../lib/customers';
+import { useInvoiceOrder } from '../lib/invoices';
 import { canCancel, ORDER_STATUSES, useCancelOrder, useDecision, useOrder, useOrders } from '../lib/orders';
 import { statusLabel } from '../lib/status';
 import { usePageTitle } from '../lib/title';
@@ -221,6 +222,13 @@ export function OrderDetail() {
           <StatusBadge subject="order" status={o.status} />
         </div>
         <div className="flex flex-wrap gap-3">
+          {me && o.status === 'shipped' && can(me, 'orders.invoice') && <InvoiceButton orderId={o.id} />}
+          {o.invoice !== null && me && can(me, 'invoices.view') && (
+            <Link to={`/invoices/${o.invoice.id}`} className="inline-flex items-center gap-1 self-center">
+              <FileText aria-hidden className="size-4" />
+              Invoice {o.invoice.number}
+            </Link>
+          )}
           {me && o.status === 'pending_approval' && can(me, 'orders.approve') && (
             <Decision orderId={o.id} number={o.number} />
           )}
@@ -356,5 +364,23 @@ function CustomerCredit({ customerId }: { customerId: number }) {
         <Skeleton className="w-full max-w-md" />
       )}
     </section>
+  );
+}
+
+/** Invoice a shipped order, then open the new invoice. */
+function InvoiceButton({ orderId }: { orderId: number }) {
+  const invoice = useInvoiceOrder(orderId);
+  const navigate = useNavigate();
+  return (
+    <div className="flex flex-col items-end gap-2">
+      <Button
+        variant="primary"
+        loading={invoice.isPending}
+        onPress={() => invoice.mutate(undefined, { onSuccess: (i) => void navigate(`/invoices/${i.id}`) })}
+      >
+        Invoice order
+      </Button>
+      {invoice.error instanceof ApiProblem && <p className="text-sm text-danger">{invoice.error.detail}</p>}
+    </div>
   );
 }

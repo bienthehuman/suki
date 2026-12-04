@@ -2,6 +2,7 @@
 # Smoke test against a running deployment, from the outside.
 # Usage: smoke.sh <base-url>   SMOKE_EMAIL/SMOKE_PASSWORD add the login checks.
 # SMOKE_PRODUCT=<id> also places a real order for 1 unit of it, as a customer login.
+# SMOKE_PDF=1 fails the run if the login sees no invoice to render as a PDF.
 # SMOKE_INSECURE=1 accepts the self-signed certificate used for localhost.
 set -euo pipefail
 base="${1:?usage: smoke.sh <base-url>}"
@@ -52,6 +53,22 @@ if [ -n "${SMOKE_EMAIL:-}" ]; then
   check "login" "$(status -b "$jar" -c "$jar" -H "$o" -H "$j" -H "X-XSRF-TOKEN: $xsrf" -d "@$tmp/body" "$base/api/v1/auth/login")" 200
   curl_ -o "$tmp/me" -b "$jar" -H "$o" "$base/api/v1/me"
   check "/me is that user" "$(has "$tmp/me" "\"email\":\"$SMOKE_EMAIL\"")" yes
+
+  # An invoice PDF, through Gotenberg: a signed link, then the file without the session.
+  curl_ -o "$tmp/inv" -b "$jar" -H "$o" "$base/api/v1/invoices?limit=1"
+  inv="$(grep -oE '^\{"data":\[\{"id":[0-9]+' "$tmp/inv" | grep -oE '[0-9]+$' || true)"
+  if [ -n "$inv" ]; then
+    curl_ -o "$tmp/link" -b "$jar" -H "$o" "$base/api/v1/invoices/$inv/pdf"
+    path="$(sed -E 's/.*"url":"([^"]+)".*/\1/; s#\\/#/#g' "$tmp/link")"
+    curl_ -D "$tmp/ph" -o "$tmp/pdf" "$base$path"
+    check "invoice PDF is a PDF" "$(head -c 5 "$tmp/pdf")" "%PDF-"
+    check "invoice PDF is served inline" "$(has "$tmp/ph" '^content-disposition: inline; filename="INV-')" yes
+    check "invoice PDF is not cached" "$(has "$tmp/ph" '^cache-control: .*no-store')" yes
+    last="${path: -1}"; [ "$last" = 0 ] && swap=1 || swap=0
+    check "an altered PDF link is refused" "$(status "$base${path%?}$swap")" 403
+  elif [ -n "${SMOKE_PDF:-}" ]; then
+    check "there is an invoice to render" none "an invoice"
+  fi
 
   if [ -n "${SMOKE_PRODUCT:-}" ]; then
     raw="$(awk '/XSRF-TOKEN/{print $7}' "$jar")"; xsrf="$(printf '%b' "${raw//%/\\x}")" # login renewed it

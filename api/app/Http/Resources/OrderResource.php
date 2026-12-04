@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Resources;
 
+use App\Domain\Orders\OrderStatus;
+use App\Models\Invoice;
 use App\Models\Order;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -38,6 +40,10 @@ final class OrderResource extends JsonResource
             'cancelled_at' => $this->cancelled_at?->toIso8601ZuluString(),
             'rejection_reason' => $this->rejection_reason,
             'cancellation_reason' => $this->cancellation_reason,
+            // The invoice that stands: none until invoiced, and none again once it is voided.
+            'invoice' => $this->status === OrderStatus::Invoiced
+                ? Invoice::query()->where('order_id', $this->id)->whereNull('voided_at')->first(['id', 'number'])?->only(['id', 'number'])
+                : null,
             'lines' => OrderLineResource::collection($this->lines()->with('product')->orderBy('id')->get()),
         ];
     }

@@ -50,6 +50,8 @@ export type Order = {
   cancelled_at: string | null;
   rejection_reason: string | null;
   cancellation_reason: string | null;
+  /** The invoice that stands on an invoiced order; null otherwise. */
+  invoice: { id: number; number: string } | null;
   lines: OrderLine[];
 };
 
@@ -196,4 +198,23 @@ export type Account = {
   warehouse_id: number | null;
   is_active: boolean;
   last_login_at: string | null;
+};
+
+export type InvoiceStatus = 'open' | 'overdue' | 'paid' | 'void';
+
+export type Invoice = {
+  id: number;
+  number: string;
+  order_id: number;
+  order_number: string;
+  customer_id: number;
+  customer_name: string;
+  status: InvoiceStatus;
+  amount: MoneyValue;
+  issued_at: string;
+  /** A date, Y-m-d, in Manila. */
+  due_date: string;
+  paid_at: string | null;
+  voided_at: string | null;
+  void_reason: string | null;
 };

@@ -18,6 +18,7 @@ import { TransferDetail, Transfers } from './pages/Transfers';
 import { PriceListDetail, PriceLists } from './pages/admin/PriceLists';
 import { Products } from './pages/admin/Products';
 import { Users } from './pages/admin/Users';
+import { InvoiceDetail, Invoices } from './pages/Invoices';
 import { Warehouses } from './pages/admin/Warehouses';
 import { SectionPage } from './pages/SectionPage';
 import { SignIn } from './pages/SignIn';
@@ -74,6 +75,7 @@ function Allowed({ anyOf, children }: { anyOf: string[]; children: ReactNode }) 
 
 /** Screens that are built. The rest show which batch builds them. */
 const BUILT: Record<string, ReactNode> = {
+  '/invoices': <Invoices />,
   '/users': <Users />,
   '/catalog': <Catalog />,
   '/orders': <Orders />,
@@ -106,6 +108,14 @@ const routes: RouteObject[] = [
         element: (
           <Allowed anyOf={['orders.view']}>
             <OrderDetail />
+          </Allowed>
+        ),
+      },
+      {
+        path: 'invoices/:id',
+        element: (
+          <Allowed anyOf={['invoices.view']}>
+            <InvoiceDetail />
           </Allowed>
         ),
       },
