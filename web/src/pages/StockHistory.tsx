@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Plus, Undo2 } from 'lucide-react';
 import { useState } from 'react';
-import { Button as AriaButton, Label, ListBox, ListBoxItem, Popover, Select, SelectValue } from 'react-aria-components';
 import { Link, useParams } from 'react-router';
 import { Badge } from '../components/Badge';
 import { Banner } from '../components/Banner';
@@ -10,11 +9,10 @@ import { DataTable, type ColumnDef } from '../components/DataTable';
 import { EmptyState } from '../components/EmptyState';
 import { FormDialog } from '../components/FormDialog';
 import { ReasonDialog } from '../components/ReasonDialog';
-import { inputClass, TextField } from '../components/TextField';
+import { SelectField } from '../components/SelectField';
+import { TextField } from '../components/TextField';
 import { api, ApiProblem } from '../lib/api';
 import { can, useMe } from '../lib/auth';
-import { cn } from '../lib/cn';
-import { useDensity } from '../lib/density';
 import { dateTime } from '../lib/format';
 import { MOVEMENT_LABELS, REVERSIBLE, useCorrections, useMovements } from '../lib/ledger';
 import { useWarehouses } from '../lib/stock';
@@ -170,7 +168,6 @@ function AdjustDialog({
   productId: number;
   onAdjust: (input: { warehouse_id: number; product_id: number; qty: number; reason: string }) => Promise<unknown>;
 }) {
-  const density = useDensity();
   const warehouses = useWarehouses();
   const [warehouseId, setWarehouseId] = useState<number | null>(null);
   const [qty, setQty] = useState('');
@@ -197,29 +194,13 @@ function AdjustDialog({
     >
       {(problem) => (
         <>
-          <Select
-            selectedKey={warehouseId}
-            onSelectionChange={(k) => setWarehouseId(Number(k))}
-            className="flex flex-col gap-1"
-          >
-            <Label className="text-base font-medium text-fg-muted">Warehouse</Label>
-            <AriaButton className={cn(inputClass(density), 'text-left')}>
-              <SelectValue />
-            </AriaButton>
-            <Popover className="w-(--trigger-width) rounded-md border border-border bg-surface shadow-float">
-              <ListBox className="p-1 outline-none">
-                {(warehouses.data ?? []).map((w) => (
-                  <ListBoxItem
-                    key={w.id}
-                    id={w.id}
-                    className="cursor-default rounded-sm px-3 py-2 outline-none focus:bg-surface-2 selected:bg-accent-soft selected:text-accent-text"
-                  >
-                    {w.name}
-                  </ListBoxItem>
-                ))}
-              </ListBox>
-            </Popover>
-          </Select>
+          <SelectField
+            label="Warehouse"
+            value={warehouseId}
+            onChange={setWarehouseId}
+            options={(warehouses.data ?? []).map((w) => ({ id: w.id, label: w.name }))}
+            error={problem?.field('warehouse_id')}
+          />
           <TextField
             label="Change"
             hint="Plus for found stock, minus for damage or loss: +3 or -2."

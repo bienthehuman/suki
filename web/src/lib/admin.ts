@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from './api';
 import type { Page, PriceList, PriceListItem, Product, Warehouse } from './types';
 
@@ -14,6 +14,8 @@ export function useAdminProducts(search: string) {
       return api<Page<Product>>('GET', `/products?${params.toString()}`);
     },
     getNextPageParam: (last) => last.meta.next_cursor,
+    // The rows stay while a new search loads, so a dialog opened from one isn't swept away.
+    placeholderData: keepPreviousData,
   });
 }
 

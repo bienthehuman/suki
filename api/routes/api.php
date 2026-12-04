@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\SessionController;
 use App\Http\Controllers\Api\V1\StockController;
 use App\Http\Controllers\Api\V1\TransferController;
+use App\Http\Controllers\Api\V1\UserController;
 use App\Http\Controllers\Api\V1\WarehouseController;
 use App\Http\Middleware\EnsureActiveUser;
 use Illuminate\Support\Facades\Route;
@@ -95,6 +96,12 @@ Route::middleware(['auth:sanctum', EnsureActiveUser::class])->group(function () 
         Route::get('/', [WarehouseController::class, 'index'])->name('v1.warehouses.index');
         Route::post('/', [WarehouseController::class, 'store'])->name('v1.warehouses.store');
         Route::put('{warehouse}', [WarehouseController::class, 'update'])->name('v1.warehouses.update');
+    });
+
+    Route::prefix('users')->where(['user' => '[0-9]{1,18}'])->group(function () {
+        Route::get('/', [UserController::class, 'index'])->name('v1.users.index');
+        Route::post('/', [UserController::class, 'store'])->name('v1.users.store');
+        Route::put('{user}', [UserController::class, 'update'])->name('v1.users.update');
     });
 
     Route::prefix('transfers')->where(['transfer' => '[0-9]{1,18}'])->group(function () {

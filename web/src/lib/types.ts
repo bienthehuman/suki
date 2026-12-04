@@ -1,5 +1,6 @@
 /** Shapes of the API's resources (api/openapi.json), as far as the web client uses them. */
 import type { MoneyValue } from '../components/Money';
+import type { Role } from './auth';
 
 export type Page<T> = { data: T[]; meta: { next_cursor: string | null; prev_cursor: string | null; limit: number } };
 
@@ -176,4 +177,17 @@ export type StockMovement = {
   reverses_movement_id: number | null;
   created_by: number;
   created_at: string;
+};
+
+/** A user as an admin manages them (GET /users). */
+export type Account = {
+  id: number;
+  name: string;
+  email: string;
+  role: Role;
+  customer_id: number | null;
+  customer_name: string | null;
+  warehouse_id: number | null;
+  is_active: boolean;
+  last_login_at: string | null;
 };

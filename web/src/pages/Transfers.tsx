@@ -1,16 +1,6 @@
 import { ArrowLeft, ArrowRight, Plus, Truck } from 'lucide-react';
 import { useState } from 'react';
-import {
-  Button as AriaButton,
-  Form,
-  Label,
-  ListBox,
-  ListBoxItem,
-  Popover,
-  Select,
-  SelectValue,
-  Text,
-} from 'react-aria-components';
+import { Form } from 'react-aria-components';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { Banner } from '../components/Banner';
 import { Button } from '../components/Button';
@@ -18,19 +8,18 @@ import { DataTable, type ColumnDef } from '../components/DataTable';
 import { EmptyState } from '../components/EmptyState';
 import { FormDialog } from '../components/FormDialog';
 import { ReasonDialog } from '../components/ReasonDialog';
+import { SelectField } from '../components/SelectField';
 import { QuantityField } from '../components/QuantityField';
 import { Skeleton } from '../components/Skeleton';
 import { StatusBadge } from '../components/StatusBadge';
-import { inputClass, TextField } from '../components/TextField';
+import { TextField } from '../components/TextField';
 import { ApiProblem } from '../lib/api';
 import { can, useMe, type User } from '../lib/auth';
-import { cn } from '../lib/cn';
-import { useDensity } from '../lib/density';
 import { dateTime } from '../lib/format';
 import { findProduct, useWarehouses } from '../lib/stock';
 import { usePageTitle } from '../lib/title';
 import { usePlanTransfer, useTransfer, useTransferSteps, useTransfers } from '../lib/transfers';
-import type { Product, Transfer, TransferLine, TransferStatus, Warehouse } from '../lib/types';
+import type { Product, Transfer, TransferLine, TransferStatus } from '../lib/types';
 import { NotFound } from './NotFound';
 
 function useWarehouseName() {
@@ -414,18 +403,18 @@ function PlanTransfer() {
       {(problem) => (
         <>
           <div className="grid gap-4 sm:grid-cols-2">
-            <WarehouseSelect
+            <SelectField
               label="From"
               value={from}
               onChange={setFrom}
-              options={active}
+              options={active.map((w) => ({ id: w.id, label: w.name }))}
               error={problem?.field('from_warehouse_id')}
             />
-            <WarehouseSelect
+            <SelectField
               label="To"
               value={to}
               onChange={setTo}
-              options={active}
+              options={active.map((w) => ({ id: w.id, label: w.name }))}
               error={problem?.field('to_warehouse_id')}
             />
           </div>
@@ -464,52 +453,5 @@ function PlanTransfer() {
         </>
       )}
     </FormDialog>
-  );
-}
-
-function WarehouseSelect({
-  label,
-  value,
-  onChange,
-  options,
-  error,
-}: {
-  label: string;
-  value: number | null;
-  onChange: (id: number) => void;
-  options: Warehouse[];
-  error: string | undefined;
-}) {
-  const density = useDensity();
-  return (
-    <Select
-      selectedKey={value}
-      onSelectionChange={(k) => onChange(Number(k))}
-      isInvalid={error !== undefined}
-      className="flex flex-col gap-1"
-    >
-      <Label className="text-base font-medium text-fg-muted">{label}</Label>
-      <AriaButton className={cn(inputClass(density), 'text-left')}>
-        <SelectValue />
-      </AriaButton>
-      {error !== undefined && (
-        <Text slot="errorMessage" className="text-sm text-danger">
-          {error}
-        </Text>
-      )}
-      <Popover className="w-(--trigger-width) rounded-md border border-border bg-surface shadow-float">
-        <ListBox className="p-1 outline-none">
-          {options.map((w) => (
-            <ListBoxItem
-              key={w.id}
-              id={w.id}
-              className="cursor-default rounded-sm px-3 py-2 outline-none focus:bg-surface-2 selected:bg-accent-soft selected:text-accent-text"
-            >
-              {w.name}
-            </ListBoxItem>
-          ))}
-        </ListBox>
-      </Popover>
-    </Select>
   );
 }

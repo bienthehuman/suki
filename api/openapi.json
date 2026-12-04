@@ -2,7 +2,7 @@
     "openapi": "3.1.2",
     "info": {
         "title": "Suki API reference",
-        "version": "0.13.0",
+        "version": "0.14.0",
         "description": "B2B ordering and inventory API. Every error is an RFC 9457 problem: `{type, title, status, detail, errors}`. Lists use cursor pagination: `?cursor=&limit=` returns `{data, meta: {next_cursor, prev_cursor, limit}}`. See docs/API.md in the repository."
     },
     "servers": [
@@ -3615,6 +3615,226 @@
                 }
             }
         },
+        "/users": {
+            "get": {
+                "operationId": "v1.users.index",
+                "summary": "Accounts, staff and buyers. Admin only",
+                "tags": [
+                    "User"
+                ],
+                "parameters": [
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100
+                        }
+                    },
+                    {
+                        "name": "cursor",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 1000
+                        }
+                    },
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 100
+                        }
+                    },
+                    {
+                        "name": "role",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/Role"
+                        }
+                    },
+                    {
+                        "name": "is_active",
+                        "in": "query",
+                        "schema": {
+                            "type": "boolean"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/AccountResource"
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "next_cursor": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "prev_cursor": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "limit": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "next_cursor",
+                                                "prev_cursor",
+                                                "limit"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem.forbidden"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem.unauthenticated"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Problem.validation"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "v1.users.store",
+                "description": "A buyer (`role: customer`) needs `customer_id`, and warehouse staff `warehouse_id`.",
+                "summary": "Add an account, with a password of at least 12 characters for the admin to pass on",
+                "tags": [
+                    "User"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UserRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "`AccountResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/AccountResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem.forbidden"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem.unauthenticated"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Problem.validation"
+                    }
+                }
+            }
+        },
+        "/users/{user}": {
+            "put": {
+                "operationId": "v1.users.update",
+                "description": "Deactivating, or a new password, signs the account out everywhere. A buyer stays a buyer of the same company, and staff can't become buyers. One admin always stays active, and an admin can't deactivate or re-role themselves.",
+                "summary": "Change an account: name, email, role, warehouse, active, or a new password",
+                "tags": [
+                    "User"
+                ],
+                "parameters": [
+                    {
+                        "name": "user",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UserRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`AccountResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/AccountResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem.forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Problem.not-found"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem.unauthenticated"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Problem.validation"
+                    }
+                }
+            }
+        },
         "/warehouses": {
             "get": {
                 "operationId": "v1.warehouses.index",
@@ -3818,6 +4038,64 @@
             }
         },
         "schemas": {
+            "AccountResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "email": {
+                        "type": "string"
+                    },
+                    "role": {
+                        "$ref": "#/components/schemas/Role"
+                    },
+                    "customer_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "A buyer's company; null for staff."
+                    },
+                    "customer_name": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "warehouse_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Warehouse staff's warehouse; null for everyone else."
+                    },
+                    "is_active": {
+                        "type": "boolean"
+                    },
+                    "last_login_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "name",
+                    "email",
+                    "role",
+                    "customer_id",
+                    "customer_name",
+                    "warehouse_id",
+                    "is_active",
+                    "last_login_at"
+                ],
+                "title": "AccountResource"
+            },
             "AddItemRequest": {
                 "type": "object",
                 "properties": {
@@ -5379,6 +5657,49 @@
                     "cancelled"
                 ],
                 "title": "TransferStatus"
+            },
+            "UserRequest": {
+                "type": "object",
+                "description": "Creating (POST) or changing (PUT) an account. A buyer's company is set when the account is made, and never changes.",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 100
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "maxLength": 255
+                    },
+                    "role": {
+                        "$ref": "#/components/schemas/Role"
+                    },
+                    "password": {
+                        "type": "string",
+                        "description": "Set by the admin and told to the person; there is no email invitation yet.",
+                        "minLength": 12,
+                        "maxLength": 255
+                    },
+                    "customer_id": {
+                        "type": "integer"
+                    },
+                    "warehouse_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "is_active": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "name",
+                    "email",
+                    "role",
+                    "password"
+                ],
+                "title": "UserRequest"
             },
             "UserResource": {
                 "type": "object",

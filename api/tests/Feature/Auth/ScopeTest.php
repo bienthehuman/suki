@@ -50,7 +50,7 @@ function company(Warehouse $wh, OrderStatus $status = OrderStatus::Shipped): arr
     StockTransferLine::query()->create(['stock_transfer_id' => $transfer->id, 'product_id' => $line->product_id, 'qty' => 1]);
 
     return [
-        'rep' => $rep, 'customer' => $customer, 'order' => $order, 'list' => $list, 'line' => $pickLine, 'invoice' => $invoice, 'movement' => $movement, 'product' => $line->product, 'priceList' => $item->price_list_id, 'item' => $item, 'warehouse' => $wh, 'transfer' => $transfer,
+        'rep' => $rep, 'customer' => $customer, 'order' => $order, 'list' => $list, 'line' => $pickLine, 'invoice' => $invoice, 'movement' => $movement, 'product' => $line->product, 'priceList' => $item->price_list_id, 'item' => $item, 'warehouse' => $wh, 'transfer' => $transfer, 'user' => $rep,
         'buyer' => User::factory()->create(['role' => Role::Customer, 'customer_id' => $customer->id]),
         'picker' => User::factory()->create(['role' => Role::Warehouse, 'warehouse_id' => $wh->id]),
     ];
@@ -86,7 +86,7 @@ it("T8: answers 404 when customer A requests customer B's order by id, and leaks
 
 it('answers 404, exactly as for an id that does not exist, on every endpoint for every outsider', function (string $who) {
     $user = $this->a[$who];
-    $missing = ['order' => 99_999_999, 'invoice' => 99_999_999, 'list' => 99_999_999, 'line' => 99_999_999, 'customer' => 99_999_999, 'movement' => 99_999_999, 'product' => 99_999_999, 'priceList' => 99_999_999, 'item' => 99_999_999, 'warehouse' => 99_999_999, 'transfer' => 99_999_999];
+    $missing = ['order' => 99_999_999, 'invoice' => 99_999_999, 'list' => 99_999_999, 'line' => 99_999_999, 'customer' => 99_999_999, 'movement' => 99_999_999, 'product' => 99_999_999, 'priceList' => 99_999_999, 'item' => 99_999_999, 'warehouse' => 99_999_999, 'transfer' => 99_999_999, 'user' => 99_999_999];
     $before = ($this->snapshot)();
     $checked = [];
 
@@ -95,7 +95,7 @@ it('answers 404, exactly as for an id that does not exist, on every endpoint for
             continue;
         }
         // Not anyone's in particular: closed to outsiders by role, before the id is looked at.
-        $byRole = array_intersect(['product', 'priceList', 'warehouse'], $route->parameterNames()) !== [] || ($who === 'rep' && in_array('movement', $route->parameterNames(), true));
+        $byRole = array_intersect(['product', 'priceList', 'warehouse', 'user'], $route->parameterNames()) !== [] || ($who === 'rep' && in_array('movement', $route->parameterNames(), true));
         expect(array_diff($route->parameterNames(), array_keys($missing)))->toBe([], "{$route->uri()}: add its record to company()");
 
         foreach (array_diff($route->methods(), ['HEAD']) as $method) {

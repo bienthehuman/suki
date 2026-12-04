@@ -14,10 +14,12 @@ export function CustomerPicker({
   value,
   onChange,
   label = 'Ordering for',
+  placeholder = 'Search your customers',
 }: {
   value: number | null;
   onChange: (id: number | null) => void;
   label?: string;
+  placeholder?: string;
 }) {
   const density = useDensity();
   const [text, setText] = useState('');
@@ -42,7 +44,7 @@ export function CustomerPicker({
     >
       <Label className="text-base font-medium text-fg-muted">{label}</Label>
       <div className="relative">
-        <Input placeholder="Search your customers" className={cn(inputClass(density), 'pr-9')} />
+        <Input placeholder={placeholder} className={cn(inputClass(density), 'pr-9')} />
         <AriaButton className="absolute inset-y-0 right-0 flex w-9 items-center justify-center text-fg-muted">
           <ChevronsUpDown aria-hidden className="size-4" />
         </AriaButton>
