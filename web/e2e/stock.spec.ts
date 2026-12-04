@@ -106,7 +106,11 @@ test.describe('warehouse staff', () => {
     // The one arriving at MAIN, shipped by the south warehouse in the seed.
     // Two are in transit now: the one MAIN just sent, and the one coming from SOUTH.
     const links = page.getByRole('list', { name: 'Transfers' }).getByRole('listitem');
-    await links.filter({ hasText: /South warehouse\s*Main warehouse/ }).first().getByRole('link').click();
+    await links
+      .filter({ hasText: /South warehouse\s*Main warehouse/ })
+      .first()
+      .getByRole('link')
+      .click();
     const receive = page.getByRole('button', { name: /^Receive TR-/ });
     await expect(receive).toBeVisible();
 
