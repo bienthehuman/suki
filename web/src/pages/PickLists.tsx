@@ -76,7 +76,7 @@ export function PickLists() {
             <Tab
               key={t.id}
               id={t.id}
-              className="-mb-px cursor-default border-b-2 border-transparent px-4 py-2 font-medium text-fg-muted outline-none hover:text-fg selected:border-accent selected:text-accent-text focus-visible:rounded-sm"
+              className="-mb-px cursor-default border-b-2 border-transparent px-4 py-2 font-medium text-fg-muted hover:text-fg selected:border-accent selected:text-accent-text"
             >
               {t.label}
             </Tab>

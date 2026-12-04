@@ -78,6 +78,13 @@ test.describe('a sales manager', () => {
     test.skip(isMobile, 'a desktop task');
     await page.goto('/pick-lists');
     await expect(page.getByRole('tab', { name: 'Open' })).toBeVisible();
+    // The tabs show the app's focus ring to keyboard users.
+    await page.getByRole('tab', { name: 'Open' }).focus();
+    await page.keyboard.press('ArrowRight');
+    const picked = page.getByRole('tab', { name: 'Picked' });
+    await expect(picked).toBeFocused();
+    expect(await picked.evaluate((el) => getComputedStyle(el).outlineStyle)).not.toBe('none');
+    await page.keyboard.press('ArrowLeft');
     await expect(page.getByRole('tab', { name: 'Mine' })).toBeHidden();
     const card = page.getByRole('list', { name: 'Open' }).getByRole('listitem').first();
     await expect(card).toBeVisible();
