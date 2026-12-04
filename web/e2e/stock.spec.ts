@@ -94,7 +94,14 @@ test.describe('warehouse staff', () => {
   }) => {
     test.skip(!isMobile, 'the warehouse works the seeded transfers once per run');
     await page.goto('/transfers?status=open');
-    await page.getByRole('list', { name: 'Transfers' }).getByRole('link').first().click();
+    // One leaving MAIN: an admin test may be planning others, from SOUTH, at the same time.
+    await page
+      .getByRole('list', { name: 'Transfers' })
+      .getByRole('listitem')
+      .filter({ hasText: /Main warehouse\s*South warehouse/ })
+      .first()
+      .getByRole('link')
+      .click();
     const ship = page.getByRole('button', { name: /^Ship TR-/ });
     await expect(ship).toBeVisible();
     expect(await axe(page)).toEqual([]);

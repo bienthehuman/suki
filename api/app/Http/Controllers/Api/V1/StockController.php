@@ -59,6 +59,10 @@ final class StockController extends Controller
             Search::apply($levels, $request->string('search')->toString(), ['products.name', 'products.sku', 'products.barcode']);
         }
 
+        if ($request->has('product_id')) {
+            $levels->where('stock_levels.product_id', $request->integer('product_id'));
+        }
+
         if ($request->boolean('below_reorder')) {
             $levels->whereRaw('stock_levels.on_hand - stock_levels.reserved < products.reorder_point');
         }

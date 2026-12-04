@@ -42,7 +42,7 @@ export function Stock() {
       isRowHeader: true,
       render: (l) => (
         <span className="flex flex-wrap items-center gap-2">
-          {l.name}
+          <Link to={`/stock/products/${l.product_id}`}>{l.name}</Link>
           {!l.is_active && <Badge tone="neutral">Not for sale</Badge>}
         </span>
       ),

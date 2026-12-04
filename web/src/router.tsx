@@ -13,6 +13,7 @@ import { Approvals } from './pages/Approvals';
 import { CustomerDetail, Customers } from './pages/Customers';
 import { PickListDetail, PickLists } from './pages/PickLists';
 import { Stock, StockEntry } from './pages/Stock';
+import { StockHistory } from './pages/StockHistory';
 import { TransferDetail, Transfers } from './pages/Transfers';
 import { PriceListDetail, PriceLists } from './pages/admin/PriceLists';
 import { Products } from './pages/admin/Products';
@@ -119,6 +120,14 @@ const routes: RouteObject[] = [
         element: (
           <Allowed anyOf={['pick_lists.work', 'pick_lists.assign']}>
             <PickListDetail />
+          </Allowed>
+        ),
+      },
+      {
+        path: 'stock/products/:id',
+        element: (
+          <Allowed anyOf={['stock.view']}>
+            <StockHistory />
           </Allowed>
         ),
       },
