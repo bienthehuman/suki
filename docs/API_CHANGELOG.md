@@ -4,6 +4,10 @@ Every change to the published contract (`api/openapi.json`) gets an entry here. 
 
 Until v1 ships, minor versions may break. After that, `/api/v1` only grows.
 
+## 0.12.0 (2026-12-04)
+
+- `PriceListItemResource` gains `sku` and `name`, so a price list's tiers say which product they price.
+
 ## 0.11.0 (2026-12-04)
 
 - `UserResource` (`GET /me`, sign-in) gains `warehouse_id`, so the web app offers Ship and Receive only to the warehouse whose turn it is.

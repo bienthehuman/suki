@@ -2,7 +2,7 @@
     "openapi": "3.1.2",
     "info": {
         "title": "Suki API reference",
-        "version": "0.11.0",
+        "version": "0.12.0",
         "description": "B2B ordering and inventory API. Every error is an RFC 9457 problem: `{type, title, status, detail, errors}`. Lists use cursor pagination: `?cursor=&limit=` returns `{data, meta: {next_cursor, prev_cursor, limit}}`. See docs/API.md in the repository."
     },
     "servers": [
@@ -4781,6 +4781,12 @@
                     "product_id": {
                         "type": "integer"
                     },
+                    "sku": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
                     "min_qty": {
                         "type": "integer"
                     },
@@ -4803,6 +4809,8 @@
                 "required": [
                     "id",
                     "product_id",
+                    "sku",
+                    "name",
                     "min_qty",
                     "unit_price"
                 ],

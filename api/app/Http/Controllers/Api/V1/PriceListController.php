@@ -76,7 +76,10 @@ final class PriceListController extends Controller
     {
         Gate::authorize('viewAny', PriceList::class);
 
-        return CursorPage::respond($request, PriceListItem::query()->where('price_list_id', PriceList::query()->findOrFail($priceList)->id), PriceListItemResource::class);
+        // With the product: one query for the page, not one per item.
+        $items = PriceListItem::query()->with('product')->where('price_list_id', PriceList::query()->findOrFail($priceList)->id);
+
+        return CursorPage::respond($request, $items, PriceListItemResource::class);
     }
 
     /**

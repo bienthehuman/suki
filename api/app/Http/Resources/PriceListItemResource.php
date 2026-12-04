@@ -17,6 +17,8 @@ final class PriceListItemResource extends JsonResource
         return [
             'id' => $this->id,
             'product_id' => $this->product_id,
+            'sku' => $this->product->sku,
+            'name' => $this->product->name,
             'min_qty' => $this->min_qty,
             /** @var array{amount: int, formatted: string} */
             'unit_price' => $this->unit_price->jsonSerialize(),
