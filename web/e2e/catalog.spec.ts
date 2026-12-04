@@ -9,10 +9,16 @@ test.describe.configure({ mode: 'serial' });
 
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
-/** The cart: beside the catalog from 1280px, on its own page on a phone. */
+/**
+ * The cart: beside the catalog from 1280px, on its own page on a phone. On a phone, wait
+ * for that page: until it renders, `main` is still the catalog, whose rows have quantity
+ * fields with the same names as the cart's.
+ */
 async function openCart(page: Page, isMobile: boolean) {
-  if (isMobile) await page.getByRole('link', { name: /^Order/ }).click();
-  return isMobile ? page.getByRole('main') : page.getByRole('complementary', { name: 'Your order' });
+  if (!isMobile) return page.getByRole('complementary', { name: 'Your order' });
+  await page.getByRole('link', { name: /^Order/ }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Your order' })).toBeVisible();
+  return page.getByRole('main');
 }
 
 /**
