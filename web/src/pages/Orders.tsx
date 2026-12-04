@@ -3,6 +3,7 @@ import { Label, ListBox, ListBoxItem, Popover, Select, SelectValue, Button as Ar
 import { Link, useParams, useSearchParams } from 'react-router';
 import { Banner } from '../components/Banner';
 import { Button } from '../components/Button';
+import { CreditSummary } from '../components/CreditSummary';
 import { CustomerPicker } from '../components/CustomerPicker';
 import { DataTable, type ColumnDef } from '../components/DataTable';
 import { EmptyState } from '../components/EmptyState';
@@ -16,7 +17,8 @@ import { can, useMe } from '../lib/auth';
 import { cn } from '../lib/cn';
 import { useDensity } from '../lib/density';
 import { dateTime } from '../lib/format';
-import { canCancel, ORDER_STATUSES, useCancelOrder, useOrder, useOrders } from '../lib/orders';
+import { useCustomer } from '../lib/customers';
+import { canCancel, ORDER_STATUSES, useCancelOrder, useDecision, useOrder, useOrders } from '../lib/orders';
 import { statusLabel } from '../lib/status';
 import { usePageTitle } from '../lib/title';
 import type { OrderLine, OrderStatus, OrderSummary } from '../lib/types';
@@ -218,25 +220,33 @@ export function OrderDetail() {
           </h1>
           <StatusBadge subject="order" status={o.status} />
         </div>
-        {me && canCancel(me, o.status) && (
-          <ReasonDialog
-            trigger={<Button variant="danger">Cancel order</Button>}
-            title={`Cancel order ${o.number}?`}
-            consequence={
-              o.status === 'draft'
-                ? 'The draft is closed. Nothing is reserved yet.'
-                : 'Its reserved stock is released, and any pick list is voided. This cannot be undone.'
-            }
-            confirm={`Cancel order ${o.number}`}
-            onConfirm={(reason) => cancel.mutateAsync(reason)}
-          />
-        )}
+        <div className="flex flex-wrap gap-3">
+          {me && o.status === 'pending_approval' && can(me, 'orders.approve') && (
+            <Decision orderId={o.id} number={o.number} />
+          )}
+          {me && canCancel(me, o.status) && (
+            <ReasonDialog
+              trigger={<Button variant="danger">Cancel order</Button>}
+              title={`Cancel order ${o.number}?`}
+              consequence={
+                o.status === 'draft'
+                  ? 'The draft is closed. Nothing is reserved yet.'
+                  : 'Its reserved stock is released, and any pick list is voided. This cannot be undone.'
+              }
+              confirm={`Cancel order ${o.number}`}
+              onConfirm={(reason) => cancel.mutateAsync(reason)}
+            />
+          )}
+        </div>
       </div>
 
       {o.status === 'pending_approval' && (
         <Banner tone="warning" title="Waiting for a sales manager.">
           It is over the credit limit or the account is on hold. The stock is reserved meanwhile.
         </Banner>
+      )}
+      {o.status === 'pending_approval' && me && can(me, 'orders.approve') && (
+        <CustomerCredit customerId={o.customer_id} />
       )}
       {o.status === 'draft' && (
         <Banner
@@ -285,5 +295,66 @@ export function OrderDetail() {
         )}
       </section>
     </div>
+  );
+}
+
+/**
+ * Approve or reject (a sales manager's call). Approving doesn't re-run the credit check:
+ * sending the order here was the check, and the manager has the figures (docs/LIFECYCLE.md).
+ */
+function Decision({ orderId, number }: { orderId: number; number: string }) {
+  const { approve, reject } = useDecision(orderId);
+  const problem = approve.error instanceof ApiProblem ? approve.error : null;
+
+  return (
+    <>
+      <Button variant="primary" loading={approve.isPending} onPress={() => approve.mutate()}>
+        Approve
+      </Button>
+      <ReasonDialog
+        trigger={<Button variant="danger">Reject</Button>}
+        title={`Reject order ${number}?`}
+        consequence="Its reserved stock is released, and the buyer sees your reason. This cannot be undone."
+        confirm={`Reject order ${number}`}
+        onConfirm={(reason) => reject.mutateAsync(reason)}
+      />
+      {problem !== null && (
+        <div className="w-full">
+          <Banner tone="danger" title="It couldn't be approved.">
+            {problem.detail}
+          </Banner>
+        </div>
+      )}
+    </>
+  );
+}
+
+/** The customer's credit now, beside a decision that depends on it. */
+function CustomerCredit({ customerId }: { customerId: number }) {
+  const customer = useCustomer(customerId);
+
+  return (
+    <section
+      aria-labelledby="credit-heading"
+      className="flex flex-col gap-3 rounded-md border border-border bg-surface p-4"
+    >
+      <h2 id="credit-heading" className="text-lg font-semibold">
+        Customer credit now
+      </h2>
+      {customer.data ? (
+        <>
+          <CreditSummary customer={customer.data} />
+          <Link to={`/customers/${customerId}`} className="self-start">
+            Open the customer
+          </Link>
+        </>
+      ) : customer.isError ? (
+        <p className="text-danger-text">
+          {customer.error instanceof ApiProblem ? customer.error.detail : 'Not available.'}
+        </p>
+      ) : (
+        <Skeleton className="w-full max-w-md" />
+      )}
+    </section>
   );
 }

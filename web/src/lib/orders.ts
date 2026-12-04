@@ -26,6 +26,28 @@ export function useOrder(id: number) {
   });
 }
 
+/** Approve or reject a pending order (a sales manager's decision, docs/LIFECYCLE.md). */
+export function useDecision(id: number) {
+  const client = useQueryClient();
+  const done = (order: Order) => {
+    client.setQueryData(['orders', 'one', id], order);
+    void client.invalidateQueries({ queryKey: ['orders', 'list'] });
+    void client.invalidateQueries({ queryKey: ['customers'] }); // exposure changes on reject
+  };
+
+  return {
+    approve: useMutation({
+      mutationFn: async () => (await api<{ data: Order }>('POST', `/orders/${id}/approve`)).data,
+      onSuccess: done,
+    }),
+    reject: useMutation({
+      mutationFn: async (reason: string) =>
+        (await api<{ data: Order }>('POST', `/orders/${id}/reject`, { reason })).data,
+      onSuccess: done,
+    }),
+  };
+}
+
 export function useCancelOrder(id: number) {
   const client = useQueryClient();
 
