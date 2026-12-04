@@ -79,20 +79,21 @@ jobs:
       - uses: actions/checkout@v7
       - run: make web-image web-check
 
-  # Playwright against the production build and a seeded dev stack: each role signs in,
-  # and the axe gate (WCAG 2.2 AA) runs in light and dark, desktop and phone
-  # (docs/DESIGN_SYSTEM.md). Same commands as a fresh codespace, then `make e2e`.
+  # Playwright against the production build and e2e's own seeded database: each role
+  # signs in, and the axe gate (WCAG 2.2 AA) runs in light and dark, desktop and phone
+  # (docs/DESIGN_SYSTEM.md). `make e2e` seeds suki_e2e itself, so the dev database stays
+  # unseeded here (fresh-setup covers .devcontainer/setup.sh).
   e2e:
     name: e2e
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
-      - run: .devcontainer/setup.sh
+      - run: cp api/.env.example api/.env && make up
       - run: make web-image e2e CI=1
       - name: App logs on failure
         if: failure()
-        run: docker compose logs --tail 50 app; tail -20 api/storage/logs/laravel.log || true
+        run: docker compose --profile e2e logs --tail 50 api-e2e; tail -20 api/storage/logs/laravel.log || true
       - name: Playwright report on failure
         if: failure()
         uses: actions/upload-artifact@v7

@@ -3,7 +3,8 @@ import { defineConfig, devices } from '@playwright/test';
 /**
  * Two ways to run:
  * - Default: against the production build (`vite preview`, with the style guide built in),
- *   which proxies /api to the dev stack's API. That stack must be up and seeded.
+ *   which proxies /api to API_PROXY. `make e2e` points it at e2e's own API (api-e2e in
+ *   compose.yaml), on a database it rebuilds and seeds first, so the dev data stays as it was.
  * - E2E_BASE_URL set: against a deployed production stack (scripts/ci-production.sh),
  *   where the style guide is left out.
  */
