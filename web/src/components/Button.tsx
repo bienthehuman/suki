@@ -54,7 +54,9 @@ export function Button({
     <AriaButton
       {...props}
       isDisabled={isDisabled === true || loading}
-      isPending={loading}
+      // Not React Aria's isPending: it announces the button by its label, and a button that
+      // goes away when its action succeeds (Ship, Submit order) leaves that pointing at nothing.
+      aria-busy={loading || undefined}
       className={cn(button({ variant, size: size ?? SIZE_FOR[density] }), className)}
     >
       {loading ? <LoaderCircle aria-hidden className="size-4 animate-spin" /> : icon}

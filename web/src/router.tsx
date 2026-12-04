@@ -11,6 +11,7 @@ import { Catalog, CartPage } from './pages/Catalog';
 import { OrderDetail, Orders } from './pages/Orders';
 import { Approvals } from './pages/Approvals';
 import { CustomerDetail, Customers } from './pages/Customers';
+import { PickListDetail, PickLists } from './pages/PickLists';
 import { SectionPage } from './pages/SectionPage';
 import { SignIn } from './pages/SignIn';
 
@@ -70,6 +71,7 @@ const BUILT: Record<string, ReactNode> = {
   '/orders': <Orders />,
   '/approvals': <Approvals />,
   '/customers': <Customers />,
+  '/pick-lists': <PickLists />,
 };
 
 const routes: RouteObject[] = [
@@ -99,6 +101,14 @@ const routes: RouteObject[] = [
         element: (
           <Allowed anyOf={['customers.view']}>
             <CustomerDetail />
+          </Allowed>
+        ),
+      },
+      {
+        path: 'pick-lists/:id',
+        element: (
+          <Allowed anyOf={['pick_lists.work', 'pick_lists.assign']}>
+            <PickListDetail />
           </Allowed>
         ),
       },

@@ -78,3 +78,26 @@ export type Customer = {
 
 /** One short line of a 409 insufficient-stock (docs/API.md). */
 export type ShortLine = { product_id: number; requested: number; available: number; sku: string };
+
+export type PickListLine = {
+  id: number;
+  product_id: number;
+  sku: string;
+  barcode: string;
+  name: string;
+  unit: string;
+  qty_to_pick: number;
+  qty_picked: number;
+};
+
+export type PickList = {
+  id: number;
+  order_id: number;
+  order_number: string;
+  order_status: OrderStatus;
+  warehouse_id: number;
+  status: 'open' | 'picked' | 'voided';
+  /** The picker's user id; null until claimed or assigned. */
+  assigned_to: number | null;
+  lines: PickListLine[];
+};
