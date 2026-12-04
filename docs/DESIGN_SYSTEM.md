@@ -68,20 +68,20 @@ A new token or pair is added to this table with its measurement, and the axe gat
 
 Every status is shown as a badge with **text**, never colour alone. The badge tone comes from this table, so a status looks the same everywhere.
 
-| Tone | Order | Pick list | Invoice | Transfer |
-|---|---|---|---|---|
-| Neutral | `draft`, `cancelled` | `voided` | `void` | `cancelled` |
-| Warning | `pending_approval` | | `overdue` | |
-| Info | `approved`, `picking`, `packed`, `shipped` | `open` | `open` | `open`, `in_transit` |
-| Accent (success) | `invoiced` | `picked` | `paid` | `received` |
-| Danger | `rejected` | | | |
+| Tone | Order | Pick list | Invoice | Transfer | Return |
+|---|---|---|---|---|---|
+| Neutral | `draft`, `cancelled` | `voided` | `void` | `cancelled` | |
+| Warning | `pending_approval` | | `overdue` | | `pending` |
+| Info | `approved`, `picking`, `packed`, `shipped` | `open` | `open` | `open`, `in_transit` | |
+| Accent (success) | `invoiced` | `picked` | `paid` | `received` | `approved` |
+| Danger | `rejected` | | | | `rejected` |
 
 Success shares the accent's hue. That's deliberate: in this product, "done" and "go" are the same idea, and badges always carry a word. **(decision)**
 
 ## Type
 
 - **One family for the interface: Atkinson Hyperlegible Next** (SIL OFL 1.1, variable weight), self-hosted as WOFF2. It was designed for legibility, and it tells apart the characters that SKUs, barcodes and document numbers depend on: `0` and `O`, and `1`, `l` and `I`. A wrong character in `RICE-101` or `SO-2026-000123` is a wrong order. **(decision)**
-- **Codes use the system monospace stack** (`ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`): SKUs, barcodes, and order, invoice and transfer numbers. It's used for codes only, never as decoration.
+- **Codes use the system monospace stack** (`ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`): SKUs, barcodes, and order, invoice, transfer and return numbers. It's used for codes only, never as decoration.
 - **Numbers use tabular figures** (`font-variant-numeric: tabular-nums`, the `tabular` utility) in tables, totals and quantity fields. Checked in 2A: the font has the OpenType `tnum` feature, which gives every digit the same 632-unit width (they're proportional by default), so no fallback is needed.
 - **A fixed rem scale**, ratio about 1.15, with no fluid type. The base is 14px on staff screens and 16px on the customer and warehouse screens (see [Density and touch](#density-and-touch)).
 

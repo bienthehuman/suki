@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Browser, type Page } from '@playwright/test';
-import { apiAs, submittedOrder } from './api';
+import { expect, test, type Page } from '@playwright/test';
+import { apiAs, as, shippedOrder } from './api';
 import { session } from './roles';
 
 // Invoicing a shipped order, its PDF, payment and voiding, on desktop. The order is the
@@ -19,45 +19,8 @@ async function axe(page: Page) {
   return out;
 }
 
-/** A page signed in as another role, in its own context. */
-async function as(browser: Browser, role: Parameters<typeof session>[0]) {
-  const context = await browser.newContext({ storageState: session(role) });
-  const page = await context.newPage();
-  await page.goto('/');
-  return { page, api: await apiAs(page), close: () => context.close() };
-}
-
-/** A rep's order, approved within credit, then picked, packed and shipped by the warehouse. */
-async function shippedOrder(browser: Browser) {
-  const rep = await as(browser, 'sales_rep');
-  const kanto = (await rep.api.get('/customers?search=Kanto')).data[0].id as number;
-  const biscuits = (await rep.api.get(`/products?search=BISC-502&customer_id=${kanto}`)).data[0].id as number;
-  const order = await submittedOrder(rep.page, [{ product_id: biscuits, qty: 2 }], kanto);
-  await rep.close();
-  expect(order.status).toBe('approved');
-
-  const picker = await as(browser, 'warehouse');
-  const list = (await picker.api.get('/pick-lists?status=open&limit=100')).data.find(
-    (l: { order_number: string }) => l.order_number === order.number,
-  );
-  expect((await picker.api.post(`/pick-lists/${list.id}/claim`, {})).ok()).toBe(true);
-  const lines = (await picker.api.get(`/pick-lists/${list.id}`)).data.lines as {
-    id: number;
-    barcode: string;
-    qty_to_pick: number;
-  }[];
-  for (const line of lines) {
-    const pick = { barcode: line.barcode, qty: line.qty_to_pick };
-    expect((await picker.api.post(`/pick-lists/${list.id}/lines/${line.id}/pick`, pick)).ok()).toBe(true);
-  }
-  expect((await picker.api.post(`/orders/${order.id}/pack`, {})).ok()).toBe(true);
-  expect((await picker.api.post(`/orders/${order.id}/ship`, {})).ok()).toBe(true);
-  await picker.close();
-  return order;
-}
-
 test('a manager invoices a shipped order and opens its PDF; an admin unmarks it and voids it', async ({ browser }) => {
-  const order = await shippedOrder(browser);
+  const order = await shippedOrder(browser, 'BISC-502', 2);
 
   const manager = await as(browser, 'sales_manager');
   const page = manager.page;

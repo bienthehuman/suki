@@ -6,6 +6,7 @@ use App\Auth\Role;
 use App\Domain\Money;
 use App\Domain\Orders\OrderStatus;
 use App\Domain\Orders\PickListStatus;
+use App\Domain\Returns\ReturnStatus;
 use App\Domain\Stock\MovementType;
 use App\Domain\Transfers\TransferStatus;
 use App\Models\Customer;
@@ -44,6 +45,8 @@ function validRow(string $table): array
         'number_sequences' => ['name' => 'order', 'period' => '2026', 'next_value' => 1],
         'stock_transfers' => ['number' => 'TR-'.fake()->unique()->numerify('######'), 'from_warehouse_id' => Warehouse::factory()->create()->id, 'to_warehouse_id' => Warehouse::factory()->create()->id, 'status' => 'open', 'created_by' => User::factory()->create()->id],
         'stock_transfer_lines' => ['stock_transfer_id' => DB::table('stock_transfers')->insertGetId(validRow('stock_transfers')), 'product_id' => Product::factory()->create()->id, 'qty' => 5, 'qty_received' => 4, 'lost_reason' => 'Torn'],
+        'order_returns' => ['number' => 'RET-'.fake()->unique()->numerify('######'), 'order_id' => Order::factory()->create()->id, 'warehouse_id' => Warehouse::factory()->create()->id, 'status' => 'rejected', 'reason' => 'Wet', 'rejection_reason' => 'Not ours', 'recorded_by' => User::factory()->create()->id, 'decided_by' => User::factory()->create()->id, 'decided_at' => now()],
+        'order_return_lines' => ['order_return_id' => DB::table('order_returns')->insertGetId(validRow('order_returns')), 'product_id' => Product::factory()->create()->id, 'qty' => 2],
         'idempotency_keys' => ['user_id' => User::factory()->create()->id, 'idempotency_key' => 'k', 'method' => 'POST', 'path' => '/x', 'request_hash' => str_repeat('a', 64), 'created_at' => now()],
         'import_runs' => ['type' => 'products', 'file_path' => 'f.csv', 'status' => 'pending', 'total_rows' => 10, 'imported_rows' => 9, 'failed_rows' => 1, 'created_by' => User::factory()->create()->id],
     };
@@ -90,11 +93,15 @@ function checkViolations(): array
         'stock_transfer_lines_received_check' => [['stock_transfer_lines', ['qty_received' => -1]]],
         'stock_transfer_lines_lost_check' => [['stock_transfer_lines', ['lost_reason' => null]], ['stock_transfer_lines', ['qty_received' => 5]], ['stock_transfer_lines', ['qty_received' => null]]],
         'import_runs_status_check' => [['import_runs', ['status' => 'lost']]],
+        'order_returns_status_check' => [['order_returns', ['status' => 'lost', 'rejection_reason' => null]]],
+        'order_returns_decided_check' => [['order_returns', ['decided_at' => null]], ['order_returns', ['decided_by' => null]], ['order_returns', ['status' => 'pending', 'rejection_reason' => null]]],
+        'order_returns_rejection_check' => [['order_returns', ['rejection_reason' => null]], ['order_returns', ['status' => 'approved']]],
+        'order_return_lines_qty_check' => [['order_return_lines', ['qty' => 0]]],
         'import_runs_rows_check' => [['import_runs', ['imported_rows' => 10]], ['import_runs', ['imported_rows' => -1]], ['import_runs', ['failed_rows' => -1]]],
     ];
 }
 
-const TABLES = ['customers', 'users', 'products', 'price_list_items', 'stock_levels', 'stock_movements', 'orders', 'order_lines', 'pick_lists', 'pick_list_lines', 'invoices', 'number_sequences', 'idempotency_keys', 'import_runs', 'stock_transfers', 'stock_transfer_lines'];
+const TABLES = ['customers', 'users', 'products', 'price_list_items', 'stock_levels', 'stock_movements', 'orders', 'order_lines', 'pick_lists', 'pick_list_lines', 'invoices', 'number_sequences', 'idempotency_keys', 'import_runs', 'stock_transfers', 'stock_transfer_lines', 'order_returns', 'order_return_lines'];
 
 it('accepts a valid row', function (string $table) {
     expect(DB::table($table)->insert(validRow($table)))->toBeTrue();
@@ -133,6 +140,7 @@ it('rejects duplicates', function (string $table, array $columns) {
     ['orders', ['number']], ['order_lines', ['order_id', 'product_id']], ['pick_lists', ['order_id']],
     ['pick_list_lines', ['order_line_id']], ['invoices', ['number']], ['number_sequences', ['name', 'period']],
     ['idempotency_keys', ['user_id', 'idempotency_key']], ['stock_transfers', ['number']], ['stock_transfer_lines', ['stock_transfer_id', 'product_id']],
+    ['order_returns', ['number']], ['order_return_lines', ['order_return_id', 'product_id']],
 ]);
 
 it('allows every value of each enum', function () {
@@ -148,6 +156,10 @@ it('allows every value of each enum', function () {
     foreach (TransferStatus::cases() as $s) {
         $stages = ['shipped_at' => in_array($s, [TransferStatus::InTransit, TransferStatus::Received], true) ? now() : null, 'received_at' => $s === TransferStatus::Received ? now() : null, 'cancelled_at' => $s === TransferStatus::Cancelled ? now() : null];
         expect(DB::table('stock_transfers')->insert([...validRow('stock_transfers'), 'status' => $s->value, ...$stages]))->toBeTrue();
+    }
+    foreach (ReturnStatus::cases() as $s) {
+        $decided = $s === ReturnStatus::Pending ? ['decided_by' => null, 'decided_at' => null] : [];
+        expect(DB::table('order_returns')->insert([...validRow('order_returns'), 'status' => $s->value, 'rejection_reason' => $s === ReturnStatus::Rejected ? 'Not ours' : null, ...$decided]))->toBeTrue();
     }
     foreach (Role::cases() as $r) {
         expect(User::factory()->role($r)->create()->refresh()->role)->toBe($r);

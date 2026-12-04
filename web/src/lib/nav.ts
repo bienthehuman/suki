@@ -12,6 +12,7 @@ import {
   Users,
   Warehouse,
   Inbox,
+  Undo2,
 } from 'lucide-react';
 import { can, type Role, type User } from './auth';
 
@@ -92,6 +93,14 @@ export const SECTIONS: Section[] = [
     anyOf: ['transfers.manage', 'transfers.ship'],
     batch: '2C',
     purpose: 'Stock moving between warehouses.',
+  },
+  {
+    path: '/returns',
+    label: 'Returns',
+    icon: Undo2,
+    anyOf: ['returns.record', 'returns.approve'],
+    batch: '2D',
+    purpose: 'Goods that came back from shipped orders, and the decision on each.',
   },
   {
     path: '/products',

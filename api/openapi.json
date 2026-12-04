@@ -2,7 +2,7 @@
     "openapi": "3.1.2",
     "info": {
         "title": "Suki API reference",
-        "version": "0.16.0",
+        "version": "0.17.0",
         "description": "B2B ordering and inventory API. Every error is an RFC 9457 problem: `{type, title, status, detail, errors}`. Lists use cursor pagination: `?cursor=&limit=` returns `{data, meta: {next_cursor, prev_cursor, limit}}`. See docs/API.md in the repository."
     },
     "servers": [
@@ -2988,6 +2988,421 @@
                 }
             }
         },
+        "/orders/{order}/returns": {
+            "post": {
+                "operationId": "v1.orders.returns.store",
+                "description": "Warehouse staff of the order's warehouse. Each line is capped at what was shipped, less what is pending or approved already.",
+                "summary": "Record goods that came back from a shipped order. Nothing moves until a sales manager approves",
+                "tags": [
+                    "Return"
+                ],
+                "parameters": [
+                    {
+                        "name": "order",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RecordReturnRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "`ReturnResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/ReturnResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "lines"
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem.forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Problem.not-found"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Problem.conflict"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem.unauthenticated"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Problem.validation"
+                    }
+                }
+            }
+        },
+        "/returns": {
+            "get": {
+                "operationId": "v1.returns.index",
+                "description": "Sales managers see all; warehouse staff their warehouse's.",
+                "summary": "Returns, newest first, without lines",
+                "tags": [
+                    "Return"
+                ],
+                "parameters": [
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100
+                        }
+                    },
+                    {
+                        "name": "cursor",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 1000
+                        }
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/ReturnStatus"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/ReturnResource"
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "next_cursor": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "prev_cursor": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "limit": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "next_cursor",
+                                                "prev_cursor",
+                                                "limit"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem.forbidden"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem.unauthenticated"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Problem.validation"
+                    }
+                }
+            }
+        },
+        "/returns/returnable": {
+            "get": {
+                "operationId": "v1.returns.returnable",
+                "description": "Warehouse staff. Any other order is a 404.",
+                "summary": "Find a shipped order of your warehouse by its number, with what can still come back",
+                "tags": [
+                    "Return"
+                ],
+                "parameters": [
+                    {
+                        "name": "order_number",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 30
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`ReturnableResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/ReturnableResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem.forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Problem.not-found"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem.unauthenticated"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Problem.validation"
+                    }
+                }
+            }
+        },
+        "/returns/{orderReturn}": {
+            "get": {
+                "operationId": "v1.returns.show",
+                "summary": "One return with its lines",
+                "tags": [
+                    "Return"
+                ],
+                "parameters": [
+                    {
+                        "name": "orderReturn",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`ReturnResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/ReturnResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "lines"
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem.forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Problem.not-found"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem.unauthenticated"
+                    }
+                }
+            }
+        },
+        "/returns/{orderReturn}/approve": {
+            "post": {
+                "operationId": "v1.returns.approve",
+                "summary": "Approve a pending return: the goods go back on the shelf. Sales managers",
+                "tags": [
+                    "Return"
+                ],
+                "parameters": [
+                    {
+                        "name": "orderReturn",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`ReturnResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/ReturnResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "lines"
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem.forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Problem.not-found"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Problem.conflict"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem.unauthenticated"
+                    }
+                }
+            }
+        },
+        "/returns/{orderReturn}/reject": {
+            "post": {
+                "operationId": "v1.returns.reject",
+                "summary": "Reject a pending return, with a reason. Nothing moves. Sales managers",
+                "tags": [
+                    "Return"
+                ],
+                "parameters": [
+                    {
+                        "name": "orderReturn",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ReasonRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`ReturnResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/ReturnResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "lines"
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem.forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Problem.not-found"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Problem.conflict"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem.unauthenticated"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Problem.validation"
+                    }
+                }
+            }
+        },
         "/auth/login": {
             "post": {
                 "operationId": "v1.auth.login",
@@ -5737,6 +6152,45 @@
                 ],
                 "title": "ReceiveTransferRequest"
             },
+            "RecordReturnRequest": {
+                "type": "object",
+                "properties": {
+                    "reason": {
+                        "type": "string",
+                        "maxLength": 255
+                    },
+                    "lines": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "product_id": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 9.223372036854776e+18
+                                },
+                                "qty": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 1000000
+                                }
+                            },
+                            "required": [
+                                "product_id",
+                                "qty"
+                            ]
+                        },
+                        "minItems": 1,
+                        "maxItems": 200,
+                        "uniqueItems": true
+                    }
+                },
+                "required": [
+                    "reason",
+                    "lines"
+                ],
+                "title": "RecordReturnRequest"
+            },
             "ReplaceLinesRequest": {
                 "type": "object",
                 "properties": {
@@ -5775,6 +6229,200 @@
                     "lines"
                 ],
                 "title": "ReplaceLinesRequest"
+            },
+            "ReturnResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "number": {
+                        "type": "string"
+                    },
+                    "order_id": {
+                        "type": "integer"
+                    },
+                    "order_number": {
+                        "type": "string"
+                    },
+                    "customer_name": {
+                        "type": "string"
+                    },
+                    "warehouse_id": {
+                        "type": "integer"
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/ReturnStatus"
+                    },
+                    "reason": {
+                        "type": "string",
+                        "description": "Why the goods came back."
+                    },
+                    "rejection_reason": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "recorded_by_name": {
+                        "type": "string"
+                    },
+                    "created_at": {
+                        "type": "string"
+                    },
+                    "decided_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "lines": {
+                        "type": "array",
+                        "description": "Left out of the list.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "product_id": {
+                                    "type": "integer"
+                                },
+                                "sku": {
+                                    "type": "string"
+                                },
+                                "name": {
+                                    "type": "string"
+                                },
+                                "unit": {
+                                    "type": "string"
+                                },
+                                "qty": {
+                                    "type": "integer"
+                                }
+                            },
+                            "required": [
+                                "product_id",
+                                "sku",
+                                "name",
+                                "unit",
+                                "qty"
+                            ]
+                        }
+                    }
+                },
+                "required": [
+                    "id",
+                    "number",
+                    "order_id",
+                    "order_number",
+                    "customer_name",
+                    "warehouse_id",
+                    "status",
+                    "reason",
+                    "rejection_reason",
+                    "recorded_by_name",
+                    "created_at",
+                    "decided_at"
+                ],
+                "title": "ReturnResource"
+            },
+            "ReturnStatus": {
+                "type": "string",
+                "description": "A return waits for a sales manager, who approves it (the goods go back on the shelf) or rejects it.\n",
+                "enum": [
+                    "pending",
+                    "approved",
+                    "rejected"
+                ],
+                "title": "ReturnStatus"
+            },
+            "ReturnableResource": {
+                "type": "object",
+                "properties": {
+                    "order_id": {
+                        "type": "integer"
+                    },
+                    "order_number": {
+                        "type": "string"
+                    },
+                    "customer_name": {
+                        "type": "string"
+                    },
+                    "shipped_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "lines": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "product_id": {
+                                    "type": "integer"
+                                },
+                                "sku": {
+                                    "type": "string"
+                                },
+                                "name": {
+                                    "type": "string"
+                                },
+                                "unit": {
+                                    "type": "string"
+                                },
+                                "shipped": {
+                                    "type": "integer"
+                                },
+                                "returned": {
+                                    "anyOf": [
+                                        {
+                                            "type": "string"
+                                        },
+                                        {
+                                            "type": "integer",
+                                            "enum": [
+                                                0
+                                            ]
+                                        }
+                                    ]
+                                },
+                                "pending": {
+                                    "anyOf": [
+                                        {
+                                            "type": "string"
+                                        },
+                                        {
+                                            "type": "integer",
+                                            "enum": [
+                                                0
+                                            ]
+                                        }
+                                    ]
+                                },
+                                "returnable": {
+                                    "type": "number"
+                                }
+                            },
+                            "required": [
+                                "product_id",
+                                "sku",
+                                "name",
+                                "unit",
+                                "shipped",
+                                "returned",
+                                "pending",
+                                "returnable"
+                            ]
+                        }
+                    }
+                },
+                "required": [
+                    "order_id",
+                    "order_number",
+                    "customer_name",
+                    "shipped_at",
+                    "lines"
+                ],
+                "title": "ReturnableResource"
             },
             "Role": {
                 "type": "string",

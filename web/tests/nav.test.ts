@@ -43,8 +43,8 @@ describe('navigation', () => {
   it.each([
     ['customer', ['Catalog', 'Orders', 'Invoices']],
     ['sales_rep', ['Catalog', 'Orders', 'Invoices', 'Customers', 'Stock']],
-    ['sales_manager', ['Approvals', 'Pick lists', 'Orders', 'Invoices', 'Customers', 'Stock']],
-    ['warehouse', ['Pick lists', 'Stock', 'Transfers']],
+    ['sales_manager', ['Approvals', 'Pick lists', 'Orders', 'Invoices', 'Customers', 'Stock', 'Returns']],
+    ['warehouse', ['Pick lists', 'Stock', 'Transfers', 'Returns']],
     [
       'admin',
       [

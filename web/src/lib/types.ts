@@ -218,3 +218,42 @@ export type Invoice = {
   voided_at: string | null;
   void_reason: string | null;
 };
+
+export type ReturnStatus = 'pending' | 'approved' | 'rejected';
+
+/** Goods that came back from a shipped order (D14). No prices: warehouse staff see it too. */
+export type OrderReturn = {
+  id: number;
+  number: string;
+  order_id: number;
+  order_number: string;
+  customer_name: string;
+  warehouse_id: number;
+  status: ReturnStatus;
+  /** Why the goods came back. */
+  reason: string;
+  rejection_reason: string | null;
+  recorded_by_name: string;
+  created_at: string;
+  decided_at: string | null;
+  /** Left out of the list. */
+  lines?: { product_id: number; sku: string; name: string; unit: string; qty: number }[];
+};
+
+/** A shipped order of the user's warehouse, with what can still come back. */
+export type Returnable = {
+  order_id: number;
+  order_number: string;
+  customer_name: string;
+  shipped_at: string | null;
+  lines: {
+    product_id: number;
+    sku: string;
+    name: string;
+    unit: string;
+    shipped: number;
+    returned: number;
+    pending: number;
+    returnable: number;
+  }[];
+};
