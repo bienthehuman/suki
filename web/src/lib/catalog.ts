@@ -16,5 +16,8 @@ export function useProducts(search: string, customerId: number | null, enabled =
       return api<Page<Product>>('GET', `/products?${params.toString()}`);
     },
     getNextPageParam: (last) => last.meta.next_cursor,
+    // The rows stay while a new search loads, so the list doesn't blank at each keystroke
+    // and an Add pressed meanwhile isn't lost. Not across customers: those are their prices.
+    placeholderData: (previous, previousQuery) => (previousQuery?.queryKey[2] === customerId ? previous : undefined),
   });
 }
