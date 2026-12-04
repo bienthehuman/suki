@@ -20,6 +20,7 @@ final class InvoiceResource extends JsonResource
             'order_id' => $this->order_id,
             'order_number' => $this->order->number,
             'customer_id' => $this->order->customer_id,
+            'customer_name' => $this->order->customer->name,
             'status' => $this->status(),
             /** @var array{amount: int, formatted: string} */
             'amount' => $this->amount->jsonSerialize(),

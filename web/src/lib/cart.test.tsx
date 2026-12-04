@@ -22,6 +22,7 @@ const order = (qty: number, version: number): Order => ({
   cancelled_at: null,
   rejection_reason: null,
   cancellation_reason: null,
+  invoice: null,
   lines: [{ product_id: 1, sku: 'RICE-101', name: 'Rice', unit: 'sack', qty, unit_price: null, line_total: null }],
 });
 const json = (body: unknown) =>

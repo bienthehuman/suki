@@ -50,6 +50,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      gotenberg:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8000/up') === false ? 1 : 0);"]
       interval: 3s
@@ -113,6 +115,14 @@ services:
     image: redis:7.4-alpine
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      retries: 20
+
+  # HTML to PDF with Chromium (invoice PDFs). No host port: only the app reaches it.
+  gotenberg:
+    image: gotenberg/gotenberg:9.9.0-chromium
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3000/health"]
       interval: 3s
       retries: 20
 

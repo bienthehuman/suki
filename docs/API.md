@@ -49,7 +49,7 @@ Each `type` is a URI ending in the slug below (`https://<app>/problems/<slug>`) 
 | `too-many-requests` | 429 | Too many requests | Rate limit hit; see `Retry-After` |
 | `http-error` | 4xx | Request failed | Any other client error, with its real status |
 | `server-error` | 500 | Server error | A bug. The detail is generic unless `APP_DEBUG` is on |
-| `service-unavailable` | 503 | Service unavailable | Maintenance mode |
+| `service-unavailable` | 503 | Service unavailable | Maintenance mode, or a service the request needs is down (the PDF renderer) |
 <!-- problem-types:end -->
 
 The slugs are a closed list in `App\Http\Problems\ProblemType`, and `tests/Unit/Docs/ProblemTypesDocTest.php` asserts this table matches it. Business-rule failures are subclasses of `App\Http\Problems\ProblemException` that name their type, so the OpenAPI spec documents them with the same shape.
@@ -157,7 +157,7 @@ Keys are scoped per user and kept for 7 days.
 | `POST /api/v1/customers` and `PUT /api/v1/customers/{id}` **(new)** | Admin | Code, name, `credit_limit` (centavos), `payment_terms_days`, and optionally an active sales rep, a price list and a home warehouse; PUT also takes `is_active`. Runs under the customer's credit lock, so a submit sees one limit or the other. Deactivating signs the customer's buyers out |
 | `POST /api/v1/customers/{id}/hold` and `/release-hold` **(new)** | Sales manager, admin | With `reason` |
 | `GET /api/v1/invoices[/{id}]` **(new)** | Scoped | List filters: `status` (`open`, `overdue`, `paid`, `void`) and `customer_id` |
-| `GET /api/v1/invoices/{id}/pdf` **(new, v1)** | Scoped | Signed, expiring link to the PDF |
+| `GET /api/v1/invoices/{id}/pdf` **(new)** | Scoped | `{url, expires_at}`: a relative link to the PDF, signed and valid for 5 minutes. The link (`/invoices/{id}/pdf/file?expires=&signature=`) needs no login; a missing, altered or expired signature is a 403. The PDF is made on request by Gotenberg; if that's down, 503 `service-unavailable` |
 | `POST /api/v1/invoices/{id}/mark-paid` and `/unmark-paid` **(new)** | Sales manager, admin (unmark: admin) | Records a payment received outside the system |
 | `POST /api/v1/invoices/{id}/void` **(new)** | Admin | Correction, with `reason`: `invoiced → shipped`. A paid invoice must be un-marked first |
 | `POST /api/v1/imports/products` **(new, v1)** | Admin | Queued CSV import, returns an `import_runs` id |

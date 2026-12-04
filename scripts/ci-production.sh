@@ -22,7 +22,7 @@ password="$(openssl rand -hex 12)"
 # The stateful domain is matched with its port, which is not 443 here.
 HTTPS_PORT="$HTTPS_PORT" WEB_DOMAIN="localhost:$HTTPS_PORT" "${c[@]}" up -d --wait app
 product="$("${c[@]}" exec -T app php artisan tinker --execute "echo DB::table('stock_levels')->whereRaw('on_hand - reserved > 10')->orderBy('product_id')->value('product_id');" | tr -dc 0-9)"
-SMOKE_INSECURE=1 SMOKE_EMAIL=customer@suki.test SMOKE_PASSWORD="$password" SMOKE_PRODUCT="${product:?no product in stock}" scripts/smoke.sh "https://localhost:$HTTPS_PORT"
+SMOKE_INSECURE=1 SMOKE_PDF=1 SMOKE_EMAIL=customer@suki.test SMOKE_PASSWORD="$password" SMOKE_PRODUCT="${product:?no product in stock}" scripts/smoke.sh "https://localhost:$HTTPS_PORT"
 "${c[@]}" exec -T app php artisan stock:reconcile >/dev/null || fail "stock drifts after an order"; echo "ok    stock still agrees after the order"
 
 echo "-- the web client, signed in as each role, against this stack"
@@ -52,7 +52,7 @@ denied "CREATE TABLE intruder (id int)"
 
 echo "-- redeploy keeps data, /up notices a dead database"
 WEB_DOMAIN="localhost:$HTTPS_PORT" scripts/deploy.sh >/dev/null
-SMOKE_INSECURE=1 SMOKE_EMAIL=admin@suki.test SMOKE_PASSWORD="$password" scripts/smoke.sh "https://localhost:$HTTPS_PORT" | tail -1
+SMOKE_INSECURE=1 SMOKE_PDF=1 SMOKE_EMAIL=admin@suki.test SMOKE_PASSWORD="$password" scripts/smoke.sh "https://localhost:$HTTPS_PORT" | tail -1
 "${c[@]}" stop mysql >/dev/null 2>&1
 [ "$(curl -sk -o /dev/null -w '%{http_code}' "https://localhost:$HTTPS_PORT/up")" = 500 ] || fail "/up is not 500 without a database"; echo "ok    /up is 500 without a database"
 echo "Production stack verified."

@@ -91,7 +91,8 @@ it('answers 404, exactly as for an id that does not exist, on every endpoint for
     $checked = [];
 
     foreach (apiRoutes() as $route) {
-        if ($route->parameterNames() === [] || $route->getName() === 'v1.products.by-barcode') { // the catalog is everyone's
+        if ($route->parameterNames() === [] || $route->getName() === 'v1.products.by-barcode' // the catalog is everyone's
+            || $route->getName() === 'v1.invoices.pdf.file') { // 403 to anyone without a valid signature, whatever the id (InvoicePdfTest)
             continue;
         }
         // Not anyone's in particular: closed to outsiders by role, before the id is looked at.
@@ -147,7 +148,7 @@ it('lets staff with no customer scope see everything', function (Role $role) {
 })->with([Role::Admin, Role::SalesManager]);
 
 it('protects every endpoint with a login, except the ones meant to be open', function () {
-    $open = ['v1.meta', 'v1.auth.login', 'v1.auth.tokens.store'];
+    $open = ['v1.meta', 'v1.auth.login', 'v1.auth.tokens.store', 'v1.invoices.pdf.file']; // the last opens by its signature
 
     foreach (apiRoutes() as $route) {
         $middleware = $route->gatherMiddleware();

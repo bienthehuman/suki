@@ -2,7 +2,7 @@
     "openapi": "3.1.2",
     "info": {
         "title": "Suki API reference",
-        "version": "0.15.0",
+        "version": "0.16.0",
         "description": "B2B ordering and inventory API. Every error is an RFC 9457 problem: `{type, title, status, detail, errors}`. Lists use cursor pagination: `?cursor=&limit=` returns `{data, meta: {next_cursor, prev_cursor, limit}}`. See docs/API.md in the repository."
     },
     "servers": [
@@ -507,6 +507,67 @@
                 }
             }
         },
+        "/invoices/{invoice}/pdf/file": {
+            "get": {
+                "operationId": "v1.invoices.pdf.file",
+                "description": "A missing, altered or expired signature is a 403.",
+                "summary": "The invoice as a PDF, through a signed link from `GET /invoices/{id}/pdf`",
+                "tags": [
+                    "Invoice"
+                ],
+                "parameters": [
+                    {
+                        "name": "invoice",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/pdf": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Content-Disposition": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            },
+                            "Cache-Control": {
+                                "schema": {
+                                    "type": "string",
+                                    "const": "private, no-store"
+                                }
+                            },
+                            "X-Content-Type-Options": {
+                                "schema": {
+                                    "type": "string",
+                                    "const": "nosniff"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "$ref": "#/components/responses/Problem.service-unavailable"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Problem.not-found"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Problem.too-many-requests"
+                    }
+                },
+                "security": []
+            }
+        },
         "/orders/{order}/invoice": {
             "post": {
                 "operationId": "v1.orders.invoice",
@@ -686,6 +747,67 @@
                                     "properties": {
                                         "data": {
                                             "$ref": "#/components/schemas/InvoiceResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem.forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Problem.not-found"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem.unauthenticated"
+                    }
+                }
+            }
+        },
+        "/invoices/{invoice}/pdf": {
+            "get": {
+                "operationId": "v1.invoices.pdf",
+                "description": "The link needs no login, so it opens in a new tab, a download or another app. It is relative to this host.",
+                "summary": "A link to the invoice as a PDF, valid for 5 minutes",
+                "tags": [
+                    "Invoice"
+                ],
+                "parameters": [
+                    {
+                        "name": "invoice",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "url": {
+                                                    "type": "string"
+                                                },
+                                                "expires_at": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "url",
+                                                "expires_at"
+                                            ]
                                         }
                                     },
                                     "required": [
@@ -4737,6 +4859,9 @@
                     "customer_id": {
                         "type": "integer"
                     },
+                    "customer_name": {
+                        "type": "string"
+                    },
                     "status": {
                         "$ref": "#/components/schemas/InvoiceStatus"
                     },
@@ -4786,6 +4911,7 @@
                     "order_id",
                     "order_number",
                     "customer_id",
+                    "customer_name",
                     "status",
                     "amount",
                     "issued_at",
@@ -5025,6 +5151,25 @@
                             "null"
                         ]
                     },
+                    "invoice": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "The invoice that stands: none until invoiced, and none again once it is voided.",
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "number": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "number"
+                        ]
+                    },
                     "lines": {
                         "type": "array",
                         "items": {
@@ -5049,6 +5194,7 @@
                     "cancelled_at",
                     "rejection_reason",
                     "cancellation_reason",
+                    "invoice",
                     "lines"
                 ],
                 "title": "OrderResource"
@@ -6221,8 +6367,8 @@
                     }
                 }
             },
-            "Problem.unauthenticated": {
-                "description": "Not logged in",
+            "Problem.service-unavailable": {
+                "description": "Service unavailable",
                 "content": {
                     "application/problem+json": {
                         "schema": {
@@ -6233,19 +6379,19 @@
                                     "format": "uri",
                                     "description": "Identifies the problem type; resolves to its description.",
                                     "examples": [
-                                        "http://localhost:8280/problems/unauthenticated"
+                                        "http://localhost:8280/problems/service-unavailable"
                                     ]
                                 },
                                 "title": {
                                     "type": "string",
                                     "examples": [
-                                        "Not logged in"
+                                        "Service unavailable"
                                     ]
                                 },
                                 "status": {
                                     "type": "integer",
                                     "examples": [
-                                        401
+                                        503
                                     ]
                                 },
                                 "detail": {
@@ -6293,6 +6439,53 @@
                                     "type": "integer",
                                     "examples": [
                                         404
+                                    ]
+                                },
+                                "detail": {
+                                    "type": "string",
+                                    "description": "What went wrong, for this request."
+                                },
+                                "errors": {
+                                    "type": "object",
+                                    "description": "Details specific to this problem type. Empty when there are none."
+                                }
+                            },
+                            "required": [
+                                "type",
+                                "title",
+                                "status",
+                                "detail",
+                                "errors"
+                            ]
+                        }
+                    }
+                }
+            },
+            "Problem.unauthenticated": {
+                "description": "Not logged in",
+                "content": {
+                    "application/problem+json": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "type": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "description": "Identifies the problem type; resolves to its description.",
+                                    "examples": [
+                                        "http://localhost:8280/problems/unauthenticated"
+                                    ]
+                                },
+                                "title": {
+                                    "type": "string",
+                                    "examples": [
+                                        "Not logged in"
+                                    ]
+                                },
+                                "status": {
+                                    "type": "integer",
+                                    "examples": [
+                                        401
                                     ]
                                 },
                                 "detail": {

@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Actions\Invoices\InvoiceAccess;
 use App\Actions\Invoices\InvoiceOrder;
 use App\Actions\Invoices\MarkInvoicePaid;
+use App\Actions\Invoices\RenderInvoicePdf;
 use App\Actions\Invoices\UnmarkInvoicePaid;
 use App\Actions\Invoices\VoidInvoice;
 use App\Domain\Invoices\AlreadyInvoiced;
@@ -18,11 +19,14 @@ use App\Http\Requests\Invoices\ListInvoicesRequest;
 use App\Http\Requests\Orders\ReasonRequest;
 use App\Http\Resources\InvoiceResource;
 use App\Models\Invoice;
+use App\Support\Pdf\PdfUnavailable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\URL;
 
 final class InvoiceController extends Controller
 {
@@ -37,7 +41,7 @@ final class InvoiceController extends Controller
     {
         Gate::authorize('viewAny', Invoice::class);
 
-        $invoices = $access->visible($this->actor($request))->with('order');
+        $invoices = $access->visible($this->actor($request))->with('order.customer');
         $today = now(Invoice::TIMEZONE)->toDateString();
 
         match ($request->enum('status', InvoiceStatus::class)) {
@@ -64,6 +68,46 @@ final class InvoiceController extends Controller
     public function show(Request $request, int $invoice, InvoiceAccess $access): InvoiceResource
     {
         return new InvoiceResource($access->find($this->actor($request), $invoice, 'view'));
+    }
+
+    /**
+     * A link to the invoice as a PDF, valid for 5 minutes.
+     *
+     * The link needs no login, so it opens in a new tab, a download or another app. It is relative to this host.
+     *
+     * @response array{data: array{url: string, expires_at: string}}
+     *
+     * @throws AuthorizationException
+     * @throws ModelNotFoundException
+     */
+    public function pdfLink(Request $request, int $invoice, InvoiceAccess $access): JsonResponse
+    {
+        $found = $access->find($this->actor($request), $invoice, 'view');
+        $expires = now()->addMinutes(5);
+
+        return response()->json(['data' => [
+            'url' => URL::temporarySignedRoute('v1.invoices.pdf.file', $expires, ['invoice' => $found->id], absolute: false),
+            'expires_at' => $expires->toIso8601ZuluString(),
+        ]]);
+    }
+
+    /**
+     * The invoice as a PDF, through a signed link from `GET /invoices/{id}/pdf`.
+     *
+     * A missing, altered or expired signature is a 403.
+     *
+     * @throws PdfUnavailable
+     */
+    public function pdfFile(int $invoice, RenderInvoicePdf $render): Response
+    {
+        $found = Invoice::query()->findOrFail($invoice);
+
+        return response($render->handle($found), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="'.$found->number.'.pdf"',
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     /**
