@@ -35,6 +35,7 @@ const user = (role: Role): User => ({
   email: 'x@suki.test',
   role,
   customer_id: null,
+  warehouse_id: null,
   permissions: permissionsFromDoc()[role],
 });
 

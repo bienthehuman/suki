@@ -10,6 +10,8 @@ export type User = {
   email: string;
   role: Role;
   customer_id: number | null;
+  /** Warehouse staff's own warehouse; null for everyone else. */
+  warehouse_id: number | null;
   permissions: string[];
 };
 

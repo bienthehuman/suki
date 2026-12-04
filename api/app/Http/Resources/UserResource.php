@@ -22,6 +22,8 @@ final class UserResource extends JsonResource
             'email' => $this->email,
             'role' => $this->role,
             'customer_id' => $this->customer_id,
+            // Warehouse staff's own warehouse; null for everyone else.
+            'warehouse_id' => $this->warehouse_id,
             /** @var list<Permission> */
             'permissions' => RolePermissions::for($this->role),
         ];

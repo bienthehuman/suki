@@ -14,6 +14,9 @@ export default defineConfig({
   testDir: 'e2e',
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
+  // Two browsers at a time: with one per core, the axe checks and the e2e API starved each
+  // other on a busy machine and tests timed out for no reason in the code.
+  workers: 2,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: deployed ?? 'http://127.0.0.1:4173',
