@@ -38,6 +38,9 @@ services:
     command: php artisan serve --host=0.0.0.0 --port=8000 --no-reload
     environment:
       DB_DATABASE: suki_e2e
+      # Several requests at once: Playwright runs a browser per worker, and one PHP process
+      # queued them until tests timed out.
+      PHP_CLI_SERVER_WORKERS: "4"
       REDIS_DB: "2"
       REDIS_CACHE_DB: "3"
     volumes:

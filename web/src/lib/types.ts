@@ -101,3 +101,48 @@ export type PickList = {
   assigned_to: number | null;
   lines: PickListLine[];
 };
+
+export type Warehouse = { id: number; code: string; name: string; is_active: boolean };
+
+/** GET /stock-levels: one product in one warehouse. */
+export type StockLevel = {
+  product_id: number;
+  warehouse_id: number;
+  sku: string;
+  barcode: string;
+  name: string;
+  unit: string;
+  is_active: boolean;
+  on_hand: number;
+  reserved: number;
+  available: number;
+  reorder_point: number;
+};
+
+export type TransferStatus = 'open' | 'in_transit' | 'received' | 'cancelled';
+
+export type TransferLine = {
+  product_id: number;
+  sku: string;
+  name: string;
+  qty: number;
+  qty_received: number | null;
+  lost: number;
+  lost_reason: string | null;
+};
+
+export type Transfer = {
+  id: number;
+  number: string;
+  from_warehouse_id: number;
+  to_warehouse_id: number;
+  status: TransferStatus;
+  /** Why it was cancelled. */
+  reason: string | null;
+  created_at: string;
+  shipped_at: string | null;
+  received_at: string | null;
+  cancelled_at: string | null;
+  /** Left out of the list. */
+  lines?: TransferLine[];
+};

@@ -4,6 +4,10 @@ Every change to the published contract (`api/openapi.json`) gets an entry here. 
 
 Until v1 ships, minor versions may break. After that, `/api/v1` only grows.
 
+## 0.11.0 (2026-12-04)
+
+- `UserResource` (`GET /me`, sign-in) gains `warehouse_id`, so the web app offers Ship and Receive only to the warehouse whose turn it is.
+
 ## 0.10.0 (2026-12-04)
 
 - `OrderResource` gains `customer_name`, as the order list already has, so a buyer's order page can name the customer.
