@@ -134,7 +134,17 @@ Keys are scoped per user and kept for 7 days.
 | `POST /api/v1/orders/{id}/unpack` **(new)** | Warehouse | Correction: `packed → picking` |
 | `POST /api/v1/orders/{id}/ship` **(new)** | Warehouse | Posts shipment movements, `packed → shipped` |
 | `POST /api/v1/orders/{id}/invoice` **(new)** | Sales manager, admin | Creates the invoice, `shipped → invoiced` |
-| `POST /api/v1/orders/{id}/returns` **(new, v1)** | Warehouse records; sales manager approves | Return movement for shipped goods |
+| `POST /api/v1/orders/{id}/returns` **(new)** | Warehouse | Record goods that came back from a shipped or invoiced order of your warehouse: `reason` and `lines` (`product_id`, `qty`). Each line is capped at what was shipped, less what is pending or approved already (422). Nothing moves until a sales manager approves |
+
+### Returns
+
+| Method and path | Who | Purpose |
+|---|---|---|
+| `GET /api/v1/returns?status=&cursor=` **(new)** | Warehouse (own warehouse), sales manager | Newest first, without lines. `status`: `pending`, `approved`, `rejected` |
+| `GET /api/v1/returns/{id}` **(new)** | Warehouse (own warehouse), sales manager | One return with its lines. No prices |
+| `GET /api/v1/returns/returnable?order_number=` **(new)** | Warehouse | A shipped order of your warehouse, by number, with each line's `shipped`, `returned`, `pending` and `returnable` quantities. Any other order is a 404 |
+| `POST /api/v1/returns/{id}/approve` **(new)** | Sales manager | `pending → approved`: a `return` movement per line puts the goods back in the order's warehouse. Money isn't touched (D14) |
+| `POST /api/v1/returns/{id}/reject` **(new)** | Sales manager | With `reason`; `pending → rejected`, nothing moves |
 
 ### Pick lists
 

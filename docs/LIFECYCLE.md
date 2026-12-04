@@ -70,7 +70,7 @@ stateDiagram-v2
 
 ## Rules that span transitions
 
-- **Lock order.** Every action that locks more than one row locks in this order: `customers` → `stock_levels` (by `product_id` ascending, then `warehouse_id`) → `orders` → `pick_lists` → `stock_transfers`. This extends the sorted-locking rule in `ReserveStock` to the whole system (test 2).
+- **Lock order.** Every action that locks more than one row locks in this order: `customers` → `stock_levels` (by `product_id` ascending, then `warehouse_id`) → `orders` → `pick_lists` → `stock_transfers` → `order_returns`. This extends the sorted-locking rule in `ReserveStock` to the whole system (test 2).
 - **Exposure changes under the customer lock.** Anything that raises a customer's exposure, or moves it between an order and an invoice (submit, invoice, void, un-mark paid), runs in a `CustomerTransaction`. Cancelling, rejecting and marking paid only lower it, so they don't need to.
 - **One way to change a status.** `LockOrder` locks the stock rows (if stock will change) and then the order; `MoveOrder` checks the table above, writes and audits. Lines are read before the transaction, and the `version` proves they are still the lines.
 - **A pick list is written under its order's row,** so claiming, picking, packing and cancelling can't overlap.

@@ -436,7 +436,9 @@ it('reads before it writes, in every action, so that submits cannot deadlock on 
         $seen++;
     });
 
-    ($this->order)('shipped');
+    $shipped = ($this->order)('shipped');
+    $return = ($this->as)($this->picker, 'POST', "orders/{$shipped->id}/returns", ['reason' => 'x', 'lines' => [['product_id' => $this->a->id, 'qty' => 1]]])->assertCreated()->json('data.id');
+    ($this->as)($this->manager, 'POST', "returns/{$return}/approve")->assertOk();
     $o = ($this->order)('packed');
     ($this->do)($this->picker, $o, 'unpack')->assertOk();
     ($this->unpick)($o, $this->a)->assertOk();

@@ -4,6 +4,11 @@ Every change to the published contract (`api/openapi.json`) gets an entry here. 
 
 Until v1 ships, minor versions may break. After that, `/api/v1` only grows.
 
+## 0.17.0 (2026-12-04)
+
+- Returns (D14): `POST /orders/{id}/returns` (warehouse staff) records goods that came back; `GET /returns`, `GET /returns/{id}`, and `POST /returns/{id}/approve` and `/reject` (sales managers). Approving posts `return` movements; nothing else changes.
+- `GET /returns/returnable?order_number=` (warehouse staff): a shipped order of their warehouse with what can still come back.
+
 ## 0.16.0 (2026-12-04)
 
 - `GET /invoices/{id}/pdf` returns a signed link, valid for 5 minutes, to `GET /invoices/{id}/pdf/file`, which streams the invoice as a PDF with no login.

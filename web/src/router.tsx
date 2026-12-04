@@ -14,6 +14,7 @@ import { CustomerDetail, Customers } from './pages/Customers';
 import { PickListDetail, PickLists } from './pages/PickLists';
 import { Stock, StockEntry } from './pages/Stock';
 import { StockHistory } from './pages/StockHistory';
+import { RecordReturn, ReturnDetail, Returns } from './pages/Returns';
 import { TransferDetail, Transfers } from './pages/Transfers';
 import { PriceListDetail, PriceLists } from './pages/admin/PriceLists';
 import { Products } from './pages/admin/Products';
@@ -84,6 +85,7 @@ const BUILT: Record<string, ReactNode> = {
   '/pick-lists': <PickLists />,
   '/stock': <Stock />,
   '/transfers': <Transfers />,
+  '/returns': <Returns />,
   '/products': <Products />,
   '/price-lists': <PriceLists />,
   '/warehouses': <Warehouses />,
@@ -156,6 +158,22 @@ const routes: RouteObject[] = [
         element: (
           <Allowed anyOf={['stock.count']}>
             <StockEntry kind="count" />
+          </Allowed>
+        ),
+      },
+      {
+        path: 'returns/new',
+        element: (
+          <Allowed anyOf={['returns.record']}>
+            <RecordReturn />
+          </Allowed>
+        ),
+      },
+      {
+        path: 'returns/:id',
+        element: (
+          <Allowed anyOf={['returns.record', 'returns.approve']}>
+            <ReturnDetail />
           </Allowed>
         ),
       },

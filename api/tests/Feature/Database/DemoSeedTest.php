@@ -15,6 +15,7 @@ use App\Support\Stock\StockReconciler;
 use Database\Seeders\DemoCatalogSeeder;
 use Database\Seeders\DemoCustomerSeeder;
 use Database\Seeders\DemoHistorySeeder;
+use Database\Seeders\DemoReturnSeeder;
 use Database\Seeders\DemoTransferSeeder;
 use Database\Seeders\DemoUserSeeder;
 use Illuminate\Support\Facades\DB;
@@ -189,4 +190,19 @@ it('seeds six months of history that obeys every rule, resumes, and repeats with
     $before = [$counts(), $statuses];
     $history();
     expect($counts())->toBe($before[0]);
+
+    // Returns of goods the history shipped: one rejected, two waiting. None moves stock.
+    $onHand = $stock();
+    ($this->seedOnly)(DemoReturnSeeder::class);
+    $returns = DB::table('order_returns')->orderBy('id')->get();
+    expect($returns->pluck('status')->all())->toBe(['rejected', 'pending', 'pending'])
+        ->and($returns->pluck('created_at')->map(fn ($d) => substr((string) $d, 0, 10))->all())->toBe(['2026-11-26', '2026-11-30', '2026-12-02'])
+        ->and($returns->pluck('order_id')->unique())->toHaveCount(3)
+        ->and($stock())->toBe($onHand)
+        ->and(now()->toDateTimeString())->toBe('2026-12-02 03:00:00');
+    foreach ($returns as $return) {
+        expect(DB::table('orders')->where('id', $return->order_id)->value('shipped_at'))->toBeLessThan((string) $return->created_at);
+    }
+    ($this->seedOnly)(DemoReturnSeeder::class);
+    expect(DB::table('order_returns')->count())->toBe(3);
 });

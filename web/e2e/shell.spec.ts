@@ -16,9 +16,9 @@ const EXPECTED: Record<Role, { start: string; heading: string; nav: string[] }> 
   sales_manager: {
     start: '/approvals',
     heading: 'Approvals',
-    nav: ['Approvals', 'Pick lists', 'Orders', 'Invoices', 'Customers', 'Stock'],
+    nav: ['Approvals', 'Pick lists', 'Orders', 'Invoices', 'Customers', 'Stock', 'Returns'],
   },
-  warehouse: { start: '/pick-lists', heading: 'Pick lists', nav: ['Pick lists', 'Stock', 'Transfers'] },
+  warehouse: { start: '/pick-lists', heading: 'Pick lists', nav: ['Pick lists', 'Stock', 'Transfers', 'Returns'] },
   admin: {
     start: '/products',
     heading: 'Products',

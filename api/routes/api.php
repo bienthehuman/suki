@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\OrderController;
 use App\Http\Controllers\Api\V1\PickListController;
 use App\Http\Controllers\Api\V1\PriceListController;
 use App\Http\Controllers\Api\V1\ProductController;
+use App\Http\Controllers\Api\V1\ReturnController;
 use App\Http\Controllers\Api\V1\SessionController;
 use App\Http\Controllers\Api\V1\StockController;
 use App\Http\Controllers\Api\V1\TransferController;
@@ -51,6 +52,7 @@ Route::middleware(['auth:sanctum', EnsureActiveUser::class])->group(function () 
         Route::post('{order}/unpack', [OrderController::class, 'unpack'])->name('v1.orders.unpack');
         Route::post('{order}/ship', [OrderController::class, 'ship'])->name('v1.orders.ship');
         Route::post('{order}/invoice', [InvoiceController::class, 'store'])->name('v1.orders.invoice');
+        Route::post('{order}/returns', [ReturnController::class, 'store'])->name('v1.orders.returns.store');
     });
 
     Route::prefix('invoices')->where(['invoice' => '[0-9]{1,18}'])->group(function () {
@@ -60,6 +62,14 @@ Route::middleware(['auth:sanctum', EnsureActiveUser::class])->group(function () 
         Route::post('{invoice}/mark-paid', [InvoiceController::class, 'markPaid'])->name('v1.invoices.mark-paid');
         Route::post('{invoice}/unmark-paid', [InvoiceController::class, 'unmarkPaid'])->name('v1.invoices.unmark-paid');
         Route::post('{invoice}/void', [InvoiceController::class, 'void'])->name('v1.invoices.void');
+    });
+
+    Route::prefix('returns')->where(['orderReturn' => '[0-9]{1,18}'])->group(function () {
+        Route::get('/', [ReturnController::class, 'index'])->name('v1.returns.index');
+        Route::get('returnable', [ReturnController::class, 'returnable'])->name('v1.returns.returnable');
+        Route::get('{orderReturn}', [ReturnController::class, 'show'])->name('v1.returns.show');
+        Route::post('{orderReturn}/approve', [ReturnController::class, 'approve'])->name('v1.returns.approve');
+        Route::post('{orderReturn}/reject', [ReturnController::class, 'reject'])->name('v1.returns.reject');
     });
 
     Route::prefix('pick-lists')->where(['list' => '[0-9]{1,18}', 'line' => '[0-9]{1,18}'])->group(function () {

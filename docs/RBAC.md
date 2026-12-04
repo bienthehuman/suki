@@ -5,7 +5,7 @@
 ## Model
 
 - **Permissions are in code** (`App\Auth\Permission`, a string-backed enum). **Roles are a fixed set** stored on `users.role`. The role → permission map below is the source of truth: a test parses the table between the markers and asserts it equals the map in `App\Auth\RolePermissions`.
-- **Policies** (`App\Policies`) say what a role may do to a record it can see. **Access classes** (`OrderAccess`, `PickListAccess`, `InvoiceAccess`, `CustomerAccess`, `StockAccess`, `ProductAccess`) say which records those are, then ask the policy. Actions call them, so no caller can skip the check; list endpoints call `Gate::authorize('viewAny', ...)`.
+- **Policies** (`App\Policies`) say what a role may do to a record it can see. **Access classes** (`OrderAccess`, `PickListAccess`, `InvoiceAccess`, `CustomerAccess`, `StockAccess`, `ProductAccess`, `TransferAccess`, `ReturnAccess`) say which records those are, then ask the policy. Actions call them, so no caller can skip the check; list endpoints call `Gate::authorize('viewAny', ...)`.
 - **`OwnCompany`** is the safety net: while a customer user is logged in, every Eloquent query on orders, invoices and customers is limited to their company, even one that forgot the access classes. Query-builder queries (`DB::table`) aren't covered.
 - **Scope before permission.** Records outside a user's scope return **404**, not 403, so IDs can't be probed (test 8). A permission failure on a record inside scope returns 403. `ScopeTest` finds every route with an id by itself and tries it as each kind of outsider: a new endpoint is tested without anyone remembering to.
 
@@ -68,6 +68,12 @@ Admins deliberately can't place, approve or pick orders: separation of duties ke
 - `transfers.ship` (warehouse): ship a transfer out of your own warehouse.
 - Receiving uses `stock.receive`, for transfers into your own warehouse.
 - Warehouse staff see the transfers leaving or arriving at their warehouse; managers, reps and customers see none.
+
+### Returns (D14)
+
+- `returns.record` (warehouse): record goods that came back from a shipped order of your own warehouse. Warehouse staff don't see orders, so they find it by number.
+- `returns.approve` (sales manager): approve a return, which puts the goods back on the shelf, or reject it with a reason.
+- Warehouse staff see their warehouse's returns, sales managers all of them; admins, reps and customers see none.
 
 ## Roles × main-flow steps
 
