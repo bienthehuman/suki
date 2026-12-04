@@ -15,6 +15,24 @@ async function openCart(page: Page, isMobile: boolean) {
   return isMobile ? page.getByRole('main') : page.getByRole('complementary', { name: 'Your order' });
 }
 
+/**
+ * Searches the catalog and waits until every product shown matches. The search is
+ * debounced, so right after typing, the list is still the old one: a product read or
+ * added from it may not be the one searched for.
+ */
+async function search(page: Page, isMobile: boolean, text: string) {
+  await page.getByRole('searchbox', { name: 'Search' }).fill(text);
+  const rows = isMobile
+    ? page.getByRole('list', { name: 'Products' }).getByRole('listitem')
+    : page
+        .getByRole('grid', { name: 'Products' })
+        .getByRole('row')
+        .filter({ has: page.getByRole('rowheader') });
+  await expect(rows.filter({ hasNotText: text })).toHaveCount(0);
+  await expect(rows.first()).toBeVisible();
+  return rows;
+}
+
 test.describe('a buyer', () => {
   test.use({ storageState: ({ isMobile }, provide) => provide(session(isMobile ? 'customer2' : 'customer')) });
 
@@ -53,7 +71,7 @@ test.describe('a buyer', () => {
   });
 
   test('keeps the cart on the server, changes it, and submits it', async ({ page, isMobile }) => {
-    await page.getByRole('searchbox', { name: 'Search' }).fill('RICE-1');
+    await search(page, isMobile, 'RICE-1');
     await expect(page).toHaveURL(/q=RICE-1/);
     await page.getByRole('button', { name: /^Add /, disabled: false }).first().click();
     // Until the first add is back from the server, that product still shows "Add".
@@ -91,14 +109,10 @@ test.describe('a buyer', () => {
   });
 
   test('fixes a line the warehouse is short of, from the error itself', async ({ page, isMobile }) => {
-    await page.getByRole('searchbox', { name: 'Search' }).fill('RICE-101');
+    const rice = (await search(page, isMobile, 'RICE-101')).first();
     await page.getByRole('button', { name: 'Add Bukang Liwayway rice, 5 kg' }).click();
     const available = Number(
-      await (
-        isMobile
-          ? page.getByRole('list', { name: 'Products' }).getByRole('listitem').first().locator('dd').nth(3)
-          : page.getByRole('grid', { name: 'Products' }).getByRole('row').nth(1).getByRole('gridcell').nth(2)
-      ) // the product name is the row header, not a cell
+      await (isMobile ? rice.locator('dd').nth(3) : rice.getByRole('gridcell').nth(2)) // the product name is the row header, not a cell
         .innerText(),
     );
     expect(available).toBeGreaterThan(0);
