@@ -93,7 +93,7 @@ Keys are scoped per user and kept for 7 days.
 | `GET /api/v1/products/by-barcode/{code}` | All | Scan lookup, any case. With `available`, as above |
 | `POST/PUT /api/v1/products` **(new)** | Admin | Manage catalog (deactivate, never delete). Money is in centavos. `PUT` sends every field, `is_active` included |
 | `GET/POST /api/v1/price-lists`, `PUT /price-lists/{id}`, `GET/POST /price-lists/{id}/items`, `PUT/DELETE /price-lists/{id}/items/{item}` **(new)** | Admin | Manage price lists and tiers |
-| `GET /api/v1/stock-levels?search=&below_reorder=` **(new)** | Staff | On hand, reserved, available |
+| `GET /api/v1/stock-levels?search=&below_reorder=&product_id=` **(new)** | Staff | On hand, reserved, available |
 | `GET /api/v1/stock-movements?product_id=` **(new)** | Staff | Ledger history for one product |
 | `POST /api/v1/stock-receipts` **(new)** | Warehouse | Receive goods: posts `receipt` movements |
 | `POST /api/v1/stock-counts` | Warehouse | Posts `count` movements for the differences; 409 `count-below-reserved` |

@@ -135,3 +135,11 @@ it('shows a customer user no movement, whoever asks on their behalf', function (
     ($this->receive)([$this->a->id => 1]);
     expect(app(StockAccess::class)->visible($this->buyer)->count())->toBe(0);
 });
+
+it("lists one product's stock in each warehouse the caller may see", function () {
+    $ids = fn (User $as) => array_map(fn (array $l) => [$l['product_id'], $l['warehouse_id']], ($this->as)($as, 'GET', "stock-levels?product_id={$this->b->id}")->assertOk()->json('data'));
+
+    expect($ids($this->manager))->toBe([[$this->b->id, $this->wh->id], [$this->b->id, $this->wh2->id]])
+        ->and($ids($this->picker))->toBe([[$this->b->id, $this->wh->id]]); // their own warehouse only
+    ($this->as)($this->manager, 'GET', 'stock-levels?product_id=x')->assertUnprocessable();
+});

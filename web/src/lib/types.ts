@@ -159,3 +159,21 @@ export type PriceListItem = {
   min_qty: number;
   unit_price: MoneyValue;
 };
+
+export type MovementType = 'receipt' | 'shipment' | 'return' | 'adjustment' | 'count' | 'transfer_out' | 'transfer_in';
+
+export type StockMovement = {
+  id: number;
+  product_id: number;
+  warehouse_id: number;
+  /** Signed: positive came in, negative went out. */
+  qty: number;
+  type: MovementType;
+  reason: string | null;
+  reference_type: string | null;
+  reference_id: number | null;
+  /** Set on a reversal: the movement it undoes. */
+  reverses_movement_id: number | null;
+  created_by: number;
+  created_at: string;
+};

@@ -1,22 +1,36 @@
-import { ArrowLeft, ArrowRight, Truck } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Plus, Truck } from 'lucide-react';
 import { useState } from 'react';
-import { Form } from 'react-aria-components';
-import { Link, useParams, useSearchParams } from 'react-router';
+import {
+  Button as AriaButton,
+  Form,
+  Label,
+  ListBox,
+  ListBoxItem,
+  Popover,
+  Select,
+  SelectValue,
+  Text,
+} from 'react-aria-components';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { Banner } from '../components/Banner';
 import { Button } from '../components/Button';
 import { DataTable, type ColumnDef } from '../components/DataTable';
 import { EmptyState } from '../components/EmptyState';
+import { FormDialog } from '../components/FormDialog';
+import { ReasonDialog } from '../components/ReasonDialog';
 import { QuantityField } from '../components/QuantityField';
 import { Skeleton } from '../components/Skeleton';
 import { StatusBadge } from '../components/StatusBadge';
-import { TextField } from '../components/TextField';
+import { inputClass, TextField } from '../components/TextField';
 import { ApiProblem } from '../lib/api';
 import { can, useMe, type User } from '../lib/auth';
+import { cn } from '../lib/cn';
+import { useDensity } from '../lib/density';
 import { dateTime } from '../lib/format';
-import { useWarehouses } from '../lib/stock';
+import { findProduct, useWarehouses } from '../lib/stock';
 import { usePageTitle } from '../lib/title';
-import { useTransfer, useTransferSteps, useTransfers } from '../lib/transfers';
-import type { Transfer, TransferLine, TransferStatus } from '../lib/types';
+import { usePlanTransfer, useTransfer, useTransferSteps, useTransfers } from '../lib/transfers';
+import type { Product, Transfer, TransferLine, TransferStatus, Warehouse } from '../lib/types';
 import { NotFound } from './NotFound';
 
 function useWarehouseName() {
@@ -34,6 +48,7 @@ const FILTERS: { id: TransferStatus | 'all'; label: string }[] = [
 
 /** Stock moving between warehouses: what leaves or arrives at the user's, or everything for an admin. */
 export function Transfers() {
+  const me = useMe().data;
   usePageTitle('Transfers');
   const [params] = useSearchParams();
   const status = (params.get('status') as TransferStatus | null) ?? null;
@@ -68,11 +83,14 @@ export function Transfers() {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-xl font-semibold">Transfers</h1>
-        <p className="text-fg-muted">
-          Stock moving between warehouses. The source ships it; the destination receives it.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-xl font-semibold">Transfers</h1>
+          <p className="text-fg-muted">
+            Stock moving between warehouses. The source ships it; the destination receives it.
+          </p>
+        </div>
+        {me && can(me, 'transfers.manage') && <PlanTransfer />}
       </div>
       <nav aria-label="Status" className="flex flex-wrap gap-2">
         {FILTERS.map((f) => {
@@ -252,6 +270,15 @@ function Steps({ transfer, me }: { transfer: Transfer; me: User }) {
           {problem.detail}
         </Banner>
       )}
+      {transfer.status === 'open' && can(me, 'transfers.manage') && (
+        <ReasonDialog
+          trigger={<Button variant="danger">Cancel transfer</Button>}
+          title={`Cancel ${transfer.number}?`}
+          consequence="Nothing has moved yet, so nothing is undone. It can't be shipped afterwards."
+          confirm={`Cancel ${transfer.number}`}
+          onConfirm={(reason) => steps.cancel.mutateAsync(reason)}
+        />
+      )}
       {mayShip && (
         <Button
           variant="primary"
@@ -330,5 +357,159 @@ function Steps({ transfer, me }: { transfer: Transfer; me: User }) {
         </Banner>
       )}
     </>
+  );
+}
+
+/**
+ * An admin plans a transfer: from and to (both active, different), and lines by code.
+ * It reserves nothing; shipping checks what is there (D22).
+ */
+function PlanTransfer() {
+  const navigate = useNavigate();
+  const plan = usePlanTransfer();
+  const warehouses = useWarehouses();
+  const active = (warehouses.data ?? []).filter((w) => w.is_active);
+  const [from, setFrom] = useState<number | null>(null);
+  const [to, setTo] = useState<number | null>(null);
+  const [code, setCode] = useState('');
+  const [lines, setLines] = useState<{ product: Product; qty: number }[]>([]);
+  const [notFound, setNotFound] = useState<string | null>(null);
+
+  const addLine = async () => {
+    const product = await findProduct(code);
+    if (product === null || lines.some((l) => l.product.id === product.id)) {
+      setNotFound(product === null ? `No single product matches ${code.trim()}.` : `${product.name} is already on it.`);
+      return;
+    }
+    setLines((ls) => [...ls, { product, qty: 1 }]);
+    setNotFound(null);
+    setCode('');
+  };
+
+  return (
+    <FormDialog
+      trigger={
+        <Button variant="primary" icon={<Plus aria-hidden className="size-4" />}>
+          Plan transfer
+        </Button>
+      }
+      title="Plan a transfer"
+      submit="Plan transfer"
+      onOpen={() => {
+        setFrom(active[0]?.id ?? null);
+        setTo(active[1]?.id ?? null);
+        setCode('');
+        setLines([]);
+        setNotFound(null);
+      }}
+      onSubmit={async () => {
+        const t = await plan.mutateAsync({
+          from_warehouse_id: from ?? 0,
+          to_warehouse_id: to ?? 0,
+          lines: lines.map((l) => ({ product_id: l.product.id, qty: l.qty })),
+        });
+        void navigate(`/transfers/${t.id}`);
+      }}
+    >
+      {(problem) => (
+        <>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <WarehouseSelect
+              label="From"
+              value={from}
+              onChange={setFrom}
+              options={active}
+              error={problem?.field('from_warehouse_id')}
+            />
+            <WarehouseSelect
+              label="To"
+              value={to}
+              onChange={setTo}
+              options={active}
+              error={problem?.field('to_warehouse_id')}
+            />
+          </div>
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="min-w-0 flex-1">
+              <TextField
+                label="Add a product"
+                hint="Its SKU or barcode, then Add line."
+                value={code}
+                onChange={setCode}
+                error={notFound ?? problem?.field('lines')}
+              />
+            </div>
+            <Button onPress={() => void addLine()} isDisabled={code.trim() === ''}>
+              Add line
+            </Button>
+          </div>
+          {lines.length > 0 && (
+            <ul aria-label="Lines to send" className="flex flex-col gap-3">
+              {lines.map((l) => (
+                <li key={l.product.id} className="flex flex-wrap items-center justify-between gap-3">
+                  <span>
+                    {l.product.name} <code className="font-mono text-sm text-fg-subtle">{l.product.sku}</code>
+                  </span>
+                  <QuantityField
+                    label={`Send of ${l.product.name}`}
+                    value={l.qty}
+                    onChange={(qty) =>
+                      setLines((ls) => ls.map((x) => (x.product.id === l.product.id ? { ...x, qty } : x)))
+                    }
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+    </FormDialog>
+  );
+}
+
+function WarehouseSelect({
+  label,
+  value,
+  onChange,
+  options,
+  error,
+}: {
+  label: string;
+  value: number | null;
+  onChange: (id: number) => void;
+  options: Warehouse[];
+  error: string | undefined;
+}) {
+  const density = useDensity();
+  return (
+    <Select
+      selectedKey={value}
+      onSelectionChange={(k) => onChange(Number(k))}
+      isInvalid={error !== undefined}
+      className="flex flex-col gap-1"
+    >
+      <Label className="text-base font-medium text-fg-muted">{label}</Label>
+      <AriaButton className={cn(inputClass(density), 'text-left')}>
+        <SelectValue />
+      </AriaButton>
+      {error !== undefined && (
+        <Text slot="errorMessage" className="text-sm text-danger">
+          {error}
+        </Text>
+      )}
+      <Popover className="w-(--trigger-width) rounded-md border border-border bg-surface shadow-float">
+        <ListBox className="p-1 outline-none">
+          {options.map((w) => (
+            <ListBoxItem
+              key={w.id}
+              id={w.id}
+              className="cursor-default rounded-sm px-3 py-2 outline-none focus:bg-surface-2 selected:bg-accent-soft selected:text-accent-text"
+            >
+              {w.name}
+            </ListBoxItem>
+          ))}
+        </ListBox>
+      </Popover>
+    </Select>
   );
 }
