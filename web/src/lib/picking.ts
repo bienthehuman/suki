@@ -58,3 +58,6 @@ export function usePicking(list: Pick<PickList, 'id' | 'order_id'>) {
 }
 
 export const remaining = (l: { qty_to_pick: number; qty_picked: number }) => l.qty_to_pick - l.qty_picked;
+
+/** "1 case", "6 cases": the catalog's units (case, sack, pack) all take an s. */
+export const units = (n: number, unit: string) => `${n} ${n === 1 ? unit : `${unit}s`}`;

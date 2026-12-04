@@ -12,7 +12,7 @@ import { StatusBadge } from '../components/StatusBadge';
 import { TextField } from '../components/TextField';
 import { ApiProblem } from '../lib/api';
 import { can, useMe } from '../lib/auth';
-import { remaining, usePickList, usePickLists, usePicking, type ListFilter } from '../lib/picking';
+import { remaining, units, usePickList, usePickLists, usePicking, type ListFilter } from '../lib/picking';
 import { usePageTitle } from '../lib/title';
 import type { PickList, PickListLine } from '../lib/types';
 import { NotFound } from './NotFound';
@@ -255,7 +255,7 @@ function Work({ list, mine, worker }: { list: PickList; mine: boolean; worker: b
       { line: line.id, barcode: code, qty: take },
       {
         onSuccess: () => {
-          setNotice({ tone: 'success', text: `Picked ${take} ${line.unit} of ${line.name}.` });
+          setNotice({ tone: 'success', text: `Picked ${units(take, line.unit)} of ${line.name}.` });
           setBarcode('');
           setQty(1);
           scan.current?.focus();
@@ -380,7 +380,7 @@ function Line({ line, canUnpick, onUnpick }: { line: PickListLine; canUnpick: bo
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="tabular text-md">
-          <span className="font-semibold">{line.qty_picked}</span> of {line.qty_to_pick} {line.unit} picked
+          <span className="font-semibold">{line.qty_picked}</span> of {units(line.qty_to_pick, line.unit)} picked
         </p>
         {canUnpick && (
           <Button icon={<Undo2 aria-hidden className="size-4" />} onPress={onUnpick} aria-label={`Unpick ${line.name}`}>
