@@ -1,5 +1,5 @@
 import { Eye, EyeOff } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type Ref } from 'react';
 import {
   Button as AriaButton,
   FieldError,
@@ -19,6 +19,8 @@ export type TextFieldProps = Omit<AriaTextFieldProps, 'className'> & {
   error?: string | undefined;
   placeholder?: string;
   className?: string;
+  /** The input itself, e.g. to put the cursor back after a scan. */
+  inputRef?: Ref<HTMLInputElement>;
 };
 
 const INPUT = {
@@ -34,7 +36,7 @@ export const inputClass = (density: Density) =>
   );
 
 /** Label above, hint and error below, linked to the input for screen readers. */
-export function TextField({ label, hint, error, placeholder, className, type, ...props }: TextFieldProps) {
+export function TextField({ label, hint, error, placeholder, className, type, inputRef, ...props }: TextFieldProps) {
   const [shown, setShown] = useState(false);
   const density = useDensity();
   const password = type === 'password';
@@ -50,6 +52,7 @@ export function TextField({ label, hint, error, placeholder, className, type, ..
       <div className="relative">
         <Input
           {...(placeholder !== undefined && { placeholder })}
+          {...(inputRef !== undefined && { ref: inputRef })}
           className={cn(inputClass(density), password && 'pr-10')}
         />
         {password && (
