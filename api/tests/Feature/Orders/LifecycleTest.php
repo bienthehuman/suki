@@ -279,6 +279,21 @@ it('assigns only to an active picker of that warehouse', function (string $who) 
     ($this->problem)(($this->as)($this->admin, 'POST', "pick-lists/{$list}/assign", ['user_id' => $user->id]), 422, 'validation');
 })->with(['a rep', 'another warehouse', 'inactive', 'nobody']);
 
+it("offers a manager only the active pickers of a list's warehouse, and names who has it", function () {
+    $o = ($this->order)('approved');
+    $list = ($this->list)($o)->id;
+    $second = ($this->newPicker)();
+    ($this->newPicker)($this->wh2);
+    tap(($this->newPicker)(), fn (User $u) => $u->forceFill(['is_active' => false])->save());
+
+    $ids = ($this->as)($this->manager, 'GET', "pick-lists/{$list}/pickers")->assertOk()->json('data.*.id');
+    expect($ids)->toEqualCanonicalizing([$this->picker->id, $second->id]);
+    ($this->problem)(($this->as)($this->picker, 'GET', "pick-lists/{$list}/pickers"), 403, 'forbidden');
+
+    ($this->as)($this->manager, 'POST', "pick-lists/{$list}/assign", ['user_id' => $second->id])->assertOk()->assertJsonPath('data.assignee_name', $second->name);
+    expect(collect(($this->as)($this->manager, 'GET', 'pick-lists')->json('data'))->firstWhere('id', $list)['assignee_name'])->toBe($second->name);
+});
+
 it('keeps a line to its own list', function () {
     [$one, $two] = [($this->order)('approved'), ($this->order)('approved')];
     $list = ($this->list)($one)->id;

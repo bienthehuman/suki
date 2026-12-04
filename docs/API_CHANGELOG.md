@@ -4,6 +4,12 @@ Every change to the published contract (`api/openapi.json`) gets an entry here. 
 
 Until v1 ships, minor versions may break. After that, `/api/v1` only grows.
 
+## 0.15.0 (2026-12-04)
+
+- `POST /customers` and `PUT /customers/{id}` (admins): add and change customers. Adding is refused with 403 before the body is validated.
+- `GET /pick-lists/{id}/pickers` (managers, admins): who a list can be assigned to.
+- `PickListResource` gains `assignee_name`.
+
 ## 0.14.0 (2026-12-04)
 
 - `GET /users`, `POST /users` and `PUT /users/{id}` (admins): list, add and change accounts, with `AccountResource`. Non-admins get 403 before the body is validated.

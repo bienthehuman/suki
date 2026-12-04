@@ -61,6 +61,7 @@ Route::middleware(['auth:sanctum', EnsureActiveUser::class])->group(function () 
         Route::get('/', [PickListController::class, 'index'])->name('v1.pick-lists.index');
         Route::get('{list}', [PickListController::class, 'show'])->name('v1.pick-lists.show');
         Route::post('{list}/claim', [PickListController::class, 'claim'])->name('v1.pick-lists.claim');
+        Route::get('{list}/pickers', [PickListController::class, 'pickers'])->name('v1.pick-lists.pickers');
         Route::post('{list}/assign', [PickListController::class, 'assign'])->name('v1.pick-lists.assign');
         Route::post('{list}/lines/{line}/pick', [PickListController::class, 'pick'])->name('v1.pick-lists.pick');
         Route::post('{list}/lines/{line}/unpick', [PickListController::class, 'unpick'])->name('v1.pick-lists.unpick');
@@ -70,7 +71,9 @@ Route::middleware(['auth:sanctum', EnsureActiveUser::class])->group(function () 
 
     Route::prefix('customers')->where(['customer' => '[0-9]{1,18}'])->group(function () {
         Route::get('/', [CustomerController::class, 'index'])->name('v1.customers.index');
+        Route::post('/', [CustomerController::class, 'store'])->name('v1.customers.store');
         Route::get('{customer}', [CustomerController::class, 'show'])->name('v1.customers.show');
+        Route::put('{customer}', [CustomerController::class, 'update'])->name('v1.customers.update');
         Route::post('{customer}/hold', [CustomerController::class, 'hold'])->name('v1.customers.hold');
         Route::post('{customer}/release-hold', [CustomerController::class, 'releaseHold'])->name('v1.customers.release-hold');
     });

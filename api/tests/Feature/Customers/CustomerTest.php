@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 use App\Actions\Customers\HoldCustomer;
 use App\Actions\Customers\ReleaseHold;
+use App\Actions\Customers\UpdateCustomer;
 use App\Auth\Role;
 use App\Domain\Money;
 use App\Domain\Orders\OrderStatus;
 use App\Models\Customer;
 use App\Models\Invoice;
 use App\Models\Order;
+use App\Models\PriceList;
 use App\Models\User;
 use App\Models\Warehouse;
 use Illuminate\Support\Facades\DB;
@@ -128,3 +130,84 @@ it('checks the reason whoever calls the action, not just over HTTP', function (s
         expect(fn () => app($action)->handle($this->customer->id, $reason, $this->manager))->toThrow(ValidationException::class);
     }
 })->with([HoldCustomer::class, ReleaseHold::class]);
+
+// --- adding and changing customers (admin)
+
+it('adds a customer for admins only, with a rep, price list and home warehouse', function () {
+    $list = PriceList::factory()->create();
+    $wh = Warehouse::factory()->create();
+    $body = ['code' => 'NEW-1', 'name' => ' Bagong Tindahan ', 'credit_limit' => 500_000, 'payment_terms_days' => 15, 'sales_rep_id' => $this->rep->id, 'price_list_id' => $list->id, 'warehouse_id' => $wh->id];
+
+    foreach ([$this->manager, $this->rep, $this->buyer] as $outsider) {
+        ($this->as)($outsider, 'POST', 'customers', [])->assertForbidden(); // before the body is looked at
+    }
+    $r = ($this->as)($this->admin, 'POST', 'customers', $body)->assertCreated();
+    expect($r->json('data'))->toMatchArray(['code' => 'NEW-1', 'name' => 'Bagong Tindahan', 'payment_terms_days' => 15, 'sales_rep_id' => $this->rep->id, 'price_list_id' => $list->id, 'warehouse_id' => $wh->id, 'is_active' => true, 'is_on_hold' => false])
+        ->and($r->json('data.credit_limit.amount'))->toBe(500_000)
+        ->and($r->json('data.available_credit.amount'))->toBe(500_000)
+        ->and(DB::table('audit_logs')->where('action', 'customer.created')->count())->toBe(1);
+
+    // The new customer is the rep's to see.
+    expect(($this->as)($this->rep, 'GET', 'customers')->json('data.*.code'))->toContain('NEW-1');
+});
+
+it('refuses a customer with a taken code, an inactive or non-rep, or a negative limit', function (array $more, string $field, ?string $message) {
+    $body = [...['code' => 'X-1', 'name' => 'X', 'credit_limit' => 0, 'payment_terms_days' => 0], ...$more];
+    if (($more['sales_rep_id'] ?? null) === 'manager') {
+        $body['sales_rep_id'] = $this->manager->id;
+    }
+    if (($more['code'] ?? null) === 'TAKEN') {
+        Customer::factory()->create(['code' => 'TAKEN']);
+    }
+    $r = ($this->as)($this->admin, 'POST', 'customers', $body)->assertUnprocessable();
+    expect($r->json("errors.{$field}"))->not->toBeNull();
+    if ($message !== null) {
+        expect($r->json("errors.{$field}.0"))->toBe($message);
+    }
+})->with([
+    'a taken code' => [['code' => 'TAKEN'], 'code', 'Another customer has this code.'],
+    'a manager as rep' => [['sales_rep_id' => 'manager'], 'sales_rep_id', 'Choose an active sales rep.'],
+    'a negative limit' => [['credit_limit' => -1], 'credit_limit', null],
+    'terms over a year' => [['payment_terms_days' => 366], 'payment_terms_days', null],
+    'a code with spaces' => [['code' => 'A B'], 'code', 'Letters, digits and dashes only.'],
+]);
+
+it('changes a customer, and a lower limit applies to what they owe now', function () {
+    ($this->owe)($this->customer, 800);
+    $other = User::factory()->create(['role' => Role::SalesRep]);
+    $put = fn (array $more = [], ?User $as = null) => ($this->as)($as ?? $this->admin, 'PUT', "customers/{$this->customer->id}", [
+        ...['code' => $this->customer->code, 'name' => 'Alpha Store', 'credit_limit' => 500, 'payment_terms_days' => 45, 'sales_rep_id' => $other->id, 'price_list_id' => null, 'warehouse_id' => null, 'is_active' => true], ...$more,
+    ]);
+
+    $r = $put()->assertOk();
+    expect($r->json('data'))->toMatchArray(['name' => 'Alpha Store', 'payment_terms_days' => 45, 'sales_rep_id' => $other->id])
+        ->and($r->json('data.available_credit.amount'))->toBe(-300); // over the new limit, shown, not refused
+
+    $put([], $this->manager)->assertForbidden();
+    ($this->as)($this->rep, 'PUT', "customers/{$this->customer->id}", ['code' => 'x', 'name' => 'x', 'credit_limit' => 1, 'payment_terms_days' => 1, 'is_active' => true])->assertNotFound(); // no longer theirs
+    expect(DB::table('audit_logs')->where('action', 'customer.updated')->count())->toBe(1);
+});
+
+it('signs out the buyers of a customer that is deactivated, and lets them back on reactivation', function () {
+    $this->buyer->createToken('phone');
+    $put = fn (bool $active) => ($this->as)($this->admin, 'PUT', "customers/{$this->customer->id}", ['code' => $this->customer->code, 'name' => 'Alpha', 'credit_limit' => 1_000, 'payment_terms_days' => 30, 'sales_rep_id' => $this->rep->id, 'is_active' => $active]);
+
+    $put(false)->assertOk()->assertJsonPath('data.is_active', false);
+    expect($this->buyer->tokens()->count())->toBe(0)->and($this->buyer->refresh()->canAuthenticate())->toBeFalse();
+    $put(true)->assertOk();
+    expect($this->buyer->refresh()->canAuthenticate())->toBeTrue();
+});
+
+it('locks the customer first when it changes, so a submit sees one limit or the other', function () {
+    $first = [];
+    $inside = false;
+    DB::listen(function ($query) use (&$first, &$inside): void {
+        $now = DB::transactionLevel() >= 2;
+        if ($now && ! $inside) {
+            $first[] = preg_match('/customers.*(for update|updlock)/is', $query->sql) === 1;
+        }
+        $inside = $now;
+    });
+    app(UpdateCustomer::class)->handle($this->customer->id, ['code' => $this->customer->code, 'name' => 'A', 'credit_limit' => 1, 'payment_terms_days' => 1, 'sales_rep_id' => null, 'price_list_id' => null, 'warehouse_id' => null, 'is_active' => true], $this->admin);
+    expect($first)->toBe([true]);
+});

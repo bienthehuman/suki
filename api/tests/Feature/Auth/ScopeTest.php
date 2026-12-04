@@ -65,7 +65,7 @@ beforeEach(function () {
         return $this->actingAs($user, 'sanctum')->json($method, '/'.ltrim($uri, '/'), $body);
     };
     // Valid for every endpoint, so nothing is refused before the scope is checked.
-    $this->body = ['version' => 1, 'lines' => [['product_id' => $this->b['line']->orderLine->product_id, 'qty' => 1]], 'reason' => 'x', 'user_id' => $this->b['picker']->id, 'barcode' => 'x', 'qty' => 1, 'sku' => 'x', 'name' => 'x', 'unit' => 'pc', 'base_price' => 1, 'reorder_point' => 1, 'is_active' => true, 'unit_price' => 1, 'min_qty' => 5, 'product_id' => $this->b['line']->orderLine->product_id, 'warehouse_id' => $this->b['warehouse']->id, 'code' => 'x'];
+    $this->body = ['version' => 1, 'lines' => [['product_id' => $this->b['line']->orderLine->product_id, 'qty' => 1]], 'reason' => 'x', 'user_id' => $this->b['picker']->id, 'barcode' => 'x', 'qty' => 1, 'sku' => 'x', 'name' => 'x', 'unit' => 'pc', 'base_price' => 1, 'reorder_point' => 1, 'is_active' => true, 'unit_price' => 1, 'min_qty' => 5, 'product_id' => $this->b['line']->orderLine->product_id, 'warehouse_id' => $this->b['warehouse']->id, 'code' => 'x', 'credit_limit' => 1, 'payment_terms_days' => 30];
     $this->uri = fn (Route $r, array $ids): string => preg_replace_callback('/\{(\w+)\}/', fn (array $m): string => (string) (is_object($ids[$m[1]]) ? $ids[$m[1]]->id : $ids[$m[1]]), $r->uri());
     $this->snapshot = fn (): array => array_map(fn (string $t) => DB::table($t)->orderBy('id')->get()->map(fn ($r) => (array) $r)->all(), ['orders', 'order_lines', 'pick_lists', 'pick_list_lines', 'invoices', 'audit_logs', 'customers', 'stock_transfers', 'stock_transfer_lines']);
 });

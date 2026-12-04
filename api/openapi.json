@@ -2,7 +2,7 @@
     "openapi": "3.1.2",
     "info": {
         "title": "Suki API reference",
-        "version": "0.14.0",
+        "version": "0.15.0",
         "description": "B2B ordering and inventory API. Every error is an RFC 9457 problem: `{type, title, status, detail, errors}`. Lists use cursor pagination: `?cursor=&limit=` returns `{data, meta: {next_cursor, prev_cursor, limit}}`. See docs/API.md in the repository."
     },
     "servers": [
@@ -153,6 +153,53 @@
                         "$ref": "#/components/responses/Problem.validation"
                     }
                 }
+            },
+            "post": {
+                "operationId": "v1.customers.store",
+                "description": "`credit_limit` is in centavos. The rep must be an active sales rep. Without a price list they pay base prices; without a home warehouse their orders go to the first active one.",
+                "summary": "Add a customer. Admin only",
+                "tags": [
+                    "Customer"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CustomerRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "`CustomerResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/CustomerResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem.forbidden"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem.unauthenticated"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Problem.validation"
+                    }
+                }
             }
         },
         "/customers/{customer}": {
@@ -199,6 +246,66 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/Problem.unauthenticated"
+                    }
+                }
+            },
+            "put": {
+                "operationId": "v1.customers.update",
+                "description": "Holds have their own endpoints. A new credit limit applies to the next submit; orders already submitted keep their prices and warehouse. Deactivating signs the customer's buyers out.",
+                "summary": "Change a customer. Admin only",
+                "tags": [
+                    "Customer"
+                ],
+                "parameters": [
+                    {
+                        "name": "customer",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CustomerRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`CustomerResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/CustomerResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem.forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Problem.not-found"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem.unauthenticated"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Problem.validation"
                     }
                 }
             }
@@ -1767,6 +1874,69 @@
                     },
                     "409": {
                         "$ref": "#/components/responses/Problem.conflict"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem.unauthenticated"
+                    }
+                }
+            }
+        },
+        "/pick-lists/{list}/pickers": {
+            "get": {
+                "operationId": "v1.pick-lists.pickers",
+                "summary": "Who a list can be given to: the active warehouse staff of its warehouse, by name",
+                "tags": [
+                    "PickList"
+                ],
+                "parameters": [
+                    {
+                        "name": "list",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "name"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem.forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Problem.not-found"
                     },
                     "401": {
                         "$ref": "#/components/responses/Problem.unauthenticated"
@@ -4360,6 +4530,60 @@
                 ],
                 "title": "CreditResource"
             },
+            "CustomerRequest": {
+                "type": "object",
+                "description": "Adding (POST) or changing (PUT) a customer. Holds have their own endpoints.",
+                "properties": {
+                    "code": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9-]+$",
+                        "maxLength": 30
+                    },
+                    "name": {
+                        "type": "string",
+                        "maxLength": 255
+                    },
+                    "credit_limit": {
+                        "type": "integer",
+                        "description": "Centavos.",
+                        "minimum": 0,
+                        "maximum": 100000000000
+                    },
+                    "payment_terms_days": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 365
+                    },
+                    "sales_rep_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "price_list_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "warehouse_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "is_active": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "code",
+                    "name",
+                    "credit_limit",
+                    "payment_terms_days"
+                ],
+                "title": "CustomerRequest"
+            },
             "CustomerResource": {
                 "type": "object",
                 "properties": {
@@ -5011,6 +5235,13 @@
                             "null"
                         ]
                     },
+                    "assignee_name": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Who has it, by name, so a manager can see whose it is before reassigning it."
+                    },
                     "lines": {
                         "type": "array",
                         "items": {
@@ -5026,6 +5257,7 @@
                     "warehouse_id",
                     "status",
                     "assigned_to",
+                    "assignee_name",
                     "lines"
                 ],
                 "title": "PickListResource"

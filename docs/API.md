@@ -143,6 +143,7 @@ Keys are scoped per user and kept for 7 days.
 | `GET /api/v1/pick-lists?assigned=&status=&cursor=` | Warehouse, sales manager, admin | `assigned=me` or `none`. Today's work is `assigned=me&status=open` |
 | `GET /api/v1/pick-lists/{id}` **(new)** | Warehouse, sales manager, admin | One list, with its lines and barcodes. No prices |
 | `POST /api/v1/pick-lists/{id}/claim` **(new)** | Warehouse | Assign an unassigned list to yourself |
+| `GET /api/v1/pick-lists/{id}/pickers` **(new)** | Sales manager, admin | Who the list can be given to: the active warehouse staff of its warehouse, by name |
 | `POST /api/v1/pick-lists/{id}/assign` **(new)** | Sales manager, admin | Assign to a named picker |
 | `POST /api/v1/pick-lists/{id}/lines/{line}/pick` | Warehouse | Body `{barcode, qty}`, added to what was picked before. Only the assigned picker; 422 `barcode-mismatch` if the barcode isn't the line's product |
 | `POST /api/v1/pick-lists/{id}/lines/{line}/unpick` **(new)** | Warehouse | Correction: reset the line before packing |
@@ -153,6 +154,7 @@ Keys are scoped per user and kept for 7 days.
 |---|---|---|
 | `GET /api/v1/customers[/{id}]` **(new)** | Staff (reps: assigned only) | Includes credit limit, exposure, available credit. Filters: `search`, `on_hold` |
 | `GET /api/v1/me/credit` **(new)** | Customer | Their own company's credit (D9) |
+| `POST /api/v1/customers` and `PUT /api/v1/customers/{id}` **(new)** | Admin | Code, name, `credit_limit` (centavos), `payment_terms_days`, and optionally an active sales rep, a price list and a home warehouse; PUT also takes `is_active`. Runs under the customer's credit lock, so a submit sees one limit or the other. Deactivating signs the customer's buyers out |
 | `POST /api/v1/customers/{id}/hold` and `/release-hold` **(new)** | Sales manager, admin | With `reason` |
 | `GET /api/v1/invoices[/{id}]` **(new)** | Scoped | List filters: `status` (`open`, `overdue`, `paid`, `void`) and `customer_id` |
 | `GET /api/v1/invoices/{id}/pdf` **(new, v1)** | Scoped | Signed, expiring link to the PDF |
