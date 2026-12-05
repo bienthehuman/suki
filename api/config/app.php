@@ -58,6 +58,9 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
+    // Where people open the web client, for links in emails. Production serves it from APP_URL.
+    'web_url' => env('WEB_URL', env('APP_URL', 'http://localhost')),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone
