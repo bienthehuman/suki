@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\V1\OrderController;
 use App\Http\Controllers\Api\V1\PickListController;
 use App\Http\Controllers\Api\V1\PriceListController;
 use App\Http\Controllers\Api\V1\ProductController;
+use App\Http\Controllers\Api\V1\ReportController;
 use App\Http\Controllers\Api\V1\ReturnController;
 use App\Http\Controllers\Api\V1\SessionController;
 use App\Http\Controllers\Api\V1\StockController;
@@ -103,6 +104,11 @@ Route::middleware(['auth:sanctum', EnsureActiveUser::class])->group(function () 
         Route::get('by-barcode/{code}', [ProductController::class, 'byBarcode'])->name('v1.products.by-barcode');
         Route::post('/', [ProductController::class, 'store'])->name('v1.products.store');
         Route::put('{product}', [ProductController::class, 'update'])->name('v1.products.update');
+    });
+
+    Route::prefix('reports')->group(function () {
+        Route::get('sales-by-customer', [ReportController::class, 'sales'])->name('v1.reports.sales-by-customer');
+        Route::get('ar-aging', [ReportController::class, 'arAging'])->name('v1.reports.ar-aging');
     });
 
     Route::prefix('imports')->where(['importRun' => '[0-9]{1,18}'])->group(function () {

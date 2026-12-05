@@ -20,6 +20,7 @@ import { TransferDetail, Transfers } from './pages/Transfers';
 import { PriceListDetail, PriceLists } from './pages/admin/PriceLists';
 import { ImportProducts } from './pages/admin/ImportProducts';
 import { Products } from './pages/admin/Products';
+import { AgingReportPage, Reports, SalesReportPage } from './pages/Reports';
 import { Users } from './pages/admin/Users';
 import { InvoiceDetail, Invoices } from './pages/Invoices';
 import { Warehouses } from './pages/admin/Warehouses';
@@ -92,6 +93,7 @@ const BUILT: Record<string, ReactNode> = {
   '/price-lists': <PriceLists />,
   '/warehouses': <Warehouses />,
   '/audit-log': <AuditLog />,
+  '/reports': <Reports />,
 };
 
 const routes: RouteObject[] = [
@@ -153,6 +155,22 @@ const routes: RouteObject[] = [
         element: (
           <Allowed anyOf={['imports.run']}>
             <ImportProducts />
+          </Allowed>
+        ),
+      },
+      {
+        path: 'reports/sales',
+        element: (
+          <Allowed anyOf={['reports.view']}>
+            <SalesReportPage />
+          </Allowed>
+        ),
+      },
+      {
+        path: 'reports/ar-aging',
+        element: (
+          <Allowed anyOf={['reports.view']}>
+            <AgingReportPage />
           </Allowed>
         ),
       },

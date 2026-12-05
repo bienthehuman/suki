@@ -307,3 +307,24 @@ export type ImportRun = {
   started_at: string | null;
   finished_at: string | null;
 };
+
+export type MonthAmount = { month: string; amount: MoneyValue };
+
+export type SalesReport = {
+  data: { customer_id: number; customer_name: string; months: MonthAmount[]; total: MoneyValue }[];
+  meta: { from: string; to: string; months: string[]; totals: MonthAmount[]; total: MoneyValue };
+};
+
+export type AgingBuckets = {
+  current: MoneyValue;
+  days_1_30: MoneyValue;
+  days_31_60: MoneyValue;
+  days_61_90: MoneyValue;
+  over_90: MoneyValue;
+  total: MoneyValue;
+};
+
+export type AgingReport = {
+  data: ({ customer_id: number; customer_name: string; invoices: number } & AgingBuckets)[];
+  meta: { as_of: string; totals: { invoices: number } & AgingBuckets };
+};

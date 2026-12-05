@@ -14,6 +14,7 @@ import {
   Inbox,
   Undo2,
   ScrollText,
+  ChartColumn,
 } from 'lucide-react';
 import { can, type Role, type User } from './auth';
 
@@ -102,6 +103,14 @@ export const SECTIONS: Section[] = [
     anyOf: ['returns.record', 'returns.approve'],
     batch: '2D',
     purpose: 'Goods that came back from shipped orders, and the decision on each.',
+  },
+  {
+    path: '/reports',
+    label: 'Reports',
+    icon: ChartColumn,
+    anyOf: ['reports.view'],
+    batch: '2E',
+    purpose: 'Sales by customer and month, and who owes what.',
   },
   {
     path: '/products',

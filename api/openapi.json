@@ -2,7 +2,7 @@
     "openapi": "3.1.2",
     "info": {
         "title": "Suki API reference",
-        "version": "0.19.0",
+        "version": "0.20.0",
         "description": "B2B ordering and inventory API. Every error is an RFC 9457 problem: `{type, title, status, detail, errors}`. Lists use cursor pagination: `?cursor=&limit=` returns `{data, meta: {next_cursor, prev_cursor, limit}}`. See docs/API.md in the repository."
     },
     "servers": [
@@ -3453,6 +3453,272 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/Problem.validation"
+                    }
+                }
+            }
+        },
+        "/reports/sales-by-customer": {
+            "get": {
+                "operationId": "v1.reports.sales-by-customer",
+                "description": "Invoiced amounts, void invoices left out, per customer for each month from `from` to `to` (`YYYY-MM`, Manila time, at most 24 months; by default the last 12). Customers with the largest total come first.",
+                "summary": "Sales by customer and month (admins, sales managers)",
+                "tags": [
+                    "Report"
+                ],
+                "parameters": [
+                    {
+                        "name": "from",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "to",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "customer_id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "customer_name": {
+                                                        "type": "string"
+                                                    },
+                                                    "months": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "month": {
+                                                                    "type": "string"
+                                                                },
+                                                                "amount": {
+                                                                    "type": "object"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "month",
+                                                                "amount"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "total": {
+                                                        "type": "object"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "customer_id",
+                                                    "customer_name",
+                                                    "months",
+                                                    "total"
+                                                ]
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "from": {
+                                                    "type": "string"
+                                                },
+                                                "to": {
+                                                    "type": "string"
+                                                },
+                                                "months": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "totals": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "month": {
+                                                                "type": "string"
+                                                            },
+                                                            "amount": {
+                                                                "type": "object"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "month",
+                                                            "amount"
+                                                        ]
+                                                    }
+                                                },
+                                                "total": {
+                                                    "type": "object"
+                                                }
+                                            },
+                                            "required": [
+                                                "from",
+                                                "to",
+                                                "months",
+                                                "totals",
+                                                "total"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem.unauthenticated"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Problem.validation"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem.forbidden"
+                    }
+                }
+            }
+        },
+        "/reports/ar-aging": {
+            "get": {
+                "operationId": "v1.reports.ar-aging",
+                "description": "What each customer owes today (Manila) on unpaid, unvoided invoices, by days past the due date: `current` (not yet due), `days_1_30`, `days_31_60`, `days_61_90` and `over_90`. Customers who owe the most come first.",
+                "summary": "Accounts receivable aging (admins, sales managers)",
+                "tags": [
+                    "Report"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "customer_id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "customer_name": {
+                                                        "type": "string"
+                                                    },
+                                                    "invoices": {
+                                                        "type": "integer"
+                                                    },
+                                                    "current": {
+                                                        "type": "object"
+                                                    },
+                                                    "days_1_30": {
+                                                        "type": "object"
+                                                    },
+                                                    "days_31_60": {
+                                                        "type": "object"
+                                                    },
+                                                    "days_61_90": {
+                                                        "type": "object"
+                                                    },
+                                                    "over_90": {
+                                                        "type": "object"
+                                                    },
+                                                    "total": {
+                                                        "type": "object"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "customer_id",
+                                                    "customer_name",
+                                                    "invoices",
+                                                    "current",
+                                                    "days_1_30",
+                                                    "days_31_60",
+                                                    "days_61_90",
+                                                    "over_90",
+                                                    "total"
+                                                ]
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "as_of": {
+                                                    "type": "string"
+                                                },
+                                                "totals": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "invoices": {
+                                                            "type": "integer"
+                                                        },
+                                                        "current": {
+                                                            "type": "object"
+                                                        },
+                                                        "days_1_30": {
+                                                            "type": "object"
+                                                        },
+                                                        "days_31_60": {
+                                                            "type": "object"
+                                                        },
+                                                        "days_61_90": {
+                                                            "type": "object"
+                                                        },
+                                                        "over_90": {
+                                                            "type": "object"
+                                                        },
+                                                        "total": {
+                                                            "type": "object"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "invoices",
+                                                        "current",
+                                                        "days_1_30",
+                                                        "days_31_60",
+                                                        "days_61_90",
+                                                        "over_90",
+                                                        "total"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "as_of",
+                                                "totals"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem.forbidden"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem.unauthenticated"
                     }
                 }
             }
