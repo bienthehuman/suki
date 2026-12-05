@@ -1,6 +1,6 @@
 import type { Tone } from '../components/Badge';
 
-export type Subject = 'order' | 'pickList' | 'invoice' | 'transfer' | 'return';
+export type Subject = 'order' | 'pickList' | 'invoice' | 'transfer' | 'return' | 'import';
 
 /** The status tone table in docs/DESIGN_SYSTEM.md (a test compares the two). */
 export const STATUS_TONES: Record<Subject, Record<string, Tone>> = {
@@ -19,6 +19,7 @@ export const STATUS_TONES: Record<Subject, Record<string, Tone>> = {
   invoice: { void: 'neutral', overdue: 'warning', open: 'info', paid: 'accent' },
   transfer: { cancelled: 'neutral', open: 'info', in_transit: 'info', received: 'accent' },
   return: { pending: 'warning', approved: 'accent', rejected: 'danger' },
+  import: { pending: 'neutral', running: 'info', completed: 'accent', failed: 'danger' },
 };
 
 /** "pending_approval" → "Pending approval": sentence case, as everywhere in the UI. */

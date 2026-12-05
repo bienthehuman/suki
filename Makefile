@@ -119,7 +119,7 @@ e2e-db: ## Rebuild and seed e2e's database (suki_e2e) and start its API (needs `
 	$(E2E_RUN) php artisan db:seed --force
 	@# Sign-in rate limits and other cached state from the last run.
 	$(E2E_RUN) php artisan cache:clear
-	$(COMPOSE) --profile e2e up -d --wait api-e2e
+	$(COMPOSE) --profile e2e up -d --wait api-e2e queue-e2e
 
 help:
 	@grep -E '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-10s %s\n", $$1, $$2}'

@@ -31,7 +31,7 @@ services:
   # reloads the code for every job, so edits apply without a restart.
   queue:
     image: suki-app
-    command: php artisan queue:listen --tries=3
+    command: php artisan queue:listen --tries=3 --timeout=900
     volumes:
       - .:/var/www
     depends_on:
@@ -69,6 +69,23 @@ services:
       test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8000/up') === false ? 1 : 0);"]
       interval: 3s
       retries: 20
+
+  # Runs e2e's queued jobs (CSV imports), on e2e's database and Redis, like api-e2e.
+  queue-e2e:
+    image: suki-app
+    profiles: [e2e]
+    command: php artisan queue:listen --tries=1 --timeout=900
+    environment:
+      DB_DATABASE: suki_e2e
+      REDIS_DB: "2"
+      REDIS_CACHE_DB: "3"
+    volumes:
+      - .:/var/www
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
 
   mysql:
     image: mysql:8.4

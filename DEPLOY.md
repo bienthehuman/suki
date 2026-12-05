@@ -39,7 +39,7 @@ MAIL_PASSWORD=...
 MAIL_FROM_ADDRESS=suki@example.com
 ```
 
-The `worker` container sends queued email and runs queued jobs. Its health check fails if it stops looking for work.
+The `worker` container sends queued email and runs queued jobs, such as CSV imports. Its health check fails if it stops looking for work. Imported files and their error reports are kept on the `imports` volume, which the app and the worker share; nothing deletes them yet.
 
 ## Roles and secrets
 

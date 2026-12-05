@@ -51,6 +51,7 @@ services:
       - "${HTTPS_PORT:-443}:443"
     volumes:
       - caddy-data:/data
+      - imports:/app/storage/app/private/imports
     depends_on:
       mysql: { condition: service_healthy }
       redis: { condition: service_healthy }
@@ -83,6 +84,9 @@ services:
     <<: *app
     environment: *app-env
     command: ["php", "artisan", "queue:work", "--tries=3", "--backoff=60", "--max-time=3600"]
+    # The app keeps uploaded CSVs here; the worker reads them and writes the error reports.
+    volumes:
+      - imports:/app/storage/app/private/imports
     healthcheck:
       # The worker touches the file each time it looks for work (AppServiceProvider).
       test: ["CMD-SHELL", "find /tmp/worker-heartbeat -mmin -1 | grep -q ."]
@@ -148,3 +152,4 @@ services:
 volumes:
   mysql-data:
   caddy-data:
+  imports:

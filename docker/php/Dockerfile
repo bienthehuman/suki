@@ -6,7 +6,7 @@ RUN install-php-extensions pdo_mysql pdo_pgsql pdo_sqlsrv redis intl zip pcntl b
     && apt-get update && apt-get install -y --no-install-recommends git unzip default-mysql-client \
     && rm -rf /var/lib/apt/lists/*
 
-RUN echo "expose_php=Off" > "$PHP_INI_DIR/conf.d/zz-suki.ini"
+RUN printf "expose_php=Off\n; CSV imports take up to 5 MB (ImportProductsRequest).\nupload_max_filesize=6M\npost_max_size=8M\n" > "$PHP_INI_DIR/conf.d/zz-suki.ini"
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 

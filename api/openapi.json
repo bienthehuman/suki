@@ -2,7 +2,7 @@
     "openapi": "3.1.2",
     "info": {
         "title": "Suki API reference",
-        "version": "0.18.0",
+        "version": "0.19.0",
         "description": "B2B ordering and inventory API. Every error is an RFC 9457 problem: `{type, title, status, detail, errors}`. Lists use cursor pagination: `?cursor=&limit=` returns `{data, meta: {next_cursor, prev_cursor, limit}}`. See docs/API.md in the repository."
     },
     "servers": [
@@ -624,6 +624,241 @@
                     },
                     "400": {
                         "$ref": "#/components/responses/Problem.bad-request"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem.unauthenticated"
+                    }
+                }
+            }
+        },
+        "/imports": {
+            "get": {
+                "operationId": "v1.imports.index",
+                "summary": "Imports, newest first (admins)",
+                "tags": [
+                    "Import"
+                ],
+                "parameters": [
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100
+                        }
+                    },
+                    {
+                        "name": "cursor",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 1000
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/ImportRunResource"
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "next_cursor": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "prev_cursor": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "limit": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "next_cursor",
+                                                "prev_cursor",
+                                                "limit"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem.unauthenticated"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Problem.validation"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem.forbidden"
+                    }
+                }
+            }
+        },
+        "/imports/products": {
+            "post": {
+                "operationId": "v1.imports.products",
+                "description": "A header row names the columns `sku`, `barcode`, `name`, `unit`, `base_price` (pesos, like 283.20) and `reorder_point`, in any order. Each row adds a product, or updates the one with its SKU. The import is queued: follow it with `GET /imports/{id}`.",
+                "summary": "Import products from a CSV (admins)",
+                "tags": [
+                    "Import"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ImportProductsRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "202": {
+                        "description": "`ImportRunResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/ImportRunResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem.unauthenticated"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Problem.validation"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem.forbidden"
+                    }
+                }
+            }
+        },
+        "/imports/{importRun}": {
+            "get": {
+                "operationId": "v1.imports.show",
+                "summary": "One import and how far it got (admins)",
+                "tags": [
+                    "Import"
+                ],
+                "parameters": [
+                    {
+                        "name": "importRun",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`ImportRunResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/ImportRunResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem.forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Problem.not-found"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem.unauthenticated"
+                    }
+                }
+            }
+        },
+        "/imports/{importRun}/errors": {
+            "get": {
+                "operationId": "v1.imports.errors",
+                "summary": "The rows an import skipped, as CSV: the line, what was wrong, and the row as it was (admins). 404 when no row failed",
+                "tags": [
+                    "Import"
+                ],
+                "parameters": [
+                    {
+                        "name": "importRun",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "text/csv; charset=UTF-8": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Transfer-Encoding": {
+                                "required": true,
+                                "schema": {
+                                    "type": "string",
+                                    "enum": [
+                                        "chunked"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem.forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Problem.not-found"
                     },
                     "401": {
                         "$ref": "#/components/responses/Problem.unauthenticated"
@@ -5565,6 +5800,109 @@
                     "device_name"
                 ],
                 "title": "DeviceTokenRequest"
+            },
+            "ImportProductsRequest": {
+                "type": "object",
+                "properties": {
+                    "file": {
+                        "type": "string",
+                        "format": "binary",
+                        "contentMediaType": "application/octet-stream",
+                        "description": "10,000 rows of products fit well inside 5 MB."
+                    }
+                },
+                "required": [
+                    "file"
+                ],
+                "title": "ImportProductsRequest"
+            },
+            "ImportRunResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "type": {
+                        "type": "string"
+                    },
+                    "file_name": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/ImportStatus"
+                    },
+                    "total_rows": {
+                        "type": "integer"
+                    },
+                    "imported_rows": {
+                        "type": "integer"
+                    },
+                    "failed_rows": {
+                        "type": "integer"
+                    },
+                    "has_error_report": {
+                        "type": "boolean"
+                    },
+                    "error": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Why a failed run stopped."
+                    },
+                    "created_by": {
+                        "type": "integer"
+                    },
+                    "created_by_name": {
+                        "type": "string"
+                    },
+                    "created_at": {
+                        "type": "string"
+                    },
+                    "started_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "finished_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "type",
+                    "file_name",
+                    "status",
+                    "total_rows",
+                    "imported_rows",
+                    "failed_rows",
+                    "has_error_report",
+                    "error",
+                    "created_by",
+                    "created_by_name",
+                    "created_at",
+                    "started_at",
+                    "finished_at"
+                ],
+                "title": "ImportRunResource"
+            },
+            "ImportStatus": {
+                "type": "string",
+                "description": "A run waits for the worker, runs, then completes (with or without bad rows) or fails as a whole.\n",
+                "enum": [
+                    "pending",
+                    "running",
+                    "completed",
+                    "failed"
+                ],
+                "title": "ImportStatus"
             },
             "InvoiceResource": {
                 "type": "object",
