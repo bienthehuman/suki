@@ -4,6 +4,10 @@ Every change to the published contract (`api/openapi.json`) gets an entry here. 
 
 Until v1 ships, minor versions may break. After that, `/api/v1` only grows.
 
+## 0.21.0 (2026-12-05)
+
+- Reports (admins, sales managers): `GET /reports/low-stock?warehouse_id=` (what is below its reorder point, with what transfers in transit bring) and `GET /reports/stale-pending?hours=` (orders waiting for approval at least that long).
+
 ## 0.20.0 (2026-12-05)
 
 - Reports (admins, sales managers): `GET /reports/sales-by-customer?from=&to=` (invoiced sales per customer and Manila month) and `GET /reports/ar-aging` (what each customer owes, by days past due).

@@ -66,11 +66,60 @@ test('a sales manager reads who owes what, by how late', async ({ page }) => {
   expect(await axe(page)).toEqual([]);
 });
 
+test('a sales manager sees what is low, in every warehouse or one', async ({ page }) => {
+  await page.goto('/reports');
+  await page.getByRole('link', { name: 'Low stock' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Low stock' })).toBeVisible();
+  const table = page.getByRole('grid', { name: 'Low stock' });
+
+  const api = await apiAs(page);
+  const every = await api.get('/reports/low-stock');
+  expect(every.data.length).toBeGreaterThan(0); // the demo seed has stock below its reorder point
+  await expect(table.getByRole('rowheader')).toHaveCount(every.data.length);
+  await expect(table.getByRole('rowheader').first()).toHaveText(every.data[0].name);
+
+  // One warehouse: the rows and the URL follow.
+  const first = every.data[0];
+  await page.getByRole('button', { name: / Warehouse$/ }).click();
+  await page.getByRole('option', { name: first.warehouse_name, exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`warehouse=${first.warehouse_id}`));
+  const one = await api.get(`/reports/low-stock?warehouse_id=${first.warehouse_id}`);
+  await expect(table.getByRole('rowheader')).toHaveCount(one.data.length);
+  expect(await axe(page)).toEqual([]); // on one warehouse: axe on every row is slow, and the rows are alike
+});
+
+test('a sales manager sees the orders waiting longest for approval', async ({ page }) => {
+  await page.goto('/reports/stale-pending?hours=12');
+  await expect(page.getByRole('heading', { level: 1, name: 'Waiting for approval' })).toBeVisible();
+  const table = page.getByRole('grid', { name: 'Orders waiting for approval' });
+
+  const report = await (await apiAs(page)).get('/reports/stale-pending?hours=12');
+  expect(report.meta.hours).toBe(12);
+  if (report.data.length === 0) {
+    await expect(page.getByText('Nothing has waited that long.')).toBeVisible();
+  } else {
+    await expect(table.getByRole('rowheader')).toHaveCount(report.data.length);
+    await expect(table.getByRole('rowheader').first()).toHaveText(report.data[0].number);
+  }
+  expect(await axe(page)).toEqual([]);
+
+  // A longer wait keeps its choice in the URL.
+  await page.getByRole('button', { name: / Waiting$/ }).click();
+  await page.getByRole('option', { name: 'A week or more', exact: true }).click();
+  await expect(page).toHaveURL(/hours=168/);
+});
+
 test.describe('a sales rep', () => {
   test.use({ storageState: session('sales_rep') });
 
   test('has no reports', async ({ page }) => {
-    await page.goto('/reports/sales');
-    await expect(page.getByRole('heading', { level: 1, name: 'Sales by customer' })).toHaveCount(0);
+    for (const [path, title] of [
+      ['/reports/sales', 'Sales by customer'],
+      ['/reports/low-stock', 'Low stock'],
+      ['/reports/stale-pending', 'Waiting for approval'],
+    ] as const) {
+      await page.goto(path);
+      await expect(page.getByRole('heading', { level: 1, name: title })).toHaveCount(0);
+    }
   });
 });

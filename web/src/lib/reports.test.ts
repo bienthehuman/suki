@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { monthLabel, recentMonths } from './reports';
+import { monthLabel, recentMonths, waited } from './reports';
 
 it('counts months back from Manila, which is a day ahead of UTC late in the evening', () => {
   // 31 Dec 2026 17:00 UTC is already 1 Jan 2027 in Manila.
@@ -9,4 +9,15 @@ it('counts months back from Manila, which is a day ahead of UTC late in the even
 
 it('heads a column with the short month and year', () => {
   expect(monthLabel('2026-03')).toBe('Mar 2026');
+});
+
+it('says how long an order waited in days and hours', () => {
+  expect([1, 5, 24, 25, 49, 168].map(waited)).toEqual([
+    '1 hour',
+    '5 hours',
+    '1 day',
+    '1 day 1 hour',
+    '2 days 1 hour',
+    '7 days',
+  ]);
 });

@@ -20,7 +20,7 @@ import { TransferDetail, Transfers } from './pages/Transfers';
 import { PriceListDetail, PriceLists } from './pages/admin/PriceLists';
 import { ImportProducts } from './pages/admin/ImportProducts';
 import { Products } from './pages/admin/Products';
-import { AgingReportPage, Reports, SalesReportPage } from './pages/Reports';
+import { AgingReportPage, LowStockReportPage, Reports, SalesReportPage, StalePendingReportPage } from './pages/Reports';
 import { Users } from './pages/admin/Users';
 import { InvoiceDetail, Invoices } from './pages/Invoices';
 import { Warehouses } from './pages/admin/Warehouses';
@@ -171,6 +171,22 @@ const routes: RouteObject[] = [
         element: (
           <Allowed anyOf={['reports.view']}>
             <AgingReportPage />
+          </Allowed>
+        ),
+      },
+      {
+        path: 'reports/low-stock',
+        element: (
+          <Allowed anyOf={['reports.view']}>
+            <LowStockReportPage />
+          </Allowed>
+        ),
+      },
+      {
+        path: 'reports/stale-pending',
+        element: (
+          <Allowed anyOf={['reports.view']}>
+            <StalePendingReportPage />
           </Allowed>
         ),
       },

@@ -328,3 +328,32 @@ export type AgingReport = {
   data: ({ customer_id: number; customer_name: string; invoices: number } & AgingBuckets)[];
   meta: { as_of: string; totals: { invoices: number } & AgingBuckets };
 };
+
+export type LowStockRow = {
+  product_id: number;
+  warehouse_id: number;
+  warehouse_code: string;
+  warehouse_name: string;
+  sku: string;
+  name: string;
+  unit: string;
+  on_hand: number;
+  reserved: number;
+  available: number;
+  reorder_point: number;
+  short: number;
+  incoming: number;
+};
+
+export type StalePendingRow = {
+  id: number;
+  number: string;
+  customer_id: number;
+  customer_name: string;
+  customer_on_hold: boolean;
+  total: MoneyValue;
+  lines: number;
+  units: number;
+  submitted_at: string;
+  waiting_hours: number;
+};
