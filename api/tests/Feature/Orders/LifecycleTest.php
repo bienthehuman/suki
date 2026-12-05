@@ -364,7 +364,8 @@ it('shows warehouse staff no prices or totals, anywhere', function () {
 
     foreach ($bodies as $response) {
         $response->assertOk();
-        expect($response->getContent())->not->toMatch('/price|total|amount|₱/i');
+        // Keys and peso amounts, not words: a factory company can be called "Price, Hahn and Smith".
+        expect($response->getContent())->not->toMatch('/"\w*(price|total|amount)\w*"\s*:|₱/i');
     }
     ($this->problem)(($this->as)($this->picker, 'GET', "orders/{$o->id}"), 404, 'not-found');
 });
