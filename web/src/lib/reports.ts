@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from './api';
-import type { AgingReport, SalesReport } from './types';
+import type { AgingReport, LowStockRow, SalesReport, StalePendingRow } from './types';
 
 /** Sales by customer for each month from `from` to `to` ("2026-01"); the API's default range when null. */
 export function useSalesReport(from: string | null, to: string | null) {
@@ -18,6 +18,38 @@ export function useSalesReport(from: string | null, to: string | null) {
 
 export function useAgingReport() {
   return useQuery({ queryKey: ['reports', 'ar-aging'], queryFn: () => api<AgingReport>('GET', '/reports/ar-aging') });
+}
+
+/** Low stock in every active warehouse, or one. */
+export function useLowStockReport(warehouseId: number | null) {
+  return useQuery({
+    queryKey: ['reports', 'low-stock', warehouseId],
+    queryFn: () =>
+      api<{ data: LowStockRow[] }>(
+        'GET',
+        `/reports/low-stock${warehouseId === null ? '' : `?warehouse_id=${warehouseId}`}`,
+      ),
+    placeholderData: (previous) => previous,
+  });
+}
+
+/** Orders waiting for approval at least this many hours. */
+export function useStalePendingReport(hours: number) {
+  return useQuery({
+    queryKey: ['reports', 'stale-pending', hours],
+    queryFn: () =>
+      api<{ data: StalePendingRow[]; meta: { hours: number } }>('GET', `/reports/stale-pending?hours=${hours}`),
+    placeholderData: (previous) => previous,
+  });
+}
+
+/** 49 → "2 days 1 hour": how long an order has waited. */
+export function waited(hours: number): string {
+  const days = Math.floor(hours / 24);
+  const rest = hours % 24;
+  const part = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+  if (days === 0) return part(rest, 'hour');
+  return rest === 0 ? part(days, 'day') : `${part(days, 'day')} ${part(rest, 'hour')}`;
 }
 
 /** "2026-03" → "Mar 2026", the way the tables head their columns. */

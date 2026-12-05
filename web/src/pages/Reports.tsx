@@ -1,6 +1,7 @@
 import { ArrowLeft } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
+import { Badge } from '../components/Badge';
 import { Banner } from '../components/Banner';
 import { Button } from '../components/Button';
 import { DataTable, type ColumnDef } from '../components/DataTable';
@@ -8,10 +9,19 @@ import { EmptyState } from '../components/EmptyState';
 import { Money, type MoneyValue } from '../components/Money';
 import { SelectField } from '../components/SelectField';
 import { ApiProblem } from '../lib/api';
-import { date } from '../lib/format';
-import { monthLabel, recentMonths, useAgingReport, useSalesReport } from '../lib/reports';
+import { date, dateTime } from '../lib/format';
+import {
+  monthLabel,
+  recentMonths,
+  useAgingReport,
+  useLowStockReport,
+  useSalesReport,
+  useStalePendingReport,
+  waited,
+} from '../lib/reports';
+import { useWarehouses } from '../lib/stock';
 import { usePageTitle } from '../lib/title';
-import type { AgingBuckets, AgingReport, SalesReport } from '../lib/types';
+import type { AgingBuckets, AgingReport, LowStockRow, SalesReport, StalePendingRow } from '../lib/types';
 
 const REPORTS = [
   {
@@ -23,6 +33,16 @@ const REPORTS = [
     path: '/reports/ar-aging',
     title: 'Receivables aging',
     purpose: 'What each customer owes on unpaid invoices, by how late it is.',
+  },
+  {
+    path: '/reports/low-stock',
+    title: 'Low stock',
+    purpose: 'What has fallen below its reorder point, how far, and what is on its way.',
+  },
+  {
+    path: '/reports/stale-pending',
+    title: 'Waiting for approval',
+    purpose: 'Orders waiting for a credit decision too long, with the stock they hold.',
   },
 ];
 
@@ -238,6 +258,159 @@ export function AgingReportPage() {
           columns={columns}
           rows={report.data === undefined ? undefined : rows(report.data)}
           empty={<EmptyState title="Nothing is owed." />}
+        />
+      )}
+    </ReportPage>
+  );
+}
+
+/** What has fallen below its reorder point, in every warehouse or one. */
+export function LowStockReportPage() {
+  const [params, setParams] = useSearchParams();
+  const warehouseId = /^\d+$/.test(params.get('warehouse') ?? '') ? Number(params.get('warehouse')) : null;
+  const warehouses = useWarehouses();
+  const report = useLowStockReport(warehouseId);
+  const rows = report.data?.data.map((r) => ({ ...r, id: `${r.warehouse_id}-${r.product_id}` }));
+
+  const columns: ColumnDef<LowStockRow & { id: string }>[] = [
+    { id: 'sku', label: 'SKU', render: (r) => <code className="font-mono text-sm whitespace-nowrap">{r.sku}</code> },
+    {
+      id: 'name',
+      label: 'Product',
+      isRowHeader: true,
+      render: (r) => <Link to={`/stock/products/${r.product_id}`}>{r.name}</Link>,
+    },
+    {
+      id: 'warehouse',
+      label: 'Warehouse',
+      render: (r) => <code className="font-mono text-sm">{r.warehouse_code}</code>,
+    },
+    { id: 'on_hand', label: 'On hand', numeric: true, render: (r) => r.on_hand },
+    { id: 'reserved', label: 'Reserved', numeric: true, render: (r) => r.reserved },
+    { id: 'available', label: 'Available', numeric: true, render: (r) => r.available },
+    { id: 'reorder', label: 'Reorder at', numeric: true, render: (r) => r.reorder_point },
+    { id: 'short', label: 'Short by', numeric: true, render: (r) => <span className="font-semibold">{r.short}</span> },
+    { id: 'incoming', label: 'In transit', numeric: true, render: (r) => (r.incoming === 0 ? '' : r.incoming) },
+  ];
+
+  return (
+    <ReportPage
+      title="Low stock"
+      intro="Products still for sale with less available than their reorder point, in active warehouses. Available is on hand less what open orders have reserved; in transit is what transfers are bringing. The shortest come first."
+    >
+      <div className="w-full sm:w-56">
+        <SelectField
+          label="Warehouse"
+          value={warehouseId ?? 0}
+          onChange={(id: number) =>
+            setParams(
+              (p) => {
+                if (id === 0) p.delete('warehouse');
+                else p.set('warehouse', String(id));
+                return p;
+              },
+              { replace: true },
+            )
+          }
+          options={[
+            { id: 0, label: 'Every warehouse' },
+            ...(warehouses.data ?? []).filter((w) => w.is_active).map((w) => ({ id: w.id, label: w.name })),
+          ]}
+        />
+      </div>
+      {report.isError ? (
+        <LoadError error={report.error} retry={() => void report.refetch()} what="report" />
+      ) : (
+        <>
+          {rows !== undefined && rows.length > 0 && (
+            <p className="text-fg-muted" aria-live="polite">
+              {rows.length} {rows.length === 1 ? 'product' : 'products'} below the reorder point
+            </p>
+          )}
+          <DataTable
+            label="Low stock"
+            columns={columns}
+            rows={rows}
+            empty={
+              <EmptyState title="Nothing is low.">Every product has at least its reorder point available.</EmptyState>
+            }
+          />
+        </>
+      )}
+    </ReportPage>
+  );
+}
+
+const WAITS = [
+  { id: 12, label: '12 hours or more' },
+  { id: 24, label: 'A day or more' },
+  { id: 48, label: '2 days or more' },
+  { id: 72, label: '3 days or more' },
+  { id: 168, label: 'A week or more' },
+];
+
+/** Orders waiting for a credit decision too long, oldest first. */
+export function StalePendingReportPage() {
+  const [params, setParams] = useSearchParams();
+  const hours = WAITS.find((w) => String(w.id) === params.get('hours'))?.id ?? 24;
+  const report = useStalePendingReport(hours);
+
+  const columns: ColumnDef<StalePendingRow>[] = [
+    {
+      id: 'number',
+      label: 'Order',
+      isRowHeader: true,
+      render: (o) => (
+        <Link to={`/orders/${o.id}`} className="font-mono text-sm whitespace-nowrap">
+          {o.number}
+        </Link>
+      ),
+    },
+    {
+      id: 'customer',
+      label: 'Customer',
+      render: (o) => (
+        <span className="flex flex-wrap items-center gap-2">
+          {o.customer_name}
+          {o.customer_on_hold && <Badge tone="warning">On hold</Badge>}
+        </span>
+      ),
+    },
+    {
+      id: 'submitted',
+      label: 'Submitted',
+      render: (o) => <time dateTime={o.submitted_at}>{dateTime(o.submitted_at)}</time>,
+    },
+    {
+      id: 'waiting',
+      label: 'Waiting',
+      render: (o) => <span className="font-semibold whitespace-nowrap">{waited(o.waiting_hours)}</span>,
+    },
+    { id: 'units', label: 'Units held', numeric: true, render: (o) => o.units },
+    { id: 'total', label: 'Total', numeric: true, render: (o) => <Money value={o.total} /> },
+  ];
+
+  return (
+    <ReportPage
+      title="Waiting for approval"
+      intro="Orders over the credit limit or from a customer on hold, still waiting for a sales manager. Their stock stays reserved while they wait. The longest wait comes first."
+    >
+      <div className="w-full sm:w-56">
+        <SelectField
+          label="Waiting"
+          value={hours}
+          onChange={(h: number) => setParams({ hours: String(h) }, { replace: true })}
+          options={WAITS}
+        />
+      </div>
+      {report.isError ? (
+        <LoadError error={report.error} retry={() => void report.refetch()} what="report" />
+      ) : (
+        <DataTable
+          label="Orders waiting for approval"
+          columns={columns}
+          rows={report.data?.data}
+          empty={<EmptyState title="Nothing has waited that long." />}
         />
       )}
     </ReportPage>

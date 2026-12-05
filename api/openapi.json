@@ -2,7 +2,7 @@
     "openapi": "3.1.2",
     "info": {
         "title": "Suki API reference",
-        "version": "0.20.0",
+        "version": "0.21.0",
         "description": "B2B ordering and inventory API. Every error is an RFC 9457 problem: `{type, title, status, detail, errors}`. Lists use cursor pagination: `?cursor=&limit=` returns `{data, meta: {next_cursor, prev_cursor, limit}}`. See docs/API.md in the repository."
     },
     "servers": [
@@ -3719,6 +3719,222 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/Problem.unauthenticated"
+                    }
+                }
+            }
+        },
+        "/reports/low-stock": {
+            "get": {
+                "operationId": "v1.reports.low-stock",
+                "description": "What has less available (on hand minus reserved) than its reorder point, in active warehouses, for products still for sale: by warehouse, the shortest first. `short` is how far below the reorder point; `incoming` is what transfers in transit are bringing. `warehouse_id` keeps one warehouse.",
+                "summary": "Low stock (admins, sales managers)",
+                "tags": [
+                    "Report"
+                ],
+                "parameters": [
+                    {
+                        "name": "warehouse_id",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "product_id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "warehouse_id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "warehouse_code": {
+                                                        "type": "string"
+                                                    },
+                                                    "warehouse_name": {
+                                                        "type": "string"
+                                                    },
+                                                    "sku": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "unit": {
+                                                        "type": "string"
+                                                    },
+                                                    "on_hand": {
+                                                        "type": "integer"
+                                                    },
+                                                    "reserved": {
+                                                        "type": "integer"
+                                                    },
+                                                    "available": {
+                                                        "type": "integer"
+                                                    },
+                                                    "reorder_point": {
+                                                        "type": "integer"
+                                                    },
+                                                    "short": {
+                                                        "type": "integer"
+                                                    },
+                                                    "incoming": {
+                                                        "type": "integer"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "product_id",
+                                                    "warehouse_id",
+                                                    "warehouse_code",
+                                                    "warehouse_name",
+                                                    "sku",
+                                                    "name",
+                                                    "unit",
+                                                    "on_hand",
+                                                    "reserved",
+                                                    "available",
+                                                    "reorder_point",
+                                                    "short",
+                                                    "incoming"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem.unauthenticated"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Problem.validation"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem.forbidden"
+                    }
+                }
+            }
+        },
+        "/reports/stale-pending": {
+            "get": {
+                "operationId": "v1.reports.stale-pending",
+                "description": "Orders in `pending_approval` submitted at least `hours` ago (1\u2013720, by default 24), oldest first, with how much stock they hold reserved (ADR 0002) and whether the customer is on hold.",
+                "summary": "Orders waiting for approval too long (admins, sales managers)",
+                "tags": [
+                    "Report"
+                ],
+                "parameters": [
+                    {
+                        "name": "hours",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 720
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "number": {
+                                                        "type": "string"
+                                                    },
+                                                    "customer_id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "customer_name": {
+                                                        "type": "string"
+                                                    },
+                                                    "customer_on_hold": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "total": {
+                                                        "type": "object"
+                                                    },
+                                                    "lines": {
+                                                        "type": "integer"
+                                                    },
+                                                    "units": {
+                                                        "type": "integer"
+                                                    },
+                                                    "submitted_at": {
+                                                        "type": "string"
+                                                    },
+                                                    "waiting_hours": {
+                                                        "type": "integer"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "number",
+                                                    "customer_id",
+                                                    "customer_name",
+                                                    "customer_on_hold",
+                                                    "total",
+                                                    "lines",
+                                                    "units",
+                                                    "submitted_at",
+                                                    "waiting_hours"
+                                                ]
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "hours": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "hours"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem.unauthenticated"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Problem.validation"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem.forbidden"
                     }
                 }
             }

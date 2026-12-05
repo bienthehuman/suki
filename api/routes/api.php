@@ -109,6 +109,8 @@ Route::middleware(['auth:sanctum', EnsureActiveUser::class])->group(function () 
     Route::prefix('reports')->group(function () {
         Route::get('sales-by-customer', [ReportController::class, 'sales'])->name('v1.reports.sales-by-customer');
         Route::get('ar-aging', [ReportController::class, 'arAging'])->name('v1.reports.ar-aging');
+        Route::get('low-stock', [ReportController::class, 'lowStock'])->name('v1.reports.low-stock');
+        Route::get('stale-pending', [ReportController::class, 'stalePending'])->name('v1.reports.stale-pending');
     });
 
     Route::prefix('imports')->where(['importRun' => '[0-9]{1,18}'])->group(function () {

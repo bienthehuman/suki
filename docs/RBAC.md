@@ -82,7 +82,7 @@ Admins deliberately can't place, approve or pick orders: separation of duties ke
 
 ### Reports
 
-- `reports.view` (admin, sales manager): sales by customer and month, and receivables aging, across every customer. Reps, warehouse staff and customers get 403, before any filter is read.
+- `reports.view` (admin, sales manager): sales by customer and month, receivables aging, low stock and orders waiting for approval, across every customer and warehouse. Reps, warehouse staff and customers get 403, before any filter is read.
 
 ### Low-stock digest
 
