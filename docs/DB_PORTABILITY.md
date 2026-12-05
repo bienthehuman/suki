@@ -42,7 +42,7 @@ CI and local runs use the same command: `make test DB=pgsql` (and so on) starts 
 | Upserts | Syntax and lock behaviour differ | Avoided on hot paths: `stock_levels` rows are created up front ([DATA_MODEL.md](DATA_MODEL.md)) |
 | Sequences | Each dialect has its own | `number_sequences` table with `lockForUpdate()` |
 | Grants | Syntax differs, and so does what survives `DROP TABLE` | `App\Support\Database\DatabaseRoles` holds one implementation per dialect, re-applied after every migration run. MySQL and MariaDB need a database-level `SELECT` before the app role can even connect, and keep table grants after a drop (so they're reset first). PostgreSQL uses schema-wide grants plus `REVOKE` on append-only tables. SQL Server uses a schema grant plus `DENY`. `AppRoleGrantsTest` proves it on all four |
-| Reports | Date bucketing and some functions differ | One `ReportQueries` interface, one SQL file per dialect, and one test asserting identical results on the same seed data |
+| Reports | Date bucketing and some functions differ | One `ReportQueries` interface (`app/Reports`), one SQL file per report per dialect in `app/Reports/sql/<dialect>/` (MariaDB uses MySQL's), and `ReportResultsTest` asserting the same written-out results on all four, from rows on every edge: Manila month boundaries, days late around each bucket, paid and void invoices. Rows are sorted in PHP, since the four collate names differently. Manila is UTC+8 with no daylight saving, so the SQL adds 8 hours |
 | Identifiers | Reserved words differ (`order`, `user`, `count`) | Table names are plural and column names avoid reserved words |
 
 ## SQL Server: READ COMMITTED SNAPSHOT

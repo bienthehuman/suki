@@ -6,6 +6,10 @@ namespace App\Providers;
 
 use App\Auth\Permission;
 use App\Models\User;
+use App\Reports\MySqlReportQueries;
+use App\Reports\PostgresReportQueries;
+use App\Reports\ReportQueries;
+use App\Reports\SqlServerReportQueries;
 use App\Support\Database\DatabaseRoles;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Events\MigrationsEnded;
@@ -26,7 +30,17 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        // Report SQL is written per dialect (ADR 0006). MariaDB shares MySQL's.
+        $this->app->bind(ReportQueries::class, function (): ReportQueries {
+            $driver = config()->string('database.connections.'.config()->string('database.app_connection').'.driver');
+
+            return match ($driver) {
+                'mysql', 'mariadb' => new MySqlReportQueries,
+                'pgsql' => new PostgresReportQueries,
+                'sqlsrv' => new SqlServerReportQueries,
+                default => throw new \LogicException("No report SQL for {$driver}."),
+            };
+        });
     }
 
     public function boot(): void
