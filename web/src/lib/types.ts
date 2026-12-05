@@ -287,3 +287,23 @@ export type AuditLogEntry = {
   user_agent: string | null;
   created_at: string;
 };
+
+export type ImportStatus = 'pending' | 'running' | 'completed' | 'failed';
+
+export type ImportRun = {
+  id: number;
+  type: 'products';
+  file_name: string | null;
+  status: ImportStatus;
+  total_rows: number;
+  imported_rows: number;
+  failed_rows: number;
+  has_error_report: boolean;
+  /** Why a failed run stopped. */
+  error: string | null;
+  created_by: number;
+  created_by_name: string;
+  created_at: string;
+  started_at: string | null;
+  finished_at: string | null;
+};

@@ -18,6 +18,7 @@ import { AuditLog } from './pages/admin/AuditLog';
 import { RecordReturn, ReturnDetail, Returns } from './pages/Returns';
 import { TransferDetail, Transfers } from './pages/Transfers';
 import { PriceListDetail, PriceLists } from './pages/admin/PriceLists';
+import { ImportProducts } from './pages/admin/ImportProducts';
 import { Products } from './pages/admin/Products';
 import { Users } from './pages/admin/Users';
 import { InvoiceDetail, Invoices } from './pages/Invoices';
@@ -144,6 +145,14 @@ const routes: RouteObject[] = [
         element: (
           <Allowed anyOf={['stock.view']}>
             <StockHistory />
+          </Allowed>
+        ),
+      },
+      {
+        path: 'products/import',
+        element: (
+          <Allowed anyOf={['imports.run']}>
+            <ImportProducts />
           </Allowed>
         ),
       },

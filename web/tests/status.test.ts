@@ -11,13 +11,14 @@ it('gives every status the tone in the docs/DESIGN_SYSTEM.md status table', () =
     'Accent (success)': 'accent',
     Danger: 'danger',
   };
-  const subjects: Subject[] = ['order', 'pickList', 'invoice', 'transfer', 'return'];
+  const subjects: Subject[] = ['order', 'pickList', 'invoice', 'transfer', 'return', 'import'];
   const documented: Record<Subject, Record<string, string>> = {
     order: {},
     pickList: {},
     invoice: {},
     transfer: {},
     return: {},
+    import: {},
   };
 
   for (const [tone = '', ...cells] of tableAfter(designDoc(), '### Status tones')) {

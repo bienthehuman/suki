@@ -15,7 +15,7 @@ FROM dunglas/frankenphp:1-php8.4-bookworm
 
 RUN install-php-extensions pdo_mysql redis intl zip pcntl bcmath opcache \
     && cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
-    && echo "expose_php=Off" > "$PHP_INI_DIR/conf.d/zz-suki.ini"
+    && printf "expose_php=Off\n; CSV imports take up to 5 MB (ImportProductsRequest).\nupload_max_filesize=6M\npost_max_size=8M\n" > "$PHP_INI_DIR/conf.d/zz-suki.ini"
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 WORKDIR /app
@@ -29,7 +29,7 @@ COPY --from=web /web/dist /app/web
 # Runs as an ordinary user. The binary's file capability is dropped because
 # compose removes every capability and Docker already allows low ports.
 RUN chmod 755 /usr/local/bin/suki-entrypoint \
-    && mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
+    && mkdir -p storage/app/private/imports storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
     && composer dump-autoload --no-dev --optimize --no-interaction \
     && rm /usr/bin/composer \
     && setcap -r /usr/local/bin/frankenphp \

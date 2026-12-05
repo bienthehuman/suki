@@ -36,7 +36,8 @@ export async function csrfCookie(): Promise<void> {
 
 async function send(method: Method, path: string, body?: unknown): Promise<Response> {
   const headers: Record<string, string> = { Accept: 'application/json' };
-  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  // A FormData body (a file upload) sets its own multipart Content-Type.
+  if (body !== undefined && !(body instanceof FormData)) headers['Content-Type'] = 'application/json';
   const token = xsrfToken();
   if (method !== 'GET' && token !== undefined) headers['X-XSRF-TOKEN'] = token;
 
@@ -44,7 +45,7 @@ async function send(method: Method, path: string, body?: unknown): Promise<Respo
     method,
     headers,
     credentials: 'same-origin',
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    ...(body === undefined ? {} : { body: body instanceof FormData ? body : JSON.stringify(body) }),
   });
 }
 
@@ -75,6 +76,24 @@ async function problem(response: Response): Promise<ApiProblem> {
 }
 
 export async function api<T>(method: Method, path: string, body?: unknown): Promise<T> {
+  const response = await request(method, path, body);
+  if (response.status === 204) return undefined as T;
+  return (await response.json()) as T;
+}
+
+/** Fetches a file the API serves only to a signed-in user, and hands it to the browser to save. */
+export async function download(path: string, fileName: string): Promise<void> {
+  const blob = await (await request('GET', path)).blob();
+  const url = URL.createObjectURL(blob);
+  const link = Object.assign(document.createElement('a'), { href: url, download: fileName });
+  document.body.append(link);
+  link.click();
+  link.remove();
+  // Not at once: some browsers start the save after the click returns.
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+async function request(method: Method, path: string, body?: unknown): Promise<Response> {
   if (method !== 'GET' && xsrfToken() === undefined) await csrfCookie();
 
   let response: Response;
@@ -96,6 +115,5 @@ export async function api<T>(method: Method, path: string, body?: unknown): Prom
   }
 
   if (!response.ok) throw await problem(response);
-  if (response.status === 204) return undefined as T;
-  return (await response.json()) as T;
+  return response;
 }

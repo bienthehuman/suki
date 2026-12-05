@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Controllers\Api\V1\AuditLogController;
 use App\Http\Controllers\Api\V1\CustomerController;
 use App\Http\Controllers\Api\V1\DeviceTokenController;
+use App\Http\Controllers\Api\V1\ImportController;
 use App\Http\Controllers\Api\V1\InvoiceController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\MetaController;
@@ -102,6 +103,13 @@ Route::middleware(['auth:sanctum', EnsureActiveUser::class])->group(function () 
         Route::get('by-barcode/{code}', [ProductController::class, 'byBarcode'])->name('v1.products.by-barcode');
         Route::post('/', [ProductController::class, 'store'])->name('v1.products.store');
         Route::put('{product}', [ProductController::class, 'update'])->name('v1.products.update');
+    });
+
+    Route::prefix('imports')->where(['importRun' => '[0-9]{1,18}'])->group(function () {
+        Route::get('/', [ImportController::class, 'index'])->name('v1.imports.index');
+        Route::post('products', [ImportController::class, 'storeProducts'])->name('v1.imports.products');
+        Route::get('{importRun}', [ImportController::class, 'show'])->name('v1.imports.show');
+        Route::get('{importRun}/errors', [ImportController::class, 'errors'])->name('v1.imports.errors');
     });
 
     Route::prefix('price-lists')->where(['priceList' => '[0-9]{1,18}', 'item' => '[0-9]{1,18}'])->group(function () {

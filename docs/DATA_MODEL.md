@@ -37,7 +37,7 @@
 | `number_sequences` **(new)** | name, period, next_value | PK `(name, period)`. Gapless order, invoice, transfer and return numbers (`SO-2026-000123`, `INV-2026-000045`, `TR-…`, `RET-…`), allocated by `NextNumber` under `lockForUpdate` inside the calling transaction. The year is Manila's. The `order`/`lock` and `invoice`/`lock` rows are what is locked, so starting a new year can't deadlock. The `catalog`/`lock` row is a mutex for creating products and warehouses, so neither misses the other's stock rows |
 | `audit_logs` | id, actor_id, action, subject_type, subject_id, before JSON, after JSON, ip, user_agent, created_at | Append-only. Written by every action class |
 | `idempotency_keys` | idempotency_key, user_id, method, path, request_hash, response_status, response_body JSON, created_at | PK `(user_id, idempotency_key)`. Pruned after 7 days by a scheduled job (the only delete on this table) |
-| `import_runs` **(new, v1)** | id, type, file_path, status, total_rows, imported_rows, failed_rows, error_report_path, created_by | Queued CSV import (test 11). `imported_rows + failed_rows <= total_rows` |
+| `import_runs` | id, type, file_path, original_name, status, total_rows, imported_rows, failed_rows, error_report_path, error, created_by, started_at, finished_at | Queued CSV import (test 11). `status` in pending, running, completed, failed. `imported_rows + failed_rows <= total_rows`. The upload and its error report live on the `imports` volume, shared by the app and the worker; `error` says why a failed run stopped |
 
 Not listed: Laravel's own tables (`personal_access_tokens`, `sessions`, `jobs`, `failed_jobs`, `cache`).
 

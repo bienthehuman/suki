@@ -4,6 +4,10 @@ Every change to the published contract (`api/openapi.json`) gets an entry here. 
 
 Until v1 ships, minor versions may break. After that, `/api/v1` only grows.
 
+## 0.19.0 (2026-12-05)
+
+- CSV product import (test 11), for admins: `POST /imports/products` queues it; `GET /imports` and `GET /imports/{id}` follow it; `GET /imports/{id}/errors` downloads the skipped rows.
+
 ## 0.18.0 (2026-12-05)
 
 - `GET /orders/{id}/history`: an order's story from the audit log, for anyone who can see the order.

@@ -1,7 +1,7 @@
-import { Pencil, Plus, Search } from 'lucide-react';
+import { FileUp, Pencil, Plus, Search } from 'lucide-react';
 import { useState } from 'react';
 import { Input, Label, SearchField } from 'react-aria-components';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { Badge } from '../../components/Badge';
 import { Banner } from '../../components/Banner';
 import { Button } from '../../components/Button';
@@ -12,6 +12,7 @@ import { FormDialog } from '../../components/FormDialog';
 import { Money } from '../../components/Money';
 import { inputClass, TextField } from '../../components/TextField';
 import { useAdminProducts, useSaveProduct } from '../../lib/admin';
+import { can, useMe } from '../../lib/auth';
 import { ApiProblem } from '../../lib/api';
 import { cn } from '../../lib/cn';
 import { useDensity } from '../../lib/density';
@@ -23,6 +24,8 @@ import { useDebounced } from '../../lib/useDebounced';
 /** The catalog, for sale or not. Products are deactivated, never deleted (docs/API.md). */
 export function Products() {
   usePageTitle('Products');
+  const me = useMe().data;
+  const mayImport = me !== undefined && me !== null && can(me, 'imports.run');
   const density = useDensity();
   const [params, setParams] = useSearchParams();
   const [text, setText] = useState(params.get('q') ?? '');
@@ -57,7 +60,15 @@ export function Products() {
             Base prices, before any price list. A product is taken off sale, never deleted.
           </p>
         </div>
-        <ProductDialog product={null} />
+        <div className="flex flex-wrap items-center gap-4">
+          {mayImport && (
+            <Link to="/products/import" className="inline-flex items-center gap-2">
+              <FileUp aria-hidden className="size-5" />
+              Import from CSV
+            </Link>
+          )}
+          <ProductDialog product={null} />
+        </div>
       </div>
       <SearchField
         value={text}

@@ -68,13 +68,13 @@ A new token or pair is added to this table with its measurement, and the axe gat
 
 Every status is shown as a badge with **text**, never colour alone. The badge tone comes from this table, so a status looks the same everywhere.
 
-| Tone | Order | Pick list | Invoice | Transfer | Return |
-|---|---|---|---|---|---|
-| Neutral | `draft`, `cancelled` | `voided` | `void` | `cancelled` | |
-| Warning | `pending_approval` | | `overdue` | | `pending` |
-| Info | `approved`, `picking`, `packed`, `shipped` | `open` | `open` | `open`, `in_transit` | |
-| Accent (success) | `invoiced` | `picked` | `paid` | `received` | `approved` |
-| Danger | `rejected` | | | | `rejected` |
+| Tone | Order | Pick list | Invoice | Transfer | Return | Import |
+|---|---|---|---|---|---|---|
+| Neutral | `draft`, `cancelled` | `voided` | `void` | `cancelled` | | `pending` |
+| Warning | `pending_approval` | | `overdue` | | `pending` | |
+| Info | `approved`, `picking`, `packed`, `shipped` | `open` | `open` | `open`, `in_transit` | | `running` |
+| Accent (success) | `invoiced` | `picked` | `paid` | `received` | `approved` | `completed` |
+| Danger | `rejected` | | | | `rejected` | `failed` |
 
 Success shares the accent's hue. That's deliberate: in this product, "done" and "go" are the same idea, and badges always carry a word. **(decision)**
 
