@@ -80,6 +80,11 @@ Admins deliberately can't place, approve or pick orders: separation of duties ke
 - `audit.view` (admin): the raw audit log, with every row's before and after, IP and user agent.
 - An order's history follows the order's own scope: whoever can see the order sees what happened to it, curated from the audit log. Customers see staff by role, not by name, and nothing about picking or returns. Return events are shown only to those who handle returns (sales managers) and to admins.
 
+### Low-stock digest
+
+- Each morning at 7:00 (Manila), active admins get an email of everything below its reorder point in every active warehouse, and active warehouse staff get their own warehouse's part. Sales roles and customers get none.
+- The email lists stock and reorder points, never prices. Nobody is emailed when nothing is low.
+
 ## Roles × main-flow steps
 
 Playbook rule: walk every role through every step during design. ✓ = does it, 👁 = can see it, — = no access (404 for scoped records).

@@ -14,6 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
@@ -47,6 +48,12 @@ class AppServiceProvider extends ServiceProvider
         // /up fails (500) when the database can't be reached.
         Event::listen(DiagnosingHealth::class, function (): void {
             DB::select('select 1 as ok');
+        });
+
+        // Proof of life for the worker container's health check (compose.prod.yaml): the
+        // worker loops every few seconds while idle, and stops looping when stuck.
+        Queue::looping(function (): void {
+            @touch('/tmp/worker-heartbeat');
         });
 
         // The API reference at /docs/api is public, in every environment.

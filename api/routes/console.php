@@ -8,3 +8,6 @@ use Illuminate\Support\Facades\Schedule;
 Schedule::call(fn () => touch('/tmp/scheduler-heartbeat'))->name('heartbeat')->everyMinute();
 
 Schedule::command('stock:reconcile')->dailyAt('02:00')->timezone('Asia/Manila')->withoutOverlapping();
+
+// The low-stock email, before the warehouses open. The worker sends it.
+Schedule::command('stock:low-digest')->dailyAt('07:00')->timezone('Asia/Manila');

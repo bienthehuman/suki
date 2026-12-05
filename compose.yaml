@@ -27,6 +27,19 @@ services:
       interval: 3s
       retries: 20
 
+  # Runs queued jobs and emails (the low-stock digest) into Mailpit. `queue:listen`
+  # reloads the code for every job, so edits apply without a restart.
+  queue:
+    image: suki-app
+    command: php artisan queue:listen --tries=3
+    volumes:
+      - .:/var/www
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
   # The API that e2e talks to (`make e2e`): the same code as `app`, but on its own
   # database and Redis databases, which `make e2e` rebuilds and seeds before each run,
   # so e2e never touches the dev demo data. No host port: only the web container

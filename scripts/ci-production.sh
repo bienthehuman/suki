@@ -9,7 +9,7 @@ ENV_FILE="$(mktemp)"
 scripts/generate-secrets.sh localhost > "$ENV_FILE"
 export HTTP_PORT="${HTTP_PORT:-28080}" HTTPS_PORT="${HTTPS_PORT:-28443}"
 c=(docker compose -f compose.prod.yaml --env-file "$ENV_FILE")
-cleanup() { code=$?; [ $code -eq 0 ] || "${c[@]}" logs --tail 60 app mysql || true; "${c[@]}" --profile tools down -v >/dev/null 2>&1 || true; rm -- "$ENV_FILE"; exit $code; }
+cleanup() { code=$?; [ $code -eq 0 ] || "${c[@]}" logs --tail 60 app worker mysql || true; "${c[@]}" --profile tools down -v >/dev/null 2>&1 || true; rm -- "$ENV_FILE"; exit $code; }
 trap cleanup EXIT
 fail() { echo "FAIL  $1"; exit 1; }
 
@@ -44,6 +44,11 @@ stuck="$("${c[@]}" exec -T scheduler sh -c "touch -d '10 minutes ago' /tmp/stale
 [ "$stuck" = stale ] || fail "a stale heartbeat looks fresh"; echo "ok    a stale heartbeat is noticed"
 schedule="$("${c[@]}" exec -T scheduler php artisan schedule:list)"
 grep -q stock:reconcile <<< "$schedule" || fail "reconcile not scheduled: $schedule"; echo "ok    reconcile is scheduled"
+grep -q stock:low-digest <<< "$schedule" || fail "low-stock digest not scheduled: $schedule"; echo "ok    the low-stock digest is scheduled"
+# The seeded demo has low stock. With no mail server set, the email goes to the worker's log.
+"${c[@]}" exec -T app php artisan stock:low-digest >/dev/null
+for _ in $(seq 30); do worker_log="$("${c[@]}" logs worker)"; grep -q 'Subject: Low stock' <<< "$worker_log" && break; sleep 1; done
+grep -q 'Subject: Low stock' <<< "$worker_log" || fail "the worker didn't send the low-stock digest"; echo "ok    the worker sends the low-stock digest"
 denied() { out="$("${c[@]}" exec -T app php artisan tinker --execute "try { DB::unprepared(\"$1\"); echo 'RAN'; } catch (Throwable \$e) { echo str_contains(\$e->getMessage(), 'denied') ? 'DENIED' : \$e->getMessage(); }" 2>&1)"; [[ "$out" == *DENIED* ]] || fail "$1 -> $out"; echo "ok    refused: $1"; }
 denied "UPDATE audit_logs SET action = 'x'"
 denied "DELETE FROM audit_logs"

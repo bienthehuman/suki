@@ -39,6 +39,8 @@ The web client's dev server proxies `/api` and `/sanctum` to the API, so the bro
 
 Every database has two roles, the same on all four: `suki_owner` (migrations) and `suki_app` (the app and tests). Passwords are in `api/.env.example`. Run migrations with `make migrate`, which uses the owner role. A plain `php artisan migrate` runs as the app role and is refused.
 
+Queued jobs and emails run in the `queue` service, and every email lands in Mailpit. To see the low-stock digest without waiting for 7:00, run `docker compose exec app php artisan stock:low-digest`.
+
 The ports avoid the usual 8000, 8025, 3306 and 5173 so Suki runs alongside other projects. Override them in a root `.env` (see `.env.example`).
 
 ## Demo logins

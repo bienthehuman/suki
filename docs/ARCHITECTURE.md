@@ -14,13 +14,13 @@ flowchart LR
     end
     subgraph API[Laravel API /api/v1]
         HTTP[Controllers<br/>thin] --> ACT[Actions<br/>business rules + transactions]
-        JOB[Queued jobs<br/>imports, PDFs, alerts] --> ACT
+        JOB[Queued jobs<br/>imports, low-stock email] --> ACT
         CLI[Artisan commands<br/>stock:reconcile, reports] --> ACT
         ACT --> DB[(MySQL / MariaDB /<br/>PostgreSQL / SQL Server)]
     end
     WEB -- Sanctum cookie --> HTTP
     MAUI -- device token +<br/>Idempotency-Key --> HTTP
-    ACT -. queue, cache .-> REDIS[(Redis + Horizon)]
+    ACT -. queue, cache .-> REDIS[(Redis)]
 ```
 
 ## Stack
@@ -31,7 +31,7 @@ flowchart LR
 | API | Laravel 13, versioned under `/api/v1` | Current major |
 | Auth | Sanctum: SPA cookies for the web, personal access tokens for devices | |
 | Database | MySQL 8.4 LTS (primary), MariaDB, PostgreSQL, SQL Server | Versions in [DB_PORTABILITY.md](DB_PORTABILITY.md). SQLite only for fast unit tests |
-| Queue and cache | Redis + Horizon | Database queue driver as the small-setup fallback |
+| Queue and cache | Redis; `queue:work` in its own `worker` container (Horizon when there is more than one queue to watch) | Database queue driver as the small-setup fallback |
 | Web client | React + TypeScript + Vite, TanStack Query, React Router, React Aria Components, Tailwind CSS v4 on design tokens | Node version in `.nvmrc`. Visual rules in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) |
 | OpenAPI | Scramble, spec committed at `api/openapi.json` | CI fails on drift without a version note |
 | PDFs | Blade view rendered by Gotenberg (Chromium), its own container with no published port | Made on request and streamed through a signed, expiring link, never stored |

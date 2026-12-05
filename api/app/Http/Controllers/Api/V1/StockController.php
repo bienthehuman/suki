@@ -26,6 +26,7 @@ use App\Http\Resources\StockMovementResource;
 use App\Models\StockMovement;
 use App\Models\User;
 use App\Support\Search\Search;
+use App\Support\Stock\LowStock;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
@@ -64,7 +65,7 @@ final class StockController extends Controller
         }
 
         if ($request->boolean('below_reorder')) {
-            $levels->whereRaw('stock_levels.on_hand - stock_levels.reserved < products.reorder_point');
+            $levels->whereRaw(LowStock::BELOW_REORDER);
         }
 
         return CursorPage::respond($request, $levels, StockLevelResource::class);
