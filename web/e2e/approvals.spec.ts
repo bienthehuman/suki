@@ -86,10 +86,10 @@ test.describe('a sales manager', () => {
     await dialog.getByRole('button', { name: `Reject order ${order.number}` }).click();
     await expect(dialog).toBeHidden();
     await expect(page.getByText('Rejected', { exact: true }).first()).toBeVisible();
-    await expect(page.getByText('Pay the overdue invoices first')).toBeVisible();
+    await expect(page.getByText('Pay the overdue invoices first', { exact: true })).toBeVisible();
 
     await rep.goto(`/orders/${order.id}`); // the rep sees the same reason
-    await expect(rep.getByText('Pay the overdue invoices first')).toBeVisible();
+    await expect(rep.getByText('Pay the overdue invoices first', { exact: true })).toBeVisible();
     await close();
   });
 
