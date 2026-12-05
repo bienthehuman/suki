@@ -1,0 +1,123 @@
+{
+    "query_optimization": {
+        "r_total_time_ms": 0.239214888
+    },
+    "query_block": {
+        "select_id": 1,
+        "cost": 16.83778464,
+        "r_loops": 1,
+        "r_total_time_ms": 25.58130884,
+        "filesort": {
+            "sort_key": "c.`id`, c.`name`",
+            "r_loops": 1,
+            "r_total_time_ms": 0.409763949,
+            "r_used_priority_queue": false,
+            "r_output_rows": 1834,
+            "r_buffer_size": "1890KiB",
+            "r_sort_mode": "packed_sort_key,rowid",
+            "temporary_table": {
+                "nested_loop": [
+                    {
+                        "table": {
+                            "table_name": "i",
+                            "access_type": "ref",
+                            "possible_keys": [
+                                "invoices_paid_at_voided_at_due_date_index",
+                                "invoices_order_id_index",
+                                "invoices_voided_at_issued_at_order_id_amount_index"
+                            ],
+                            "key": "invoices_paid_at_voided_at_due_date_index",
+                            "key_length": "12",
+                            "used_key_parts": [
+                                "paid_at",
+                                "voided_at"
+                            ],
+                            "ref": [
+                                "const",
+                                "const"
+                            ],
+                            "loops": 1,
+                            "r_loops": 1,
+                            "rows": 4687,
+                            "r_index_rows": 4687,
+                            "r_rows": 4687,
+                            "cost": 4.9522056,
+                            "r_table_time_ms": 5.672580732,
+                            "r_other_time_ms": 0.354811455,
+                            "r_engine_stats": {
+                                "pages_accessed": 9400
+                            },
+                            "filtered": 100,
+                            "r_total_filtered": 100,
+                            "index_condition": "i.paid_at is null and i.voided_at is null",
+                            "r_icp_filtered": 100,
+                            "r_filtered": 100
+                        }
+                    },
+                    {
+                        "table": {
+                            "table_name": "o",
+                            "access_type": "eq_ref",
+                            "possible_keys": [
+                                "PRIMARY",
+                                "orders_customer_id_status_index"
+                            ],
+                            "key": "PRIMARY",
+                            "key_length": "8",
+                            "used_key_parts": [
+                                "id"
+                            ],
+                            "ref": [
+                                "suki_plans.i.order_id"
+                            ],
+                            "loops": 4687,
+                            "r_loops": 4687,
+                            "rows": 1,
+                            "r_rows": 1,
+                            "cost": 4.58627548,
+                            "r_table_time_ms": 6.272903939,
+                            "r_other_time_ms": 0.296239751,
+                            "r_engine_stats": {
+                                "pages_accessed": 9453
+                            },
+                            "filtered": 100,
+                            "r_total_filtered": 100,
+                            "r_filtered": 100
+                        }
+                    },
+                    {
+                        "table": {
+                            "table_name": "c",
+                            "access_type": "eq_ref",
+                            "possible_keys": [
+                                "PRIMARY"
+                            ],
+                            "key": "PRIMARY",
+                            "key_length": "8",
+                            "used_key_parts": [
+                                "id"
+                            ],
+                            "ref": [
+                                "suki_plans.o.customer_id"
+                            ],
+                            "loops": 4687,
+                            "r_loops": 4687,
+                            "r_table_loops": 4680,
+                            "rows": 1,
+                            "r_rows": 1,
+                            "cost": 4.20370908,
+                            "r_table_time_ms": 2.719682404,
+                            "r_other_time_ms": 9.70232824,
+                            "r_engine_stats": {
+                                "pages_accessed": 9418
+                            },
+                            "filtered": 100,
+                            "r_total_filtered": 100,
+                            "r_filtered": 100
+                        }
+                    }
+                ]
+            }
+        }
+    }
+}

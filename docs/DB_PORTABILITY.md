@@ -56,13 +56,28 @@ SQL Server's default READ COMMITTED takes read locks: a read waits for rows anot
 
 ## Execution plans (v1 bonus)
 
-`php artisan report:ar-aging --plan` saves each dialect's execution plan:
+`php artisan report:ar-aging --plan` and `report:sales-by-customer --plan` save the execution plan of each report query on the current database. The plans are actual plans: the query runs.
 
-- PostgreSQL: `EXPLAIN (ANALYZE, BUFFERS)`
-- MySQL and MariaDB: `EXPLAIN ANALYZE` (MySQL) and `ANALYZE FORMAT=JSON` (MariaDB)
-- SQL Server: showplan XML
+- PostgreSQL: `EXPLAIN (ANALYZE, BUFFERS)`, after `VACUUM ANALYZE`. Index-only scans need the visibility map, which autovacuum keeps in production.
+- MySQL: `EXPLAIN ANALYZE`. MariaDB: `ANALYZE FORMAT=JSON`. Both after `ANALYZE TABLE`.
+- SQL Server: the showplan XML from `SET STATISTICS XML ON`, after `UPDATE STATISTICS … WITH FULLSCAN`.
 
-The plans are committed next to the queries in `api/app/Reports/plans/`, with the index each query relies on.
+They run on the owner connection, because SQL Server needs SHOWPLAN, which the app role doesn't have.
+
+`make plans` saves all four into `api/app/Reports/plans/<connection>/`, where they are committed. Each database gets its own `suki_plans` database with the demo seed plus `PlanVolumeSeeder`:
+- 2,000 customers and 60,000 invoices over three years;
+- about one invoice in thirteen still open.
+
+On the demo seed alone (about 200 invoices), every plan is a full scan. Timings in the files are from one dev machine; what matters is the access path.
+
+What the plans show (60,000 invoices):
+
+| Query | Reads | Index |
+| --- | --- | --- |
+| Receivables aging | The open invoices only (4,687). SQL Server scans the clustered index instead: fetching 4,687 rows by key costs it more than reading the whole table, and it suggests no index | `invoices (paid_at, voided_at, due_date)`, from 1.3 |
+| Sales by customer, 12 months | The year's unvoided invoices only (18,357), from the index alone: MySQL and MariaDB use a covering range scan, PostgreSQL an index-only scan, SQL Server an index seek. Without it, all four scanned every invoice | `invoices (voided_at, issued_at, order_id, amount)`, from 2E.3. The column order is SQL Server's suggestion: the equality first, then the range |
+
+`ReportCommandsTest` checks that the committed plans name these indexes, so a plan saved without them fails. It also saves the plans on each database in CI, to prove the commands work everywhere. Re-run `make plans` when a report query or its indexes change.
 
 ## Known risks
 

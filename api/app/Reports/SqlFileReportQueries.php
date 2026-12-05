@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Reports;
 
 use Carbon\CarbonImmutable;
+use Closure;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 use UnexpectedValueException;
@@ -12,8 +13,29 @@ use UnexpectedValueException;
 /** Runs a dialect's SQL files (sql/<dialect>/<report>.sql) on the app connection. */
 abstract class SqlFileReportQueries implements ReportQueries
 {
+    /** @var list<array{report: string, sql: string, bindings: array<string, string>}>|null */
+    private ?array $captured = null;
+
     /** The folder under sql/ that holds this dialect's files. */
     abstract protected function dialect(): string;
+
+    /**
+     * Runs $reports and returns each query it ran, with its bindings: what `--plan` explains.
+     *
+     * @param  Closure(self): mixed  $reports
+     * @return list<array{report: string, sql: string, bindings: array<string, string>}>
+     */
+    public function capture(Closure $reports): array
+    {
+        $this->captured = [];
+        try {
+            $reports($this);
+
+            return $this->captured ?? [];
+        } finally {
+            $this->captured = null;
+        }
+    }
 
     public function salesByCustomerMonth(CarbonImmutable $from, CarbonImmutable $to): array
     {
@@ -59,6 +81,10 @@ abstract class SqlFileReportQueries implements ReportQueries
      */
     private function run(string $report, array $bindings): array
     {
+        if ($this->captured !== null) {
+            $this->captured[] = ['report' => $report, 'sql' => $this->sql($report), 'bindings' => $bindings];
+        }
+
         return array_values(array_map(fn (mixed $row): array => (array) $row, DB::select($this->sql($report), $bindings)));
     }
 

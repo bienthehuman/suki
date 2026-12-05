@@ -31,7 +31,7 @@ ifeq ($(DB_ENV_$(DB)),)
 $(error Unknown DB=$(DB). Use mysql, mariadb, pgsql or sqlsrv)
 endif
 
-.PHONY: up deps image install down reset shell test unit lint fmt fmt-check stan openapi migrate fresh help web web-image web-install web-check web-fmt e2e e2e-db
+.PHONY: up deps image install down reset shell test unit lint fmt fmt-check stan openapi plans plan migrate fresh help web web-image web-install web-check web-fmt e2e e2e-db
 
 # The roles must exist before the app starts: its health check pings the database
 # as the app role, so `--wait` would never finish on an empty volume.
@@ -84,6 +84,20 @@ openapi: ## Regenerate api/openapi.json from the code (commit the result)
 	$(OPENAPI_RUN) php artisan db:bootstrap
 	$(OPENAPI_RUN) php artisan migrate:fresh --database=owner --force
 	$(OPENAPI_RUN) php artisan scramble:export --path=openapi.json
+
+PLANS_RUN = $(COMPOSE) run --rm --no-deps -T $(DB_ENV_$(DB)) -e DB_DATABASE=suki_plans app
+
+plans: ## Save the report queries' execution plans on all four databases (commit app/Reports/plans)
+	for db in mysql mariadb pgsql sqlsrv; do $(MAKE) --no-print-directory plan DB=$$db || exit 1; done
+
+plan: ## Save the report plans on DB only: its own database, the demo seed and PlanVolumeSeeder
+	$(COMPOSE) --profile $(DB) up -d --wait $(DB)
+	$(PLANS_RUN) php artisan db:bootstrap
+	$(PLANS_RUN) php artisan migrate:fresh --database=owner --force
+	$(PLANS_RUN) php artisan db:seed --force
+	$(PLANS_RUN) php artisan db:seed --class=PlanVolumeSeeder --force
+	$(PLANS_RUN) php artisan report:ar-aging --plan
+	$(PLANS_RUN) php artisan report:sales-by-customer --plan
 
 migrate: ## Run migrations as the owner role
 	$(APP) php artisan migrate --database=owner

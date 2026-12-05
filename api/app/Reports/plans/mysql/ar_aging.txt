@@ -1,0 +1,8 @@
+-> Sort: c.id, c.`name`  (actual time=47.5..47.8 rows=1834 loops=1)
+    -> Table scan on <temporary>  (actual time=39.7..40.2 rows=1834 loops=1)
+        -> Aggregate using temporary table  (actual time=39.7..39.7 rows=1834 loops=1)
+            -> Nested loop inner join  (cost=4014 rows=4687) (actual time=1.03..29.3 rows=4687 loops=1)
+                -> Nested loop inner join  (cost=2374 rows=4687) (actual time=1.02..22.7 rows=4687 loops=1)
+                    -> Index lookup on i using invoices_paid_at_voided_at_due_date_index (paid_at=NULL, voided_at=NULL), with index condition: ((i.paid_at is null) and (i.voided_at is null))  (cost=733 rows=4687) (actual time=1.01..10.4 rows=4687 loops=1)
+                    -> Single-row index lookup on o using PRIMARY (id=i.order_id)  (cost=0.25 rows=1) (actual time=0.00245..0.00248 rows=1 loops=4687)
+                -> Single-row index lookup on c using PRIMARY (id=o.customer_id)  (cost=0.25 rows=1) (actual time=0.00121..0.00124 rows=1 loops=4687)
