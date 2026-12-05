@@ -1,0 +1,31 @@
+GroupAggregate  (cost=4912.94..5460.47 rows=18251 width=106) (actual time=34.610..40.637 rows=12748 loops=1)
+  Group Key: c.id, (to_char((i.issued_at + '08:00:00'::interval), 'YYYY-MM'::text))
+  Buffers: shared hit=1371
+  ->  Sort  (cost=4912.94..4958.56 rows=18251 width=74) (actual time=34.596..35.463 rows=18357 loops=1)
+        Sort Key: c.id, (to_char((i.issued_at + '08:00:00'::interval), 'YYYY-MM'::text))
+        Sort Method: quicksort  Memory: 2057kB
+        Buffers: shared hit=1371
+        ->  Hash Join  (cost=1311.08..3621.16 rows=18251 width=74) (actual time=4.311..22.982 rows=18357 loops=1)
+              Hash Cond: (o.customer_id = c.id)
+              Buffers: shared hit=1371
+              ->  Hash Join  (cost=1235.18..3405.99 rows=18251 width=24) (actual time=3.890..16.332 rows=18357 loops=1)
+                    Hash Cond: (o.id = i.order_id)
+                    Buffers: shared hit=1341
+                    ->  Seq Scan on orders o  (cost=0.00..1762.40 rows=60240 width=16) (actual time=0.005..3.093 rows=60240 loops=1)
+                          Buffers: shared hit=1160
+                    ->  Hash  (cost=1007.05..1007.05 rows=18251 width=24) (actual time=3.859..3.860 rows=18357 loops=1)
+                          Buckets: 32768  Batches: 1  Memory Usage: 1260kB
+                          Buffers: shared hit=181
+                          ->  Index Only Scan using invoices_voided_at_issued_at_order_id_amount_index on invoices i  (cost=0.41..1007.05 rows=18251 width=24) (actual time=0.013..1.988 rows=18357 loops=1)
+                                Index Cond: ((voided_at IS NULL) AND (issued_at >= '2025-12-31 16:00:00'::timestamp without time zone) AND (issued_at < '2026-12-31 16:00:00'::timestamp without time zone))
+                                Heap Fetches: 207
+                                Buffers: shared hit=181
+              ->  Hash  (cost=50.40..50.40 rows=2040 width=34) (actual time=0.320..0.320 rows=2040 loops=1)
+                    Buckets: 2048  Batches: 1  Memory Usage: 150kB
+                    Buffers: shared hit=30
+                    ->  Seq Scan on customers c  (cost=0.00..50.40 rows=2040 width=34) (actual time=0.011..0.150 rows=2040 loops=1)
+                          Buffers: shared hit=30
+Planning:
+  Buffers: shared hit=151
+Planning Time: 0.722 ms
+Execution Time: 41.072 ms

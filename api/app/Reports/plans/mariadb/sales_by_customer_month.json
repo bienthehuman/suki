@@ -1,0 +1,117 @@
+{
+    "query_optimization": {
+        "r_total_time_ms": 0.190529081
+    },
+    "query_block": {
+        "select_id": 1,
+        "cost": 89.19720148,
+        "r_loops": 1,
+        "r_total_time_ms": 78.3204616,
+        "filesort": {
+            "sort_key": "c.`id`, date_format(i.issued_at + interval 8 hour,'%Y-%m')",
+            "r_loops": 1,
+            "r_total_time_ms": 4.84930429,
+            "r_used_priority_queue": false,
+            "r_output_rows": 12748,
+            "r_buffer_size": "1706KiB",
+            "r_sort_mode": "sort_key,rowid",
+            "temporary_table": {
+                "nested_loop": [
+                    {
+                        "table": {
+                            "table_name": "i",
+                            "access_type": "range",
+                            "possible_keys": [
+                                "invoices_order_id_index",
+                                "invoices_voided_at_issued_at_order_id_amount_index"
+                            ],
+                            "key": "invoices_voided_at_issued_at_order_id_amount_index",
+                            "key_length": "11",
+                            "used_key_parts": [
+                                "voided_at",
+                                "issued_at"
+                            ],
+                            "loops": 1,
+                            "r_loops": 1,
+                            "rows": 45816,
+                            "r_rows": 18357,
+                            "cost": 6.8323714,
+                            "r_table_time_ms": 3.352746633,
+                            "r_other_time_ms": 2.906106408,
+                            "r_engine_stats": {
+                                "pages_accessed": 75
+                            },
+                            "filtered": 100,
+                            "r_total_filtered": 100,
+                            "attached_condition": "i.voided_at is null and i.issued_at >= '2025-12-31 16:00:00' and i.issued_at < '2026-12-31 16:00:00'",
+                            "r_filtered": 100,
+                            "using_index": true
+                        }
+                    },
+                    {
+                        "table": {
+                            "table_name": "o",
+                            "access_type": "eq_ref",
+                            "possible_keys": [
+                                "PRIMARY",
+                                "orders_customer_id_status_index"
+                            ],
+                            "key": "PRIMARY",
+                            "key_length": "8",
+                            "used_key_parts": [
+                                "id"
+                            ],
+                            "ref": [
+                                "suki_plans.i.order_id"
+                            ],
+                            "loops": 45816,
+                            "r_loops": 18357,
+                            "rows": 1,
+                            "r_rows": 1,
+                            "cost": 41.37369824,
+                            "r_table_time_ms": 23.63901156,
+                            "r_other_time_ms": 1.12033876,
+                            "r_engine_stats": {
+                                "pages_accessed": 37019
+                            },
+                            "filtered": 100,
+                            "r_total_filtered": 100,
+                            "r_filtered": 100
+                        }
+                    },
+                    {
+                        "table": {
+                            "table_name": "c",
+                            "access_type": "eq_ref",
+                            "possible_keys": [
+                                "PRIMARY"
+                            ],
+                            "key": "PRIMARY",
+                            "key_length": "8",
+                            "used_key_parts": [
+                                "id"
+                            ],
+                            "ref": [
+                                "suki_plans.o.customer_id"
+                            ],
+                            "loops": 45816,
+                            "r_loops": 18357,
+                            "r_table_loops": 18346,
+                            "rows": 1,
+                            "r_rows": 1,
+                            "cost": 40.99113184,
+                            "r_table_time_ms": 10.6413392,
+                            "r_other_time_ms": 28.93753543,
+                            "r_engine_stats": {
+                                "pages_accessed": 36897
+                            },
+                            "filtered": 100,
+                            "r_total_filtered": 100,
+                            "r_filtered": 100
+                        }
+                    }
+                ]
+            }
+        }
+    }
+}

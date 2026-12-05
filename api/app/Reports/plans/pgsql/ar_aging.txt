@@ -1,0 +1,35 @@
+Sort  (cost=3767.95..3773.05 rows=2040 width=234) (actual time=15.397..15.484 rows=1834 loops=1)
+  Sort Key: c.id
+  Sort Method: quicksort  Memory: 224kB
+  Buffers: shared hit=1992
+  ->  HashAggregate  (cost=3604.81..3655.81 rows=2040 width=234) (actual time=14.338..14.894 rows=1834 loops=1)
+        Group Key: c.id
+        Batches: 1  Memory Usage: 1393kB
+        Buffers: shared hit=1992
+        ->  Hash Join  (cost=1192.42..3254.47 rows=5839 width=46) (actual time=2.559..12.511 rows=4687 loops=1)
+              Hash Cond: (o.customer_id = c.id)
+              Buffers: shared hit=1992
+              ->  Hash Join  (cost=1116.52..3163.21 rows=5839 width=20) (actual time=2.223..11.287 rows=4687 loops=1)
+                    Hash Cond: (o.id = i.order_id)
+                    Buffers: shared hit=1962
+                    ->  Seq Scan on orders o  (cost=0.00..1762.40 rows=60240 width=16) (actual time=0.004..3.144 rows=60240 loops=1)
+                          Buffers: shared hit=1160
+                    ->  Hash  (cost=1043.53..1043.53 rows=5839 width=20) (actual time=2.211..2.213 rows=4687 loops=1)
+                          Buckets: 8192  Batches: 1  Memory Usage: 321kB
+                          Buffers: shared hit=802
+                          ->  Bitmap Heap Scan on invoices i  (cost=192.14..1043.53 rows=5839 width=20) (actual time=0.248..1.752 rows=4687 loops=1)
+                                Recheck Cond: ((paid_at IS NULL) AND (voided_at IS NULL))
+                                Heap Blocks: exact=790
+                                Buffers: shared hit=802
+                                ->  Bitmap Index Scan on invoices_paid_at_voided_at_due_date_index  (cost=0.00..190.68 rows=5839 width=0) (actual time=0.183..0.184 rows=4819 loops=1)
+                                      Index Cond: ((paid_at IS NULL) AND (voided_at IS NULL))
+                                      Buffers: shared hit=12
+              ->  Hash  (cost=50.40..50.40 rows=2040 width=34) (actual time=0.332..0.333 rows=2040 loops=1)
+                    Buckets: 2048  Batches: 1  Memory Usage: 150kB
+                    Buffers: shared hit=30
+                    ->  Seq Scan on customers c  (cost=0.00..50.40 rows=2040 width=34) (actual time=0.008..0.163 rows=2040 loops=1)
+                          Buffers: shared hit=30
+Planning:
+  Buffers: shared hit=148
+Planning Time: 0.681 ms
+Execution Time: 15.613 ms

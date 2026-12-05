@@ -1,0 +1,510 @@
+<?xml version="1.0"?>
+<ShowPlanXML xmlns="http://schemas.microsoft.com/sqlserver/2004/07/showplan" Version="1.564" Build="16.0.4325.4">
+  <BatchSequence>
+    <Batch>
+      <Statements>
+        <StmtSimple StatementText="SELECT c.id AS customer_id,&#10;       c.name AS customer_name,&#10;       CONVERT(char(7), DATEADD(hour, 8, i.issued_at), 126) AS month,&#10;       COUNT(*) AS invoices,&#10;       SUM(i.amount) AS amount&#10;FROM invoices i&#10;JOIN orders o ON o.id = i.order_id&#10;JOIN customers c ON c.id = o.customer_id&#10;WHERE i.voided_at IS NULL&#10;  AND i.issued_at &gt;= CAST(@P1 AS datetime2)&#10;  AND i.issued_at &lt; CAST(@P2 AS datetime2)&#10;GROUP BY c.id, c.name, CONVERT(char(7), DATEADD(hour, 8, i.issued_at), 126)&#10;ORDER BY c.id, month" StatementId="1" StatementCompId="1" StatementType="SELECT" StatementSqlHandle="0x09005CD5A32B90FD3814DEC8D26D21995CED0000000000000000000000000000000000000000000000000000" DatabaseContextSettingsId="1" ParentObjectId="0" StatementParameterizationType="1" RetrievedFromCache="true" StatementSubTreeCost="2.91835" StatementEstRows="18557.2" SecurityPolicyApplied="false" StatementOptmLevel="FULL" QueryHash="0x4AE5F475FC7B2978" QueryPlanHash="0xE252D23C50757DAB" CardinalityEstimationModelVersion="160">
+          <StatementSetOptions QUOTED_IDENTIFIER="true" ARITHABORT="false" CONCAT_NULL_YIELDS_NULL="true" ANSI_NULLS="true" ANSI_PADDING="true" ANSI_WARNINGS="true" NUMERIC_ROUNDABORT="false"/>
+          <QueryPlan DegreeOfParallelism="1" MemoryGrant="6208" CachedPlanSize="96" CompileTime="37" CompileCPU="36" CompileMemory="976">
+            <Warnings>
+              <PlanAffectingConvert ConvertIssue="Cardinality Estimate" Expression="CONVERT(char(7),dateadd(hour,(8),[i].[issued_at]),126)"/>
+            </Warnings>
+            <MemoryGrantInfo SerialRequiredMemory="1536" SerialDesiredMemory="6208" RequiredMemory="1536" DesiredMemory="6208" RequestedMemory="6208" GrantWaitTime="0" MaxQueryMemory="483208" GrantedMemory="6208" MaxUsedMemory="4136" LastRequestedMemory="18792" IsMemoryGrantFeedbackAdjusted="Yes: Adjusting"/>
+            <OptimizerHardwareDependentProperties EstimatedAvailableMemoryGrant="52155" EstimatedPagesCached="39116" EstimatedAvailableDegreeOfParallelism="6" MaxCompileMemory="491920"/>
+            <OptimizerStatsUsage>
+              <StatisticsInfo LastUpdate="2026-12-05T12:52:10.67" ModificationCount="0" SamplingPercent="100" Statistics="[_WA_Sys_00000005_384F51F2]" Table="[invoices]" Schema="[dbo]" Database="[suki_plans]"/>
+              <StatisticsInfo LastUpdate="2026-12-05T12:52:10.50" ModificationCount="0" SamplingPercent="100" Statistics="[orders_customer_id_status_index]" Table="[orders]" Schema="[dbo]" Database="[suki_plans]"/>
+              <StatisticsInfo LastUpdate="2026-12-05T12:52:10.44" ModificationCount="0" SamplingPercent="100" Statistics="[invoices_order_id_index]" Table="[invoices]" Schema="[dbo]" Database="[suki_plans]"/>
+              <StatisticsInfo LastUpdate="2026-12-05T12:52:10.46" ModificationCount="0" SamplingPercent="100" Statistics="[invoices_voided_at_issued_at_order_id_amount_index]" Table="[invoices]" Schema="[dbo]" Database="[suki_plans]"/>
+              <StatisticsInfo LastUpdate="2026-12-05T12:52:10.53" ModificationCount="0" SamplingPercent="100" Statistics="[orders_status_index]" Table="[orders]" Schema="[dbo]" Database="[suki_plans]"/>
+              <StatisticsInfo LastUpdate="2026-12-05T12:52:10.62" ModificationCount="0" SamplingPercent="100" Statistics="[PK__customer__3213E83F06E5F156]" Table="[customers]" Schema="[dbo]" Database="[suki_plans]"/>
+              <StatisticsInfo LastUpdate="2026-12-05T12:52:10.39" ModificationCount="0" SamplingPercent="100" Statistics="[invoices_paid_at_voided_at_due_date_index]" Table="[invoices]" Schema="[dbo]" Database="[suki_plans]"/>
+              <StatisticsInfo LastUpdate="2026-12-05T12:52:10.55" ModificationCount="0" SamplingPercent="100" Statistics="[orders_number_unique]" Table="[orders]" Schema="[dbo]" Database="[suki_plans]"/>
+              <StatisticsInfo LastUpdate="2026-12-05T12:52:10.48" ModificationCount="0" SamplingPercent="100" Statistics="[PK__orders__3213E83F799EE698]" Table="[orders]" Schema="[dbo]" Database="[suki_plans]"/>
+              <StatisticsInfo LastUpdate="2026-12-05T12:52:10.42" ModificationCount="0" SamplingPercent="100" Statistics="[invoices_number_unique]" Table="[invoices]" Schema="[dbo]" Database="[suki_plans]"/>
+            </OptimizerStatsUsage>
+            <WaitStats>
+              <Wait WaitType="ASYNC_NETWORK_IO" WaitTimeMs="22" WaitCount="129"/>
+            </WaitStats>
+            <QueryTimeStats ElapsedTime="79" CpuTime="57"/>
+            <RelOp NodeId="0" PhysicalOp="Compute Scalar" LogicalOp="Compute Scalar" EstimateRows="18557.2" EstimateIO="0" EstimateCPU="0" AvgRowSize="293" EstimatedTotalSubtreeCost="2.91835" Parallel="0" EstimateRebinds="0" EstimateRewinds="0" EstimatedExecutionMode="Row">
+              <OutputList>
+                <ColumnReference Database="[suki_plans]" Schema="[dbo]" Table="[orders]" Alias="[o]" Column="customer_id"/>
+                <ColumnReference Database="[suki_plans]" Schema="[dbo]" Table="[customers]" Alias="[c]" Column="name"/>
+                <ColumnReference Column="Expr1003"/>
+                <ColumnReference Column="Expr1004"/>
+                <ColumnReference Column="Expr1005"/>
+              </OutputList>
+              <ComputeScalar>
+                <DefinedValues>
+                  <DefinedValue>
+                    <ColumnReference Column="Expr1004"/>
+                    <ScalarOperator ScalarString="CONVERT_IMPLICIT(int,[Expr1023],0)">
+                      <Convert DataType="int" Style="0" Implicit="1">
+                        <ScalarOperator>
+                          <Identifier>
+                            <ColumnReference Column="Expr1023"/>
+                          </Identifier>
+                        </ScalarOperator>
+                      </Convert>
+                    </ScalarOperator>
+                  </DefinedValue>
+                </DefinedValues>
+                <RelOp NodeId="1" PhysicalOp="Stream Aggregate" LogicalOp="Aggregate" EstimateRows="18557.2" EstimateIO="0" EstimateCPU="0.020413" AvgRowSize="293" EstimatedTotalSubtreeCost="2.91835" Parallel="0" EstimateRebinds="0" EstimateRewinds="0" EstimatedExecutionMode="Row">
+                  <OutputList>
+                    <ColumnReference Database="[suki_plans]" Schema="[dbo]" Table="[orders]" Alias="[o]" Column="customer_id"/>
+                    <ColumnReference Database="[suki_plans]" Schema="[dbo]" Table="[customers]" Alias="[c]" Column="name"/>
+                    <ColumnReference Column="Expr1003"/>
+                    <ColumnReference Column="Expr1005"/>
+                    <ColumnReference Column="Expr1023"/>
+                  </OutputList>
+                  <RunTimeInformation>
+                    <RunTimeCountersPerThread Thread="0" ActualRows="12748" Batches="0" ActualElapsedms="47" ActualCPUms="47" ActualEndOfScans="1" ActualExecutions="1" ActualExecutionMode="Row"/>
+                  </RunTimeInformation>
+                  <StreamAggregate>
+                    <DefinedValues>
+                      <DefinedValue>
+                        <ColumnReference Column="Expr1023"/>
+                        <ScalarOperator ScalarString="Count(*)">
+                          <Aggregate AggType="countstar" Distinct="0"/>
+                        </ScalarOperator>
+                      </DefinedValue>
+                      <DefinedValue>
+                        <ColumnReference Column="Expr1005"/>
+                        <ScalarOperator ScalarString="SUM([suki_plans].[dbo].[invoices].[amount] as [i].[amount])">
+                          <Aggregate Distinct="0" AggType="SUM">
+                            <ScalarOperator>
+                              <Identifier>
+                                <ColumnReference Database="[suki_plans]" Schema="[dbo]" Table="[invoices]" Alias="[i]" Column="amount"/>
+                              </Identifier>
+                            </ScalarOperator>
+                          </Aggregate>
+                        </ScalarOperator>
+                      </DefinedValue>
+                      <DefinedValue>
+                        <ColumnReference Database="[suki_plans]" Schema="[dbo]" Table="[customers]" Alias="[c]" Column="name"/>
+                        <ScalarOperator ScalarString="ANY([suki_plans].[dbo].[customers].[name] as [c].[name])">
+                          <Aggregate Distinct="0" AggType="ANY">
+                            <ScalarOperator>
+                              <Identifier>
+                                <ColumnReference Database="[suki_plans]" Schema="[dbo]" Table="[customers]" Alias="[c]" Column="name"/>
+                              </Identifier>
+                            </ScalarOperator>
+                          </Aggregate>
+                        </ScalarOperator>
+                      </DefinedValue>
+                    </DefinedValues>
+                    <GroupBy>
+                      <ColumnReference Database="[suki_plans]" Schema="[dbo]" Table="[orders]" Alias="[o]" Column="customer_id"/>
+                      <ColumnReference Column="Expr1003"/>
+                    </GroupBy>
+                    <RelOp NodeId="3" PhysicalOp="Sort" LogicalOp="Sort" EstimateRows="18557.2" EstimateIO="0.0112613" EstimateCPU="1.2079" AvgRowSize="297" EstimatedTotalSubtreeCost="2.89794" Parallel="0" EstimateRebinds="0" EstimateRewinds="0" EstimatedExecutionMode="Row">
+                      <OutputList>
+                        <ColumnReference Database="[suki_plans]" Schema="[dbo]" Table="[invoices]" Alias="[i]" Column="amount"/>
+                        <ColumnReference Database="[suki_plans]" Schema="[dbo]" Table="[orders]" Alias="[o]" Column="customer_id"/>
+                        <ColumnReference Database="[suki_plans]" Schema="[dbo]" Table="[customers]" Alias="[c]" Column="name"/>
+                        <ColumnReference Column="Expr1003"/>
+                      </OutputList>
+                      <MemoryFractions Input="0.664384" Output="1"/>
+                      <RunTimeInformation>
+                        <RunTimeCountersPerThread Thread="0" ActualRows="18357" Batches="0" ActualElapsedms="43" ActualCPUms="43" ActualScans="0" ActualLogicalReads="0" ActualPhysicalReads="0" ActualReadAheads="0" ActualLobLogicalReads="0" ActualLobPhysicalReads="0" ActualLobReadAheads="0" ActualRebinds="1" ActualRewinds="0" ActualEndOfScans="1" ActualExecutions="1" InputMemoryGrant="3616" OutputMemoryGrant="4800" UsedMemoryGrant="2408" ActualExecutionMode="Row"/>
+                      </RunTimeInformation>
+                      <Sort Distinct="0">
+                        <OrderBy>
+                          <OrderByColumn Ascending="1">
+                            <ColumnReference Database="[suki_plans]" Schema="[dbo]" Table="[orders]" Alias="[o]" Column="customer_id"/>
+                          </OrderByColumn>
+                          <OrderByColumn Ascending="1">
+                            <ColumnReference Column="Expr1003"/>
+                          </OrderByColumn>
+                        </OrderBy>
+                        <RelOp NodeId="4" PhysicalOp="Hash Match" LogicalOp="Inner Join" EstimateRows="18557.2" EstimateIO="0" EstimateCPU="0.939442" AvgRowSize="297" EstimatedTotalSubtreeCost="1.67878" Parallel="0" EstimateRebinds="0" EstimateRewinds="0" EstimatedExecutionMode="Row">
+                          <OutputList>
+                            <ColumnReference Database="[suki_plans]" Schema="[dbo]" Table="[invoices]" Alias="[i]" Column="amount"/>
+                            <ColumnReference Database="[suki_plans]" Schema="[dbo]" Table="[orders]" Alias="[o]" Column="customer_id"/>
+                            <ColumnReference Database="[suki_plans]" Schema="[dbo]" Table="[customers]" Alias="[c]" Column="id"/>
+                            <ColumnReference Database="[suki_plans]" Schema="[dbo]" Table="[customers]" Alias="[c]" Column="name"/>
+                            <ColumnReference Column="Expr1003"/>
+                          </OutputList>
+                          <MemoryFractions Input="1" Output="0.335616"/>
+                          <RunTimeInformation>
+                            <RunTimeCountersPerThread Thread="0" ActualRows="18357" Batches="0" ActualElapsedms="29" ActualCPUms="29" ActualScans="0" ActualLogicalReads="0" ActualPhysicalReads="0" ActualReadAheads="0" ActualLobLogicalReads="0" ActualLobPhysicalReads="0" ActualLobReadAheads="0" ActualEndOfScans="1" ActualExecutions="1" InputMemoryGrant="5696" OutputMemoryGrant="2592" UsedMemoryGrant="1728" ActualExecutionMode="Row"/>
+                          </RunTimeInformation>
+                          <Hash>
+                            <DefinedValues/>
+                            <HashKeysBuild>
+                              <ColumnReference Database="[suki_plans]" Schema="[dbo]" Table="[invoices]" Alias="[i]" Column="order_id"/>
+                            </HashKeysBuild>
+                            <HashKeysProbe>
+                              <ColumnReference Database="[suki_plans]" Schema="[dbo]" Table="[orders]" Alias="[o]" Column="id"/>
+                            </HashKeysProbe>
+                            <ProbeResidual>
+                              <ScalarOperator ScalarString="[suki_plans].[dbo].[orders].[id] as [o].[id]=[suki_plans].[dbo].[invoices].[order_id] as [i].[order_id]">
+                                <Compare CompareOp="EQ">
+                                  <ScalarOperator>
+                                    <Identifier>
+                                      <ColumnReference Database="[suki_plans]" Schema="[dbo]" Table="[orders]" Alias="[o]" Column="id"/>
+                                    </Identifier>
+                                  </ScalarOperator>
+                                  <ScalarOperator>
+                                    <Identifier>
+                                      <ColumnReference Database="[suki_plans]" Schema="[dbo]" Table="[invoices]" Alias="[i]" Column="order_id"/>
+                                    </Identifier>
+                                  </ScalarOperator>
+                                </Compare>
+                              </ScalarOperator>
+                            </ProbeResidual>
+                            <RelOp NodeId="5" PhysicalOp="Compute Scalar" LogicalOp="Compute Scalar" EstimateRows="18557.2" EstimateIO="0" EstimateCPU="0.00185572" AvgRowSize="30" EstimatedTotalSubtreeCost="0.139625" Parallel="0" EstimateRebinds="0" EstimateRewinds="0" EstimatedExecutionMode="Row">
+                              <OutputList>
+                                <ColumnReference Database="[suki_plans]" Schema="[dbo]" Table="[invoices]" Alias="[i]" Column="order_id"/>
+                                <ColumnReference Database="[suki_plans]" Schema="[dbo]" Table="[invoices]" Alias="[i]" Column="amount"/>
+                                <ColumnReference Column="Expr1003"/>
+                              </OutputList>
+                              <ComputeScalar>
+                                <DefinedValues>
+                                  <DefinedValue>
+                                    <ColumnReference Column="Expr1003"/>
+                                    <ScalarOperator ScalarString="CONVERT(char(7),dateadd(hour,(8),[suki_plans].[dbo].[invoices].[issued_at] as [i].[issued_at]),126)">
+                                      <Convert DataType="char" Length="7" Style="126" Implicit="0">
+                                        <ScalarOperator>
+                                          <Intrinsic FunctionName="dateadd">
+                                            <ScalarOperator>
+                                              <Const ConstValue="(6)"/>
+                                            </ScalarOperator>
+                                            <ScalarOperator>
+                                              <Const ConstValue="(8)"/>
+                                            </ScalarOperator>
+                                            <ScalarOperator>
+                                              <Identifier>
+                                                <ColumnReference Database="[suki_plans]" Schema="[dbo]" Table="[invoices]" Alias="[i]" Column="issued_at"/>
+                                              </Identifier>
+                                            </ScalarOperator>
+                                          </Intrinsic>
+                                        </ScalarOperator>
+                                      </Convert>
+                                    </ScalarOperator>
+                                  </DefinedValue>
+                                </DefinedValues>
+                                <RelOp NodeId="6" PhysicalOp="Nested Loops" LogicalOp="Inner Join" EstimateRows="18557.2" EstimatedRowsRead="18557.2" EstimateIO="0.117199" EstimateCPU="0.02057" AvgRowSize="31" EstimatedTotalSubtreeCost="0.137769" TableCardinality="60199" Parallel="0" EstimateRebinds="0" EstimateRewinds="0" EstimatedExecutionMode="Row">
+                                  <OutputList>
+                                    <ColumnReference Database="[suki_plans]" Schema="[dbo]" Table="[invoices]" Alias="[i]" Column="order_id"/>
+                                    <ColumnReference Database="[suki_plans]" Schema="[dbo]" Table="[invoices]" Alias="[i]" Column="amount"/>
+                                    <ColumnReference Database="[suki_plans]" Schema="[dbo]" Table="[invoices]" Alias="[i]" Column="issued_at"/>
+                                  </OutputList>
+                                  <RunTimeInformation>
+                                    <RunTimeCountersPerThread Thread="0" ActualRows="18357" Batches="0" ActualElapsedms="3" ActualCPUms="3" ActualEndOfScans="1" ActualExecutions="1" ActualExecutionMode="Row"/>
+                                  </RunTimeInformation>
+                                  <NestedLoops Optimized="0">
+                                    <OuterReferences>
+                                      <ColumnReference Column="Expr1020"/>
+                                      <ColumnReference Column="Expr1021"/>
+                                      <ColumnReference Column="Expr1022"/>
+                                    </OuterReferences>
+                                    <RelOp NodeId="7" PhysicalOp="Merge Interval" LogicalOp="Merge Interval" EstimateRows="2" EstimateIO="0" EstimateCPU="0" AvgRowSize="27" EstimatedTotalSubtreeCost="0" Parallel="0" EstimateRebinds="0" EstimateRewinds="0" EstimatedExecutionMode="Row">
+                                      <OutputList>
+                                        <ColumnReference Column="Expr1020"/>
+                                        <ColumnReference Column="Expr1021"/>
+                                        <ColumnReference Column="Expr1022"/>
+                                      </OutputList>
+                                      <RunTimeInformation>
+                                        <RunTimeCountersPerThread Thread="0" ActualRows="1" Batches="0" ActualElapsedms="0" ActualCPUms="0" ActualEndOfScans="1" ActualExecutions="1" ActualExecutionMode="Row"/>
+                                      </RunTimeInformation>
+                                      <MergeInterval>
+                                        <RelOp NodeId="8" PhysicalOp="Concatenation" LogicalOp="Concatenation" EstimateRows="2" EstimateIO="0" EstimateCPU="0" AvgRowSize="27" EstimatedTotalSubtreeCost="0" Parallel="0" EstimateRebinds="0" EstimateRewinds="0" EstimatedExecutionMode="Row">
+                                          <OutputList>
+                                            <ColumnReference Column="Expr1020"/>
+                                            <ColumnReference Column="Expr1021"/>
+                                            <ColumnReference Column="Expr1022"/>
+                                          </OutputList>
+                                          <RunTimeInformation>
+                                            <RunTimeCountersPerThread Thread="0" ActualRows="2" Batches="0" ActualElapsedms="0" ActualCPUms="0" ActualEndOfScans="1" ActualExecutions="1" ActualExecutionMode="Row"/>
+                                          </RunTimeInformation>
+                                          <Concat>
+                                            <DefinedValues>
+                                              <DefinedValue>
+                                                <ColumnReference Column="Expr1020"/>
+                                                <ColumnReference Column="Expr1015"/>
+                                                <ColumnReference Column="Expr1018"/>
+                                              </DefinedValue>
+                                              <DefinedValue>
+                                                <ColumnReference Column="Expr1021"/>
+                                                <ColumnReference Column="Expr1016"/>
+                                                <ColumnReference Column="Expr1019"/>
+                                              </DefinedValue>
+                                              <DefinedValue>
+                                                <ColumnReference Column="Expr1022"/>
+                                                <ColumnReference Column="Expr1014"/>
+                                                <ColumnReference Column="Expr1017"/>
+                                              </DefinedValue>
+                                            </DefinedValues>
+                                            <RelOp NodeId="9" PhysicalOp="Compute Scalar" LogicalOp="Compute Scalar" EstimateRows="1" EstimateIO="0" EstimateCPU="0" AvgRowSize="27" EstimatedTotalSubtreeCost="0" Parallel="0" EstimateRebinds="0" EstimateRewinds="0" EstimatedExecutionMode="Row">
+                                              <OutputList>
+                                                <ColumnReference Column="Expr1015"/>
+                                                <ColumnReference Column="Expr1016"/>
+                                                <ColumnReference Column="Expr1014"/>
+                                              </OutputList>
+                                              <RunTimeInformation>
+                                                <RunTimeCountersPerThread Thread="0" ActualRows="1" Batches="0" ActualElapsedms="0" ActualCPUms="0" ActualEndOfScans="1" ActualExecutions="1" ActualExecutionMode="Row"/>
+                                              </RunTimeInformation>
+                                              <ComputeScalar>
+                                                <DefinedValues>
+                                                  <DefinedValue>
+                                                    <ValueVector>
+                                                      <ColumnReference Column="Expr1015"/>
+                                                      <ColumnReference Column="Expr1016"/>
+                                                      <ColumnReference Column="Expr1014"/>
+                                                    </ValueVector>
+                                                    <ScalarOperator ScalarString="GetRangeWithMismatchedTypes(CONVERT(datetime2(7),[@P1],0),NULL,(22))">
+                                                      <Intrinsic FunctionName="GetRangeWithMismatchedTypes">
+                                                        <ScalarOperator>
+                                                          <Identifier>
+                                                            <ColumnReference Column="ConstExpr1006">
+                                                            <ScalarOperator>
+                                                            <Convert DataType="datetime2" Scale="7" Style="0" Implicit="0">
+                                                            <ScalarOperator>
+                                                            <Identifier>
+                                                            <ColumnReference Column="@P1"/>
+                                                            </Identifier>
+                                                            </ScalarOperator>
+                                                            </Convert>
+                                                            </ScalarOperator>
+                                                            </ColumnReference>
+                                                          </Identifier>
+                                                        </ScalarOperator>
+                                                        <ScalarOperator>
+                                                          <Const ConstValue="NULL"/>
+                                                        </ScalarOperator>
+                                                        <ScalarOperator>
+                                                          <Const ConstValue="(22)"/>
+                                                        </ScalarOperator>
+                                                      </Intrinsic>
+                                                    </ScalarOperator>
+                                                  </DefinedValue>
+                                                </DefinedValues>
+                                                <RelOp NodeId="10" PhysicalOp="Constant Scan" LogicalOp="Constant Scan" EstimateRows="1" EstimateIO="0" EstimateCPU="0" AvgRowSize="0" EstimatedTotalSubtreeCost="0" Parallel="0" EstimateRebinds="0" EstimateRewinds="0" EstimatedExecutionMode="Row">
+                                                  <OutputList/>
+                                                  <RunTimeInformation>
+                                                    <RunTimeCountersPerThread Thread="0" ActualRows="1" Batches="0" ActualElapsedms="0" ActualCPUms="0" ActualEndOfScans="1" ActualExecutions="1" ActualExecutionMode="Row"/>
+                                                  </RunTimeInformation>
+                                                  <ConstantScan/>
+                                                </RelOp>
+                                              </ComputeScalar>
+                                            </RelOp>
+                                            <RelOp NodeId="11" PhysicalOp="Compute Scalar" LogicalOp="Compute Scalar" EstimateRows="1" EstimateIO="0" EstimateCPU="0" AvgRowSize="27" EstimatedTotalSubtreeCost="0" Parallel="0" EstimateRebinds="0" EstimateRewinds="0" EstimatedExecutionMode="Row">
+                                              <OutputList>
+                                                <ColumnReference Column="Expr1018"/>
+                                                <ColumnReference Column="Expr1019"/>
+                                                <ColumnReference Column="Expr1017"/>
+                                              </OutputList>
+                                              <RunTimeInformation>
+                                                <RunTimeCountersPerThread Thread="0" ActualRows="1" Batches="0" ActualElapsedms="0" ActualCPUms="0" ActualEndOfScans="1" ActualExecutions="1" ActualExecutionMode="Row"/>
+                                              </RunTimeInformation>
+                                              <ComputeScalar>
+                                                <DefinedValues>
+                                                  <DefinedValue>
+                                                    <ValueVector>
+                                                      <ColumnReference Column="Expr1018"/>
+                                                      <ColumnReference Column="Expr1019"/>
+                                                      <ColumnReference Column="Expr1017"/>
+                                                    </ValueVector>
+                                                    <ScalarOperator ScalarString="GetRangeWithMismatchedTypes(NULL,CONVERT(datetime2(7),[@P2],0),(10))">
+                                                      <Intrinsic FunctionName="GetRangeWithMismatchedTypes">
+                                                        <ScalarOperator>
+                                                          <Const ConstValue="NULL"/>
+                                                        </ScalarOperator>
+                                                        <ScalarOperator>
+                                                          <Identifier>
+                                                            <ColumnReference Column="ConstExpr1007">
+                                                            <ScalarOperator>
+                                                            <Convert DataType="datetime2" Scale="7" Style="0" Implicit="0">
+                                                            <ScalarOperator>
+                                                            <Identifier>
+                                                            <ColumnReference Column="@P2"/>
+                                                            </Identifier>
+                                                            </ScalarOperator>
+                                                            </Convert>
+                                                            </ScalarOperator>
+                                                            </ColumnReference>
+                                                          </Identifier>
+                                                        </ScalarOperator>
+                                                        <ScalarOperator>
+                                                          <Const ConstValue="(10)"/>
+                                                        </ScalarOperator>
+                                                      </Intrinsic>
+                                                    </ScalarOperator>
+                                                  </DefinedValue>
+                                                </DefinedValues>
+                                                <RelOp NodeId="12" PhysicalOp="Constant Scan" LogicalOp="Constant Scan" EstimateRows="1" EstimateIO="0" EstimateCPU="0" AvgRowSize="0" EstimatedTotalSubtreeCost="0" Parallel="0" EstimateRebinds="0" EstimateRewinds="0" EstimatedExecutionMode="Row">
+                                                  <OutputList/>
+                                                  <RunTimeInformation>
+                                                    <RunTimeCountersPerThread Thread="0" ActualRows="1" Batches="0" ActualElapsedms="0" ActualCPUms="0" ActualEndOfScans="1" ActualExecutions="1" ActualExecutionMode="Row"/>
+                                                  </RunTimeInformation>
+                                                  <ConstantScan/>
+                                                </RelOp>
+                                              </ComputeScalar>
+                                            </RelOp>
+                                          </Concat>
+                                        </RelOp>
+                                      </MergeInterval>
+                                    </RelOp>
+                                    <RelOp NodeId="13" PhysicalOp="Index Seek" LogicalOp="Index Seek" EstimateRows="18557.2" EstimatedRowsRead="18557.2" EstimateIO="0.117199" EstimateCPU="0.02057" AvgRowSize="31" EstimatedTotalSubtreeCost="0.137769" TableCardinality="60199" Parallel="0" EstimateRebinds="0" EstimateRewinds="0" EstimatedExecutionMode="Row">
+                                      <OutputList>
+                                        <ColumnReference Database="[suki_plans]" Schema="[dbo]" Table="[invoices]" Alias="[i]" Column="order_id"/>
+                                        <ColumnReference Database="[suki_plans]" Schema="[dbo]" Table="[invoices]" Alias="[i]" Column="amount"/>
+                                        <ColumnReference Database="[suki_plans]" Schema="[dbo]" Table="[invoices]" Alias="[i]" Column="issued_at"/>
+                                      </OutputList>
+                                      <RunTimeInformation>
+                                        <RunTimeCountersPerThread Thread="0" ActualRows="18357" Batches="0" ActualElapsedms="2" ActualCPUms="2" ActualScans="1" ActualLogicalReads="149" ActualPhysicalReads="0" ActualReadAheads="0" ActualLobLogicalReads="0" ActualLobPhysicalReads="0" ActualLobReadAheads="0" ActualRowsRead="18357" ActualEndOfScans="1" ActualExecutions="1" ActualExecutionMode="Row"/>
+                                      </RunTimeInformation>
+                                      <IndexScan Ordered="1" ScanDirection="FORWARD" ForcedIndex="0" ForceSeek="0" ForceScan="0" NoExpandHint="0" Storage="RowStore">
+                                        <DefinedValues>
+                                          <DefinedValue>
+                                            <ColumnReference Database="[suki_plans]" Schema="[dbo]" Table="[invoices]" Alias="[i]" Column="order_id"/>
+                                          </DefinedValue>
+                                          <DefinedValue>
+                                            <ColumnReference Database="[suki_plans]" Schema="[dbo]" Table="[invoices]" Alias="[i]" Column="amount"/>
+                                          </DefinedValue>
+                                          <DefinedValue>
+                                            <ColumnReference Database="[suki_plans]" Schema="[dbo]" Table="[invoices]" Alias="[i]" Column="issued_at"/>
+                                          </DefinedValue>
+                                        </DefinedValues>
+                                        <Object Database="[suki_plans]" Schema="[dbo]" Table="[invoices]" Index="[invoices_voided_at_issued_at_order_id_amount_index]" Alias="[i]" IndexKind="NonClustered" Storage="RowStore"/>
+                                        <SeekPredicates>
+                                          <SeekPredicateNew>
+                                            <SeekKeys>
+                                              <Prefix ScanType="EQ">
+                                                <RangeColumns>
+                                                  <ColumnReference Database="[suki_plans]" Schema="[dbo]" Table="[invoices]" Alias="[i]" Column="voided_at"/>
+                                                </RangeColumns>
+                                                <RangeExpressions>
+                                                  <ScalarOperator ScalarString="NULL">
+                                                    <Const ConstValue="NULL"/>
+                                                  </ScalarOperator>
+                                                </RangeExpressions>
+                                              </Prefix>
+                                              <StartRange ScanType="GT">
+                                                <RangeColumns>
+                                                  <ColumnReference Database="[suki_plans]" Schema="[dbo]" Table="[invoices]" Alias="[i]" Column="issued_at"/>
+                                                </RangeColumns>
+                                                <RangeExpressions>
+                                                  <ScalarOperator ScalarString="[Expr1020]">
+                                                    <Identifier>
+                                                      <ColumnReference Column="Expr1020"/>
+                                                    </Identifier>
+                                                  </ScalarOperator>
+                                                </RangeExpressions>
+                                              </StartRange>
+                                              <EndRange ScanType="LT">
+                                                <RangeColumns>
+                                                  <ColumnReference Database="[suki_plans]" Schema="[dbo]" Table="[invoices]" Alias="[i]" Column="issued_at"/>
+                                                </RangeColumns>
+                                                <RangeExpressions>
+                                                  <ScalarOperator ScalarString="[Expr1021]">
+                                                    <Identifier>
+                                                      <ColumnReference Column="Expr1021"/>
+                                                    </Identifier>
+                                                  </ScalarOperator>
+                                                </RangeExpressions>
+                                              </EndRange>
+                                            </SeekKeys>
+                                          </SeekPredicateNew>
+                                        </SeekPredicates>
+                                      </IndexScan>
+                                    </RelOp>
+                                  </NestedLoops>
+                                </RelOp>
+                              </ComputeScalar>
+                            </RelOp>
+                            <RelOp NodeId="14" PhysicalOp="Merge Join" LogicalOp="Inner Join" EstimateRows="60240" EstimateIO="0" EstimateCPU="0.142412" AvgRowSize="290" EstimatedTotalSubtreeCost="0.599709" Parallel="0" EstimateRebinds="0" EstimateRewinds="0" EstimatedExecutionMode="Row">
+                              <OutputList>
+                                <ColumnReference Database="[suki_plans]" Schema="[dbo]" Table="[orders]" Alias="[o]" Column="id"/>
+                                <ColumnReference Database="[suki_plans]" Schema="[dbo]" Table="[orders]" Alias="[o]" Column="customer_id"/>
+                                <ColumnReference Database="[suki_plans]" Schema="[dbo]" Table="[customers]" Alias="[c]" Column="id"/>
+                                <ColumnReference Database="[suki_plans]" Schema="[dbo]" Table="[customers]" Alias="[c]" Column="name"/>
+                              </OutputList>
+                              <RunTimeInformation>
+                                <RunTimeCountersPerThread Thread="0" ActualRows="60240" Batches="0" ActualElapsedms="10" ActualCPUms="10" ActualScans="0" ActualLogicalReads="0" ActualPhysicalReads="0" ActualReadAheads="0" ActualLobLogicalReads="0" ActualLobPhysicalReads="0" ActualLobReadAheads="0" ActualEndOfScans="1" ActualExecutions="1" ActualExecutionMode="Row"/>
+                              </RunTimeInformation>
+                              <Merge ManyToMany="0">
+                                <InnerSideJoinColumns>
+                                  <ColumnReference Database="[suki_plans]" Schema="[dbo]" Table="[orders]" Alias="[o]" Column="customer_id"/>
+                                </InnerSideJoinColumns>
+                                <OuterSideJoinColumns>
+                                  <ColumnReference Database="[suki_plans]" Schema="[dbo]" Table="[customers]" Alias="[c]" Column="id"/>
+                                </OuterSideJoinColumns>
+                                <Residual>
+                                  <ScalarOperator ScalarString="[suki_plans].[dbo].[orders].[customer_id] as [o].[customer_id]=[suki_plans].[dbo].[customers].[id] as [c].[id]">
+                                    <Compare CompareOp="EQ">
+                                      <ScalarOperator>
+                                        <Identifier>
+                                          <ColumnReference Database="[suki_plans]" Schema="[dbo]" Table="[orders]" Alias="[o]" Column="customer_id"/>
+                                        </Identifier>
+                                      </ScalarOperator>
+                                      <ScalarOperator>
+                                        <Identifier>
+                                          <ColumnReference Database="[suki_plans]" Schema="[dbo]" Table="[customers]" Alias="[c]" Column="id"/>
+                                        </Identifier>
+                                      </ScalarOperator>
+                                    </Compare>
+                                  </ScalarOperator>
+                                </Residual>
+                                <RelOp NodeId="15" PhysicalOp="Clustered Index Scan" LogicalOp="Clustered Index Scan" EstimateRows="2040" EstimatedRowsRead="2040" EstimateIO="0.0305324" EstimateCPU="0.002401" AvgRowSize="274" EstimatedTotalSubtreeCost="0.0329334" TableCardinality="2040" Parallel="0" EstimateRebinds="0" EstimateRewinds="0" EstimatedExecutionMode="Row">
+                                  <OutputList>
+                                    <ColumnReference Database="[suki_plans]" Schema="[dbo]" Table="[customers]" Alias="[c]" Column="id"/>
+                                    <ColumnReference Database="[suki_plans]" Schema="[dbo]" Table="[customers]" Alias="[c]" Column="name"/>
+                                  </OutputList>
+                                  <RunTimeInformation>
+                                    <RunTimeCountersPerThread Thread="0" ActualRows="2040" Batches="0" ActualElapsedms="1" ActualCPUms="1" ActualScans="1" ActualLogicalReads="40" ActualPhysicalReads="0" ActualReadAheads="0" ActualLobLogicalReads="0" ActualLobPhysicalReads="0" ActualLobReadAheads="0" ActualRowsRead="2040" ActualEndOfScans="1" ActualExecutions="1" ActualExecutionMode="Row"/>
+                                  </RunTimeInformation>
+                                  <IndexScan Ordered="1" ScanDirection="FORWARD" ForcedIndex="0" ForceSeek="0" ForceScan="0" NoExpandHint="0" Storage="RowStore">
+                                    <DefinedValues>
+                                      <DefinedValue>
+                                        <ColumnReference Database="[suki_plans]" Schema="[dbo]" Table="[customers]" Alias="[c]" Column="id"/>
+                                      </DefinedValue>
+                                      <DefinedValue>
+                                        <ColumnReference Database="[suki_plans]" Schema="[dbo]" Table="[customers]" Alias="[c]" Column="name"/>
+                                      </DefinedValue>
+                                    </DefinedValues>
+                                    <Object Database="[suki_plans]" Schema="[dbo]" Table="[customers]" Index="[PK__customer__3213E83F06E5F156]" Alias="[c]" IndexKind="Clustered" Storage="RowStore"/>
+                                  </IndexScan>
+                                </RelOp>
+                                <RelOp NodeId="16" PhysicalOp="Index Scan" LogicalOp="Index Scan" EstimateRows="60240" EstimatedRowsRead="60240" EstimateIO="0.35794" EstimateCPU="0.066421" AvgRowSize="23" EstimatedTotalSubtreeCost="0.424361" TableCardinality="60240" Parallel="0" EstimateRebinds="0" EstimateRewinds="0" EstimatedExecutionMode="Row">
+                                  <OutputList>
+                                    <ColumnReference Database="[suki_plans]" Schema="[dbo]" Table="[orders]" Alias="[o]" Column="id"/>
+                                    <ColumnReference Database="[suki_plans]" Schema="[dbo]" Table="[orders]" Alias="[o]" Column="customer_id"/>
+                                  </OutputList>
+                                  <RunTimeInformation>
+                                    <RunTimeCountersPerThread Thread="0" ActualRows="60240" Batches="0" ActualElapsedms="6" ActualCPUms="6" ActualScans="1" ActualLogicalReads="486" ActualPhysicalReads="0" ActualReadAheads="0" ActualLobLogicalReads="0" ActualLobPhysicalReads="0" ActualLobReadAheads="0" ActualRowsRead="60240" ActualEndOfScans="1" ActualExecutions="1" ActualExecutionMode="Row"/>
+                                  </RunTimeInformation>
+                                  <IndexScan Ordered="1" ScanDirection="FORWARD" ForcedIndex="0" ForceSeek="0" ForceScan="0" NoExpandHint="0" Storage="RowStore">
+                                    <DefinedValues>
+                                      <DefinedValue>
+                                        <ColumnReference Database="[suki_plans]" Schema="[dbo]" Table="[orders]" Alias="[o]" Column="id"/>
+                                      </DefinedValue>
+                                      <DefinedValue>
+                                        <ColumnReference Database="[suki_plans]" Schema="[dbo]" Table="[orders]" Alias="[o]" Column="customer_id"/>
+                                      </DefinedValue>
+                                    </DefinedValues>
+                                    <Object Database="[suki_plans]" Schema="[dbo]" Table="[orders]" Index="[orders_customer_id_status_index]" Alias="[o]" IndexKind="NonClustered" Storage="RowStore"/>
+                                  </IndexScan>
+                                </RelOp>
+                              </Merge>
+                            </RelOp>
+                          </Hash>
+                        </RelOp>
+                      </Sort>
+                    </RelOp>
+                  </StreamAggregate>
+                </RelOp>
+              </ComputeScalar>
+            </RelOp>
+            <ParameterList>
+              <ColumnReference Column="@P2" ParameterDataType="nvarchar(4000)" ParameterCompiledValue="N'2026-12-31 16:00:00'" ParameterRuntimeValue="N'2026-12-31 16:00:00'"/>
+              <ColumnReference Column="@P1" ParameterDataType="nvarchar(4000)" ParameterCompiledValue="N'2025-12-31 16:00:00'" ParameterRuntimeValue="N'2025-12-31 16:00:00'"/>
+            </ParameterList>
+          </QueryPlan>
+        </StmtSimple>
+      </Statements>
+    </Batch>
+  </BatchSequence>
+</ShowPlanXML>
