@@ -75,6 +75,11 @@ Admins deliberately can't place, approve or pick orders: separation of duties ke
 - `returns.approve` (sales manager): approve a return, which puts the goods back on the shelf, or reject it with a reason.
 - Warehouse staff see their warehouse's returns, sales managers all of them; admins, reps and customers see none.
 
+### Audit log and order history
+
+- `audit.view` (admin): the raw audit log, with every row's before and after, IP and user agent.
+- An order's history follows the order's own scope: whoever can see the order sees what happened to it, curated from the audit log. Customers see staff by role, not by name, and nothing about picking or returns. Return events are shown only to those who handle returns (sales managers) and to admins.
+
 ## Roles × main-flow steps
 
 Playbook rule: walk every role through every step during design. ✓ = does it, 👁 = can see it, — = no access (404 for scoped records).

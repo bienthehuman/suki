@@ -33,6 +33,7 @@ const EXPECTED: Record<Role, { start: string; heading: string; nav: string[] }> 
       'Price lists',
       'Warehouses',
       'Users',
+      'Audit log',
     ],
   },
 };

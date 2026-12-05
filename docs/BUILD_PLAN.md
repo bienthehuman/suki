@@ -200,7 +200,7 @@ Ideas that came up and don't belong in a current slice.
 | Credit exposure at submit, for the approver (today: only in the audit row) | 1.7a | v1 (2B), with the approval queue; the current exposure is on `GET /customers/{id}` |
 | ~~The pick list index runs a query per list for its lines~~ done | 1.8a | 1.8b |
 | ~~Endpoints for users, and for creating and editing customers~~ done | 1.8b | 2C.5 and 2C.6 |
-| Order status history beyond the timestamps on the order | 1.7a | v1 (2D), with the audit viewer |
+| ~~Order status history beyond the timestamps on the order~~ done | 1.7a | 2D.3, `GET /orders/{id}/history` |
 | Stale-pending report: orders waiting for approval more than N hours | ADR 0002 | v1 (2E) |
 | VAT line on orders and invoices | D12 | After v1 |
 | Automatic invoicing on ship (config flag) | D5 | After v1 |

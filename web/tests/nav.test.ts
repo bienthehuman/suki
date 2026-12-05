@@ -58,6 +58,7 @@ describe('navigation', () => {
         'Price lists',
         'Warehouses',
         'Users',
+        'Audit log',
       ],
     ],
   ] as const)('offers a %s exactly their screens', (role, labels) => {

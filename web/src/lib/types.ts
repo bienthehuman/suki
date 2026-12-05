@@ -257,3 +257,33 @@ export type Returnable = {
     returnable: number;
   }[];
 };
+
+/** One thing that happened to an order, curated from the audit log. */
+export type OrderEvent = {
+  id: number;
+  at: string;
+  action: string;
+  /** Null for staff when a customer is looking, and for what the system did itself. */
+  actor_name: string | null;
+  actor_role: Role | null;
+  from: string | null;
+  to: string | null;
+  reason: string | null;
+  /** The invoice or return number, or the picker a list was assigned to. */
+  reference: string | null;
+};
+
+/** One audit row as written, for admins. */
+export type AuditLogEntry = {
+  id: number;
+  action: string;
+  subject_type: string;
+  subject_id: number | null;
+  actor_id: number | null;
+  actor_name: string | null;
+  before: Record<string, unknown> | null;
+  after: Record<string, unknown> | null;
+  ip: string | null;
+  user_agent: string | null;
+  created_at: string;
+};

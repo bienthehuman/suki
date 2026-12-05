@@ -120,7 +120,7 @@ test.describe('a sales rep', () => {
     await confirm.click();
     await expect(dialog).toBeHidden();
     await expect(page.getByText('Cancelled', { exact: true }).first()).toBeVisible();
-    await expect(page.getByText('Ordered twice')).toBeVisible();
+    await expect(page.getByText('Ordered twice', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Cancel order' })).toBeHidden();
     expect(await stock()).toBe(before);
   });

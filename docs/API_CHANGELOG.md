@@ -4,6 +4,11 @@ Every change to the published contract (`api/openapi.json`) gets an entry here. 
 
 Until v1 ships, minor versions may break. After that, `/api/v1` only grows.
 
+## 0.18.0 (2026-12-05)
+
+- `GET /orders/{id}/history`: an order's story from the audit log, for anyone who can see the order.
+- `GET /audit-logs` (admins): the raw audit log, filtered by record, actor or action.
+
 ## 0.17.0 (2026-12-04)
 
 - Returns (D14): `POST /orders/{id}/returns` (warehouse staff) records goods that came back; `GET /returns`, `GET /returns/{id}`, and `POST /returns/{id}/approve` and `/reject` (sales managers). Approving posts `return` movements; nothing else changes.
