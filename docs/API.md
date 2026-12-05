@@ -123,6 +123,7 @@ Keys are scoped per user and kept for 7 days.
 |---|---|---|
 | `GET /api/v1/orders?status=&customer_id=&cursor=` **(new)** | Scoped | Newest first, without lines. Customer users see only their own company's, reps their own customers' |
 | `GET /api/v1/orders/{id}` **(new)** | Scoped | Order with lines, and prices (null until it is submitted). The submit, approve, ship and cancel times, and the reason if it was rejected or cancelled |
+| `GET /api/v1/orders/{id}/history` **(new)** | Scoped | What happened to the order, oldest first, read from the audit log of the order, its pick list, invoices and returns: `action`, `at`, `actor_name`, `actor_role`, `from` and `to` statuses, `reason`, `reference` (invoice or return number, or the picker assigned). Curated, never the raw rows. Customers see staff by role only and nothing about picking or returns; return events are for sales managers and admins. Line-by-line picks are left out |
 | `POST /api/v1/orders` | Customer, sales rep | Create a draft with 1 to 200 lines. Reps send `customer_id`; for customer users it is always their own company |
 | `PUT /api/v1/orders/{id}/lines` | Customer, sales rep | Replace a draft's lines (send `version`; 409 `stale-draft` on mismatch) |
 | `PUT /api/v1/orders/{id}/warehouse` | Sales rep, sales manager, admin | Move a draft to another active warehouse (send `version`). A new order starts in its customer's home warehouse (D19, D20) |
@@ -173,7 +174,7 @@ Keys are scoped per user and kept for 7 days.
 | `POST /api/v1/imports/products` **(new, v1)** | Admin | Queued CSV import, returns an `import_runs` id |
 | `GET /api/v1/imports/{id}` **(new, v1)** | Admin | Progress and error-report download |
 | `GET /api/v1/reports/{sales-by-customer,ar-aging,low-stock}` **(new, v1)** | Admin, sales manager | |
-| `GET /api/v1/audit-logs?subject_type=&subject_id=` **(new, v1)** | Admin | |
+| `GET /api/v1/audit-logs?subject_type=&subject_id=&actor_id=&action=&cursor=` **(new)** | Admin | The raw log, newest first, with `before` and `after` as written, `ip` and `user_agent`. `action` is exact (`order.cancelled`) or a kind of record (`order.`). Anyone else gets 403 before the filters are read |
 | `GET/POST/PUT /api/v1/users[/{id}]` **(new)** | Admin | Accounts, staff and buyers. List filters: `search` (name, email), `role`, `is_active`. Created with a password of at least 12 characters for the admin to pass on; a buyer needs `customer_id`, warehouse staff `warehouse_id`. A buyer stays a buyer of the same company, and staff can't become buyers. Deactivating or a new password signs the account out everywhere. One admin always stays active, and an admin can't deactivate or re-role themselves |
 | `GET /api/v1` **(new)** | Public | API name, version and reference link |
 | `GET /problems/{slug}` **(new)** | Public | Describes a problem type (what each error `type` URI resolves to) |

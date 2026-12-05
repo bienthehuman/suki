@@ -14,6 +14,7 @@ import { CustomerDetail, Customers } from './pages/Customers';
 import { PickListDetail, PickLists } from './pages/PickLists';
 import { Stock, StockEntry } from './pages/Stock';
 import { StockHistory } from './pages/StockHistory';
+import { AuditLog } from './pages/admin/AuditLog';
 import { RecordReturn, ReturnDetail, Returns } from './pages/Returns';
 import { TransferDetail, Transfers } from './pages/Transfers';
 import { PriceListDetail, PriceLists } from './pages/admin/PriceLists';
@@ -89,6 +90,7 @@ const BUILT: Record<string, ReactNode> = {
   '/products': <Products />,
   '/price-lists': <PriceLists />,
   '/warehouses': <Warehouses />,
+  '/audit-log': <AuditLog />,
 };
 
 const routes: RouteObject[] = [

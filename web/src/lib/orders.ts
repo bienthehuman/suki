@@ -33,6 +33,7 @@ export function useDecision(id: number) {
     client.setQueryData(['orders', 'one', id], order);
     void client.invalidateQueries({ queryKey: ['orders', 'list'] });
     void client.invalidateQueries({ queryKey: ['customers'] }); // exposure changes on reject
+    void client.invalidateQueries({ queryKey: ['orders', 'history', id] });
   };
 
   return {
@@ -57,6 +58,7 @@ export function useCancelOrder(id: number) {
       client.setQueryData(['orders', 'one', id], order);
       void client.invalidateQueries({ queryKey: ['orders', 'list'] });
       void client.invalidateQueries({ queryKey: ['cart'] }); // a cancelled draft was someone's cart
+      void client.invalidateQueries({ queryKey: ['orders', 'history', id] });
     },
   });
 }

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Api\V1\AuditLogController;
 use App\Http\Controllers\Api\V1\CustomerController;
 use App\Http\Controllers\Api\V1\DeviceTokenController;
 use App\Http\Controllers\Api\V1\InvoiceController;
@@ -42,6 +43,7 @@ Route::middleware(['auth:sanctum', EnsureActiveUser::class])->group(function () 
         Route::get('/', [OrderController::class, 'index'])->name('v1.orders.index');
         Route::post('/', [OrderController::class, 'store'])->name('v1.orders.store');
         Route::get('{order}', [OrderController::class, 'show'])->name('v1.orders.show');
+        Route::get('{order}/history', [OrderController::class, 'history'])->name('v1.orders.history');
         Route::put('{order}/lines', [OrderController::class, 'lines'])->name('v1.orders.lines');
         Route::put('{order}/warehouse', [OrderController::class, 'warehouse'])->name('v1.orders.warehouse');
         Route::post('{order}/submit', [OrderController::class, 'submit'])->name('v1.orders.submit');
@@ -83,6 +85,8 @@ Route::middleware(['auth:sanctum', EnsureActiveUser::class])->group(function () 
     });
 
     Route::get('me/credit', [CustomerController::class, 'credit'])->name('v1.me.credit');
+
+    Route::get('audit-logs', [AuditLogController::class, 'index'])->name('v1.audit-logs.index');
 
     Route::prefix('customers')->where(['customer' => '[0-9]{1,18}'])->group(function () {
         Route::get('/', [CustomerController::class, 'index'])->name('v1.customers.index');

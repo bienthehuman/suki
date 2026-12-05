@@ -8,6 +8,7 @@ import { CustomerPicker } from '../components/CustomerPicker';
 import { DataTable, type ColumnDef } from '../components/DataTable';
 import { EmptyState } from '../components/EmptyState';
 import { Money } from '../components/Money';
+import { OrderHistory } from '../components/OrderHistory';
 import { ReasonDialog } from '../components/ReasonDialog';
 import { Skeleton } from '../components/Skeleton';
 import { StatusBadge } from '../components/StatusBadge';
@@ -302,6 +303,8 @@ export function OrderDetail() {
           </div>
         )}
       </section>
+
+      <OrderHistory orderId={o.id} />
     </div>
   );
 }

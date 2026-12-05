@@ -13,6 +13,7 @@ import {
   Warehouse,
   Inbox,
   Undo2,
+  ScrollText,
 } from 'lucide-react';
 import { can, type Role, type User } from './auth';
 
@@ -133,6 +134,14 @@ export const SECTIONS: Section[] = [
     anyOf: ['users.manage'],
     batch: '2C',
     purpose: 'Who can sign in, and as what.',
+  },
+  {
+    path: '/audit-log',
+    label: 'Audit log',
+    icon: ScrollText,
+    anyOf: ['audit.view'],
+    batch: '2D',
+    purpose: 'Everything people did, and what it changed.',
   },
 ];
 

@@ -9,6 +9,7 @@ use App\Actions\Orders\CancelOrder;
 use App\Actions\Orders\ChangeDraftWarehouse;
 use App\Actions\Orders\CreateDraftOrder;
 use App\Actions\Orders\OrderAccess;
+use App\Actions\Orders\OrderHistory;
 use App\Actions\Orders\PackOrder;
 use App\Actions\Orders\RejectOrder;
 use App\Actions\Orders\ReplaceDraftLines;
@@ -71,6 +72,25 @@ final class OrderController extends Controller
     public function show(Request $request, int $order, OrderAccess $access): OrderResource
     {
         return new OrderResource($access->find($this->actor($request), $order, 'view'));
+    }
+
+    /**
+     * What happened to an order, oldest first, from the audit log.
+     *
+     * Anyone who can see the order. Customers see staff by role only, and nothing about picking or returns;
+     * return events are for sales managers and admins. `action` is the order's move (`order.approved`),
+     * or `order.unpacked`, `invoice.voided`, `invoice.paid`, `invoice.unpaid`, `pick_list.claimed`,
+     * `pick_list.assigned` (`reference` names the picker), `return.recorded`, `return.approved` or
+     * `return.rejected` (`reference` is the invoice or return number).
+     *
+     * @response array{data: list<array{id: int, at: string, action: string, actor_name: string|null, actor_role: string|null, from: string|null, to: string|null, reason: string|null, reference: string|null}>}
+     *
+     * @throws AuthorizationException
+     * @throws ModelNotFoundException
+     */
+    public function history(Request $request, int $order, OrderHistory $history): JsonResponse
+    {
+        return new JsonResponse(['data' => $history->handle($order, $this->actor($request))]);
     }
 
     /**
