@@ -54,6 +54,11 @@ denied "UPDATE audit_logs SET action = 'x'"
 denied "DELETE FROM audit_logs"
 denied "CREATE TABLE intruder (id int)"
 "${c[@]}" run --rm -T -e DEMO_PASSWORD=x app php artisan db:seed --force >/dev/null 2>&1 && fail "demo seeding ran in production"; echo "ok    demo seeding refused in production"
+# DEPLOY.md's first admin: the production way in, since demo seeding is refused. Without a
+# terminal, the command reads the password and its confirmation from stdin.
+owner_password="$(openssl rand -hex 12)"
+printf '%s\n%s\n' "$owner_password" "$owner_password" | "${c[@]}" exec -T app php artisan users:create-admin owner@example.com >/dev/null || fail "users:create-admin"
+SMOKE_INSECURE=1 SMOKE_EMAIL=owner@example.com SMOKE_PASSWORD="$owner_password" scripts/smoke.sh "https://localhost:$HTTPS_PORT" >/dev/null || fail "the new admin can't sign in"; echo "ok    users:create-admin makes an admin who can sign in"
 
 echo "-- redeploy keeps data, /up notices a dead database"
 WEB_DOMAIN="localhost:$HTTPS_PORT" scripts/deploy.sh >/dev/null
