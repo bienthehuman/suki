@@ -14,3 +14,5 @@ fi
 
 make up
 docker compose exec -T app php artisan db:seed --force
+# The web app on port 8281, so a visitor can sign in as soon as setup finishes.
+make web
