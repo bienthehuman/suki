@@ -13,24 +13,6 @@ permissions:
   contents: read
 
 jobs:
-  pint:
-    name: pint
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup
-      - run: make fmt-check
-
-  larastan:
-    name: larastan
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup
-      - run: make stan
-
   openapi:
     name: openapi
     runs-on: ubuntu-24.04
@@ -110,39 +92,3 @@ jobs:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       - run: make unit
-
-  # The full suite, including the concurrency tests from slice 1.4, on each
-  # database. Same `make test DB=...` as locally. See docs/DB_PORTABILITY.md.
-  test:
-    name: test (${{ matrix.db }})
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        db: [mysql, mariadb, pgsql, sqlsrv]
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup
-      - name: Database version
-        run: |
-          docker compose --profile ${{ matrix.db }} up -d --wait ${{ matrix.db }}
-          docker compose --profile ${{ matrix.db }} images ${{ matrix.db }}
-      - run: make test DB=${{ matrix.db }}
-      - name: Database logs on failure
-        if: failure()
-        run: docker compose --profile ${{ matrix.db }} logs ${{ matrix.db }} | tail -100
-
-  # SQL Server as we recommend deploying it, with READ COMMITTED SNAPSHOT on. The
-  # main sqlsrv job keeps it off, the strict case the code is written for.
-  test-sqlsrv-snapshot:
-    name: test (sqlsrv, snapshot)
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup
-      - run: make test DB=sqlsrv SNAPSHOT=1
-      - name: Database logs on failure
-        if: failure()
-        run: docker compose --profile sqlsrv logs sqlsrv | tail -100

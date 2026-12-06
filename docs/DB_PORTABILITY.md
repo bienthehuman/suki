@@ -6,17 +6,19 @@ The same codebase runs and passes the full test suite on MySQL, MariaDB, Postgre
 
 ## CI matrix
 
-One GitHub Actions job per database, each running that database as a service container. Every test runs on every database, **including the concurrency tests**.
+One GitHub Actions job per database, each running that database as a service container. Every test runs on every database, **including the concurrency tests**. Each database has its own workflow file, so the README can show a badge per database; the job names, which are the required checks, didn't change.
 
-| Job name (a required check) | Image | Notes |
-|---|---|---|
-| `test (mysql)` | `mysql:8.4` (LTS) | Primary. CHECK constraints enforced since 8.0.16 |
-| `test (mariadb)` | `mariadb:11.8` (LTS) | |
-| `test (pgsql)` | `postgres:17` | |
-| `test (sqlsrv)` | `mcr.microsoft.com/mssql/server:2022-latest` | Needs `pdo_sqlsrv` (installed by `setup-php`) and the ODBC driver. The slowest job, so it gets a longer timeout. Plain READ COMMITTED, the strict case |
-| `test (sqlsrv, snapshot)` | Same | READ COMMITTED SNAPSHOT on, as recommended for deployments (`make test DB=sqlsrv SNAPSHOT=1`). Not a required check yet |
-| `unit` | — | Fast unit tests that never touch a database |
-| `pint`, `larastan` | — | Format check and static analysis (level 9) |
+| Job name (a required check) | Workflow | Image | Notes |
+|---|---|---|---|
+| `test (mysql)` | `mysql.yml` | `mysql:8.4` (LTS) | Primary. CHECK constraints enforced since 8.0.16. Runs `make coverage`: the same suite, with line coverage of `app/Actions` on the job's summary and a 95% floor |
+| `test (mariadb)` | `mariadb.yml` | `mariadb:11.8` (LTS) | |
+| `test (pgsql)` | `postgresql.yml` | `postgres:17` | |
+| `test (sqlsrv)` | `sqlserver.yml` | `mcr.microsoft.com/mssql/server:2022-latest` | `pdo_sqlsrv` and the ODBC driver are in the app image. The slowest job. Plain READ COMMITTED, the strict case |
+| `test (sqlsrv, snapshot)` | `sqlserver.yml` | Same | READ COMMITTED SNAPSHOT on, as recommended for deployments (`make test DB=sqlsrv SNAPSHOT=1`) |
+| `unit` | `ci.yml` | — | Fast unit tests that never touch a database |
+| `pint`, `larastan` | `pint.yml`, `larastan.yml` | — | Format check and static analysis (level 9) |
+
+Each job prints the exact server version it ran against (its "Database version" step).
 
 CI and local runs use the same command: `make test DB=pgsql` (and so on) starts the matching container from its `compose.yaml` profile, runs `db:bootstrap`, then the suite inside the app container. The tests themselves run as the restricted app role (see [ARCHITECTURE.md › Database roles](ARCHITECTURE.md#database-roles)).
 

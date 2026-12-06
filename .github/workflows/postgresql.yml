@@ -1,0 +1,31 @@
+# The full suite, concurrency tests included, on PostgreSQL. One workflow per database, so the README shows a badge for each; the job names are required checks. See docs/DB_PORTABILITY.md.
+name: PostgreSQL
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: postgresql-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: test (pgsql)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - name: Database version
+        run: |
+          docker compose --profile pgsql up -d --wait pgsql
+          docker compose --profile pgsql images pgsql
+      - run: make test DB=pgsql
+      - name: Database logs on failure
+        if: failure()
+        run: docker compose --profile pgsql logs pgsql | tail -100

@@ -10,6 +10,7 @@ Docker (with Compose v2) and `make`. Everything else runs in containers: PHP 8.4
 make up      # build, start, install dependencies, migrate
 make test    # full suite against MySQL
 make test DB=pgsql   # ... or mariadb, pgsql, sqlsrv (starts that database on demand)
+make coverage       # the full suite on MySQL with coverage (pcov), and app/Actions checked against its floor
 make unit    # unit tests only, no database
 make lint    # Pint (format check) + Larastan (level 9)
 make fmt     # fix formatting

@@ -1,0 +1,32 @@
+# The full suite, concurrency tests included, on MySQL. One workflow per database, so the README shows a badge for each; the job names are required checks. See docs/DB_PORTABILITY.md.
+# This one also measures coverage of app/Actions (make coverage), shown on the job's summary.
+name: MySQL
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: mysql-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: test (mysql)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - name: Database version
+        run: |
+          docker compose --profile mysql up -d --wait mysql
+          docker compose --profile mysql images mysql
+      - run: make coverage ACTIONS_COVERAGE_FLOOR=95
+      - name: Database logs on failure
+        if: failure()
+        run: docker compose --profile mysql logs mysql | tail -100
