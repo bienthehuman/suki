@@ -14,6 +14,9 @@ DB_ENV_pgsql   := -e DB_CONNECTION=pgsql   -e DB_HOST=pgsql   -e DB_PORT=5432 -e
 DB_ENV_sqlsrv  := -e DB_CONNECTION=sqlsrv  -e DB_HOST=sqlsrv  -e DB_PORT=1433 -e DB_ROOT_USERNAME=sa       -e DB_ROOT_PASSWORD=Suki-Dev-Root-1 -e DB_TRUST_SERVER_CERTIFICATE=true
 # SNAPSHOT=1 turns on READ COMMITTED SNAPSHOT for DB=sqlsrv (docs/DB_PORTABILITY.md).
 TEST_RUN := $(COMPOSE) run --rm --no-deps -T $(DB_ENV_$(DB)) -e RACE_REPORT=$(RACE_REPORT) -e DB_READ_COMMITTED_SNAPSHOT=$(SNAPSHOT) -e DB_DATABASE=suki_test app
+# GITHUB_STEP_SUMMARY reaches the container so CI shows the coverage table on the job's page.
+COVERAGE_RUN := $(COMPOSE) run --rm --no-deps -T $(DB_ENV_mysql) -e DB_DATABASE=suki_test -e GITHUB_STEP_SUMMARY=$(if $(GITHUB_STEP_SUMMARY),/var/www/.step-summary) $(if $(GITHUB_STEP_SUMMARY),-v $(GITHUB_STEP_SUMMARY):/var/www/.step-summary) app
+ACTIONS_COVERAGE_FLOOR ?= 0
 
 # Scramble reads column types from a live schema. Always MySQL, in a database of
 # its own that is rebuilt each time, so the spec never depends on dev data.
@@ -31,7 +34,7 @@ ifeq ($(DB_ENV_$(DB)),)
 $(error Unknown DB=$(DB). Use mysql, mariadb, pgsql or sqlsrv)
 endif
 
-.PHONY: up deps image install down reset shell test unit lint fmt fmt-check stan openapi plans plan migrate fresh help web web-image web-install web-check web-fmt e2e e2e-db
+.PHONY: up deps image install down reset shell test coverage unit lint fmt fmt-check stan openapi plans plan migrate fresh help web web-image web-install web-check web-fmt e2e e2e-db
 
 # The roles must exist before the app starts: its health check pings the database
 # as the app role, so `--wait` would never finish on an empty volume.
@@ -64,6 +67,12 @@ test: ## Run the full suite against DB (default mysql), e.g. `make test DB=pgsql
 	$(COMPOSE) --profile $(DB) up -d --wait $(DB)
 	$(TEST_RUN) php artisan db:bootstrap
 	$(TEST_RUN) php artisan test --compact $(ARGS)
+
+coverage: ## Run the full suite on MySQL with coverage, and check app/Actions against its floor
+	$(COMPOSE) --profile mysql up -d --wait mysql
+	$(COVERAGE_RUN) php artisan db:bootstrap
+	$(COVERAGE_RUN) php -d pcov.enabled=1 vendor/bin/pest --compact --coverage-clover=storage/coverage/clover.xml $(ARGS)
+	$(COVERAGE_RUN) php ../scripts/actions-coverage.php storage/coverage/clover.xml $(ACTIONS_COVERAGE_FLOOR)
 
 unit: ## Run only the unit tests (no database)
 	$(RUN) vendor/bin/pest --testsuite=Unit --compact

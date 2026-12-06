@@ -1,0 +1,24 @@
+# Static analysis. Its own workflow so the README can show its badge; the job name is a required check.
+name: Larastan
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: larastan-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  larastan:
+    name: larastan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: make stan

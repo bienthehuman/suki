@@ -1,0 +1,31 @@
+# The full suite, concurrency tests included, on MariaDB. One workflow per database, so the README shows a badge for each; the job names are required checks. See docs/DB_PORTABILITY.md.
+name: MariaDB
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: mariadb-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: test (mariadb)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - name: Database version
+        run: |
+          docker compose --profile mariadb up -d --wait mariadb
+          docker compose --profile mariadb images mariadb
+      - run: make test DB=mariadb
+      - name: Database logs on failure
+        if: failure()
+        run: docker compose --profile mariadb logs mariadb | tail -100

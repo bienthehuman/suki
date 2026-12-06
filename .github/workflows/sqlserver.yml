@@ -1,0 +1,49 @@
+# The full suite, concurrency tests included, on SQL Server. One workflow per database, so the README shows a badge for each; the job names are required checks. See docs/DB_PORTABILITY.md.
+# The second job runs it as we recommend deploying it, with READ COMMITTED SNAPSHOT on; the
+# first keeps it off, the strict case the code is written for.
+name: SQL Server
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: sqlserver-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: test (sqlsrv)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - name: Database version
+        run: |
+          docker compose --profile sqlsrv up -d --wait sqlsrv
+          docker compose --profile sqlsrv images sqlsrv
+      - run: make test DB=sqlsrv
+      - name: Database logs on failure
+        if: failure()
+        run: docker compose --profile sqlsrv logs sqlsrv | tail -100
+
+  test-snapshot:
+    name: test (sqlsrv, snapshot)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - name: Database version
+        run: |
+          docker compose --profile sqlsrv up -d --wait sqlsrv
+          docker compose --profile sqlsrv images sqlsrv
+      - run: make test DB=sqlsrv SNAPSHOT=1
+      - name: Database logs on failure
+        if: failure()
+        run: docker compose --profile sqlsrv logs sqlsrv | tail -100
