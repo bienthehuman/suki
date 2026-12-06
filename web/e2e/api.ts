@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { expect, type Browser, type Page } from '@playwright/test';
 import { session, type Account } from './roles';
 
@@ -15,7 +16,9 @@ export async function apiAs(page: Page) {
   };
   return {
     get: async (path: string) => (await page.request.get(`/api/v1${path}`, { headers })).json(),
-    post: (path: string, data: unknown) => page.request.post(`/api/v1${path}`, { data, headers }),
+    // Like the app, a fresh Idempotency-Key per POST (warehouse POSTs need one).
+    post: (path: string, data: unknown) =>
+      page.request.post(`/api/v1${path}`, { data, headers: { ...headers, 'Idempotency-Key': randomUUID() } }),
   };
 }
 

@@ -29,6 +29,7 @@ enum ProblemType: string
     case AlreadyClaimed = 'already-claimed';
     case AlreadyReversed = 'already-reversed';
     case AlreadyInvoiced = 'already-invoiced';
+    case IdempotencyKeyInUse = 'idempotency-key-in-use';
     case TooManyRequests = 'too-many-requests';
     case HttpError = 'http-error';
     case ServerError = 'server-error';
@@ -44,7 +45,7 @@ enum ProblemType: string
             self::MethodNotAllowed => 405,
             self::CsrfTokenMismatch => 419,
             self::InsufficientStock, self::InvalidTransition, self::StaleDraft,
-            self::CountBelowReserved, self::AlreadyClaimed, self::AlreadyReversed, self::AlreadyInvoiced => 409,
+            self::CountBelowReserved, self::AlreadyClaimed, self::AlreadyReversed, self::AlreadyInvoiced, self::IdempotencyKeyInUse => 409,
             self::Validation, self::BarcodeMismatch, self::IdempotencyKeyReused => 422,
             self::TooManyRequests => 429,
             self::HttpError => 400, // the real status comes from the exception
@@ -72,6 +73,7 @@ enum ProblemType: string
             self::AlreadyClaimed => 'Already claimed',
             self::AlreadyReversed => 'Already reversed',
             self::AlreadyInvoiced => 'Already invoiced',
+            self::IdempotencyKeyInUse => 'Request still running',
             self::TooManyRequests => 'Too many requests',
             self::HttpError => 'Request failed',
             self::ServerError => 'Server error',

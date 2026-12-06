@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Support\OpenApi\IdempotencyKeyHeader;
 use App\Support\OpenApi\ProblemResponses;
 use Dedoc\Scramble\Http\Middleware\RestrictedDocsAccess;
 use Dedoc\Scramble\OpenApiVersion;
@@ -56,7 +57,7 @@ return [
          * API version.
          */
         // Bump together with an entry in docs/API_CHANGELOG.md (CI checks it).
-        'version' => '0.21.0',
+        'version' => '0.22.0',
 
         /*
          * Description rendered on the home page of the API documentation (`/docs/api`).
@@ -183,6 +184,7 @@ return [
 
     'extensions' => [
         ProblemResponses::class,
+        IdempotencyKeyHeader::class,
     ],
 
     /*

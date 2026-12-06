@@ -43,6 +43,7 @@ Each `type` is a URI ending in the slug below (`https://<app>/problems/<slug>`) 
 | `already-claimed` | 409 | Already claimed | Someone else is picking this list |
 | `already-reversed` | 409 | Already reversed | The stock movement was reversed before |
 | `already-invoiced` | 409 | Already invoiced | The order already has a live invoice |
+| `idempotency-key-in-use` | 409 | Request still running | A request with the same `Idempotency-Key` was still running after a 20-second wait. Retry later with the same key |
 | `validation` | 422 | Validation failed | Input fails validation; `errors` maps each field to its messages |
 | `barcode-mismatch` | 422 | Barcode does not match | Scanned barcode isn't the pick line's product |
 | `idempotency-key-reused` | 422 | Idempotency key reused | Same `Idempotency-Key`, different body |
@@ -60,12 +61,21 @@ Every list endpoint uses cursor pagination: `?cursor=&limit=` (default 25, max 1
 
 ### Idempotency (warehouse POSTs, v1)
 
-Every warehouse `POST` requires an `Idempotency-Key` header (a UUID).
-- Same key and same body: the stored response is replayed with an `Idempotent-Replayed: true` header.
-- Same key, different body: 422 `idempotency-key-reused`.
-- Two requests with the same key in flight: the second waits on the key's row lock, then replays.
+Every warehouse `POST` requires an `Idempotency-Key` header: a UUID, new for each action and the same for its retries. They are:
+- pick lists: `claim`, `pick` and `unpick`;
+- orders: `pack`, `unpack`, `ship` and `returns`;
+- transfers: `ship` and `receive`;
+- `stock-receipts` and `stock-counts`.
 
-Keys are scoped per user and kept for 7 days.
+`App\Http\Middleware\Idempotent` handles it, and a test lists the routes it covers.
+
+- **No key, or not a UUID:** 422 `validation`, with the message under `errors["Idempotency-Key"]`. Nothing runs.
+- **Same key, same request** (method, path and body, with the body's key order ignored): the first response is replayed, with an `Idempotent-Replayed: true` header. This includes 4xx refusals: one key gets one outcome. The body is the same JSON, though MySQL may return its keys in another order.
+- **Same key, different request:** 422 `idempotency-key-reused`. Nothing runs.
+- **A 5xx or a 429:** not stored. A retry with the same key runs the action again, since the first didn't finish as far as the client can know.
+- **Two requests with the same key at once:** the first claims the key; the second waits up to 20 seconds for its response, then replays it. If the first is still running after that, the second gets 409 `idempotency-key-in-use`; retry later with the same key. A claim left with no response for 2 minutes belonged to a request that died, and the next retry takes it over.
+
+Keys are scoped per user, so two users' keys never meet, and an upper-case UUID is the same key. They are kept for 7 days (`idempotency:prune`, nightly). The web client sends a key with every `POST`; the API ignores it on routes that don't need one.
 
 ### Other rules
 

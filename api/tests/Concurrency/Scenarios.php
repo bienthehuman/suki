@@ -181,6 +181,23 @@ final class Scenarios
         return $response->getStatusCode().' '.($body['data']['status'] ?? basename($body['type'] ?? ''));
     }
 
+    /** Ships over HTTP with an Idempotency-Key: "status first|replayed" and a hash of the body as data. */
+    public static function shipOverHttp(int $order, string $token, string $key): string
+    {
+        $request = Request::create("/api/v1/orders/{$order}/ship", 'POST', server: ['HTTP_AUTHORIZATION' => "Bearer {$token}", 'HTTP_ACCEPT' => 'application/json', 'HTTP_IDEMPOTENCY_KEY' => $key]);
+        $response = app(Kernel::class)->handle($request);
+        $body = json_decode((string) $response->getContent(), true);
+        $sorted = function (mixed $v) use (&$sorted): mixed {
+            if (is_array($v) && ! array_is_list($v)) {
+                ksort($v);
+            }
+
+            return is_array($v) ? array_map($sorted, $v) : $v;
+        };
+
+        return $response->getStatusCode().' '.($response->headers->get('Idempotent-Replayed') === 'true' ? 'replayed' : 'first').' '.md5((string) json_encode($sorted($body)));
+    }
+
     /** Runs any order, pick list or transfer action by name, as a user: action(id, ...more, user). */
     public static function act(string $action, int $id, int $user, mixed ...$more): void
     {

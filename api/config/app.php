@@ -74,6 +74,9 @@ return [
 
     'timezone' => 'UTC',
 
+    // How long a retried warehouse POST waits for the first copy still running (Idempotent middleware).
+    'idempotency_wait_seconds' => 20,
+
     /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration
