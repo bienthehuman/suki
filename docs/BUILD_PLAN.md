@@ -80,7 +80,7 @@ Agreed in the PoC review (2026-12-02): orders go to a chosen warehouse, and stoc
 | 2C Warehouse and admin ✓ | Six PRs. **2C.1 ✓** Pick lists: claim, scan, pack and ship. **2C.2 ✓** Stock, receiving, counts, and shipping and receiving transfers. **2C.3 ✓** Admin for products, price lists and warehouses. **2C.4 ✓** Stock corrections (adjust, reverse) and planning or cancelling transfers. **2C.5 ✓** Users, with their endpoints. **2C.6 ✓** Creating and editing customers, and assigning pick lists |
 | 2D Back office ✓ | Five PRs. **2D.1 ✓** Invoice screens and PDFs (Gotenberg). **2D.2 ✓** Returns. **2D.3 ✓** Audit-log viewer, with an order's history. **2D.4 ✓** Low-stock alerts: a daily email digest, and the production queue worker that sends it. **2D.5 ✓** Queued CSV import with error report (**11**), and its screen |
 | 2E Reports and warehouse API ✓ | Four PRs, each report with its screen. **2E.1 ✓** `ReportQueries` with one SQL file per dialect and the identical-results test; sales by customer and month, and AR aging. **2E.2 ✓** Low-stock (with what is in transit) and stale-pending reports. **2E.3 ✓** `report:ar-aging --plan` and `report:sales-by-customer --plan`, with the plans on 60,000 invoices and the sales index committed. **2E.4 ✓** Idempotency middleware on warehouse POSTs and its 7-day prune (**9**: `IdempotencyTest`, and the race in `LifecycleRaceTest`); test **10** already passes (`LifecycleTest`) |
-| 2F Ship it | Three PRs. **2F.1 ✓** The customer flow (**12**) as one run through every role (`e2e/journey.spec.ts`), coverage for `Actions/` with a floor, and a CI workflow per database plus Larastan and Pint, each with its badge. **2F.2 ✓** README: the opening line, a marked spot for the demo video (recorded by hand), the architecture diagram, guarantees linked to their tests, non-goals and next steps at scale, Codespaces and the demo logins. **2F.3** ADRs accepted, `DEPLOY.md` checked against the production script, and the checklist ticked |
+| 2F Ship it | Three PRs. **2F.1 ✓** The customer flow (**12**) as one run through every role (`e2e/journey.spec.ts`), coverage for `Actions/` with a floor, and a CI workflow per database plus Larastan and Pint, each with its badge. **2F.2 ✓** README: the opening line, a marked spot for the demo video (recorded by hand), the architecture diagram, guarantees linked to their tests, non-goals and next steps at scale, Codespaces and the demo logins. **2F.3 ✓** ADRs accepted, `DEPLOY.md` checked against the production script (which found no way to create the first admin: `users:create-admin`), and the checklist ticked. What remains for the tag is the demo video |
 
 **v1 gate:** the [portfolio checklist](#portfolio-ready-checklist) is complete. Tag `v1.0.0`.
 
@@ -155,11 +155,11 @@ From the new-project playbook. Ticked as slices land.
 - [x] LICENSE, SECURITY.md, CONTRIBUTING.md, CLAUDE.md (environment quirks), Dependabot — 0.2
 
 **Product shell** (from batch 2A)
-- [ ] SVG favicon, a title per route, app name and tagline, theme-color, 404 and error pages
-- [ ] Design system accepted before screens
-- [ ] UX states on every screen: loading, empty, error, forbidden, confirm-destructive, toasts; sentence case; focus styles; show/hide on password fields
-- [ ] axe gate (light and dark) and a keyboard pass from the first screens
-- [ ] Responsive: staff screens desktop-first; customer portal and warehouse screens work on phones too
+- [x] SVG favicon, a title per route, app name and tagline, theme-color, 404 and error pages — 2A.1/2A.2
+- [x] Design system accepted before screens — accepted 2026-12-02, before 2A
+- [x] UX states on every screen: loading, empty, error, forbidden, confirm-destructive, toasts; sentence case; focus styles; show/hide on password fields — 2A onwards
+- [x] axe gate (light and dark) and a keyboard pass from the first screens — 2A.1 (the keyboard pass is in `style-guide.spec.ts`)
+- [x] Responsive: staff screens desktop-first; customer portal and warehouse screens work on phones too — e2e runs a desktop and a phone project
 
 **Backend and data**
 - [x] Health endpoint, API reference page, problem-details errors with codes, one list and pagination contract — 0.4
@@ -174,13 +174,13 @@ From the new-project playbook. Ticked as slices land.
 ## Portfolio-ready checklist
 
 - [x] "Open in Codespaces" button with a demo login for each role, listed in the README
-- [ ] Deployable but not hosted: `compose.prod.yaml`, deploy script, `DEPLOY.md`. Seeded data that looks real: 300+ products, 40 customers, six months of orders and invoices
-- [ ] README opens with one sentence saying this mirrors private professional work, then a 3-minute video, the architecture diagram and a one-command setup
+- [x] Deployable but not hosted: `compose.prod.yaml`, deploy script, `DEPLOY.md`. Seeded data that looks real: 300+ products, 40 customers, six months of orders and invoices
+- [ ] README opens with one sentence saying this mirrors private professional work, then a 3-minute video, the architecture diagram and a one-command setup — all but the video, which is recorded by hand before the tag
 - [x] "Guarantees" section: no overselling, prices frozen at submit, credit enforced under concurrency, each linked to its test
-- [ ] ADRs 0001–0007 accepted
+- [x] ADRs 0001–0007 accepted
 - [x] Report queries with execution-plan output and the index each one relies on
 - [x] CI badges per database, Larastan and Pint; the tested database versions listed; coverage shown for `Actions/`
-- [ ] OpenAPI docs at `/docs/api`, with the spec committed
+- [x] OpenAPI docs at `/docs/api`, with the spec committed
 - [x] "What I'd do next at scale": multi-warehouse allocation, read replicas for reports, event-driven notifications
 - [x] A non-goals section with one line each: payments, shipping carriers, multi-currency, accounting/GL, multi-tenant SaaS
 
