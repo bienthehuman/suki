@@ -50,6 +50,28 @@ it('fetches a new CSRF token once when the old one expired (419), then retries',
   expect((fetch.mock.calls[0]![1] as RequestInit).headers).toMatchObject({ 'X-XSRF-TOKEN': 'old' });
 });
 
+it('sends one Idempotency-Key per POST, the same on its retry, and none on a GET', async () => {
+  document.cookie = 'XSRF-TOKEN=old';
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(json(419, { type: 'x/csrf-token-mismatch' }))
+    .mockResolvedValueOnce(new Response(null, { status: 204 })) // /sanctum/csrf-cookie
+    .mockResolvedValueOnce(new Response(null, { status: 204 }))
+    .mockResolvedValueOnce(new Response(null, { status: 204 }))
+    .mockResolvedValueOnce(new Response(null, { status: 204 }));
+  vi.stubGlobal('fetch', fetch);
+
+  await api('POST', '/orders/1/ship');
+  await api('POST', '/orders/2/ship');
+  await api('GET', '/orders');
+  const key = (call: number) =>
+    (fetch.mock.calls[call]![1] as { headers: Record<string, string> }).headers['Idempotency-Key'];
+  expect(key(0)).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  expect(key(2)).toBe(key(0));
+  expect(key(3)).not.toBe(key(0));
+  expect(key(4)).toBeUndefined();
+});
+
 it('reports no connection as its own problem', async () => {
   vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
 

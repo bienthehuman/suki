@@ -4,6 +4,11 @@ Every change to the published contract (`api/openapi.json`) gets an entry here. 
 
 Until v1 ships, minor versions may break. After that, `/api/v1` only grows.
 
+## 0.22.0 (2026-12-05)
+
+- Warehouse POSTs (pick-list claim, pick and unpick; order pack, unpack, ship and returns; transfer ship and receive; stock receipts and counts) require an `Idempotency-Key` header (a UUID). A retry with the same key replays the first response with `Idempotent-Replayed: true`.
+- New problem type `idempotency-key-in-use` (409): a request with the same key was still running.
+
 ## 0.21.0 (2026-12-05)
 
 - Reports (admins, sales managers): `GET /reports/low-stock?warehouse_id=` (what is below its reorder point, with what transfers in transit bring) and `GET /reports/stale-pending?hours=` (orders waiting for approval at least that long).

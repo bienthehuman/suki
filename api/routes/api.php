@@ -21,6 +21,7 @@ use App\Http\Controllers\Api\V1\TransferController;
 use App\Http\Controllers\Api\V1\UserController;
 use App\Http\Controllers\Api\V1\WarehouseController;
 use App\Http\Middleware\EnsureActiveUser;
+use App\Http\Middleware\Idempotent;
 use Illuminate\Support\Facades\Route;
 
 // Everything here is served under /api/v1 (bootstrap/app.php).
@@ -52,11 +53,11 @@ Route::middleware(['auth:sanctum', EnsureActiveUser::class])->group(function () 
         Route::post('{order}/approve', [OrderController::class, 'approve'])->name('v1.orders.approve');
         Route::post('{order}/reject', [OrderController::class, 'reject'])->name('v1.orders.reject');
         Route::post('{order}/cancel', [OrderController::class, 'cancel'])->name('v1.orders.cancel');
-        Route::post('{order}/pack', [OrderController::class, 'pack'])->name('v1.orders.pack');
-        Route::post('{order}/unpack', [OrderController::class, 'unpack'])->name('v1.orders.unpack');
-        Route::post('{order}/ship', [OrderController::class, 'ship'])->name('v1.orders.ship');
+        Route::post('{order}/pack', [OrderController::class, 'pack'])->name('v1.orders.pack')->middleware(Idempotent::class);
+        Route::post('{order}/unpack', [OrderController::class, 'unpack'])->name('v1.orders.unpack')->middleware(Idempotent::class);
+        Route::post('{order}/ship', [OrderController::class, 'ship'])->name('v1.orders.ship')->middleware(Idempotent::class);
         Route::post('{order}/invoice', [InvoiceController::class, 'store'])->name('v1.orders.invoice');
-        Route::post('{order}/returns', [ReturnController::class, 'store'])->name('v1.orders.returns.store');
+        Route::post('{order}/returns', [ReturnController::class, 'store'])->name('v1.orders.returns.store')->middleware(Idempotent::class);
     });
 
     Route::prefix('invoices')->where(['invoice' => '[0-9]{1,18}'])->group(function () {
@@ -79,11 +80,11 @@ Route::middleware(['auth:sanctum', EnsureActiveUser::class])->group(function () 
     Route::prefix('pick-lists')->where(['list' => '[0-9]{1,18}', 'line' => '[0-9]{1,18}'])->group(function () {
         Route::get('/', [PickListController::class, 'index'])->name('v1.pick-lists.index');
         Route::get('{list}', [PickListController::class, 'show'])->name('v1.pick-lists.show');
-        Route::post('{list}/claim', [PickListController::class, 'claim'])->name('v1.pick-lists.claim');
+        Route::post('{list}/claim', [PickListController::class, 'claim'])->name('v1.pick-lists.claim')->middleware(Idempotent::class);
         Route::get('{list}/pickers', [PickListController::class, 'pickers'])->name('v1.pick-lists.pickers');
         Route::post('{list}/assign', [PickListController::class, 'assign'])->name('v1.pick-lists.assign');
-        Route::post('{list}/lines/{line}/pick', [PickListController::class, 'pick'])->name('v1.pick-lists.pick');
-        Route::post('{list}/lines/{line}/unpick', [PickListController::class, 'unpick'])->name('v1.pick-lists.unpick');
+        Route::post('{list}/lines/{line}/pick', [PickListController::class, 'pick'])->name('v1.pick-lists.pick')->middleware(Idempotent::class);
+        Route::post('{list}/lines/{line}/unpick', [PickListController::class, 'unpick'])->name('v1.pick-lists.unpick')->middleware(Idempotent::class);
     });
 
     Route::get('me/credit', [CustomerController::class, 'credit'])->name('v1.me.credit');
@@ -146,15 +147,15 @@ Route::middleware(['auth:sanctum', EnsureActiveUser::class])->group(function () 
         Route::get('/', [TransferController::class, 'index'])->name('v1.transfers.index');
         Route::post('/', [TransferController::class, 'store'])->name('v1.transfers.store');
         Route::get('{transfer}', [TransferController::class, 'show'])->name('v1.transfers.show');
-        Route::post('{transfer}/ship', [TransferController::class, 'ship'])->name('v1.transfers.ship');
-        Route::post('{transfer}/receive', [TransferController::class, 'receive'])->name('v1.transfers.receive');
+        Route::post('{transfer}/ship', [TransferController::class, 'ship'])->name('v1.transfers.ship')->middleware(Idempotent::class);
+        Route::post('{transfer}/receive', [TransferController::class, 'receive'])->name('v1.transfers.receive')->middleware(Idempotent::class);
         Route::post('{transfer}/cancel', [TransferController::class, 'cancel'])->name('v1.transfers.cancel');
     });
 
     Route::get('stock-levels', [StockController::class, 'levels'])->name('v1.stock-levels.index');
     Route::get('stock-movements', [StockController::class, 'movements'])->name('v1.stock-movements.index');
     Route::post('stock-movements/{movement}/reverse', [StockController::class, 'reverse'])->where('movement', '[0-9]{1,18}')->name('v1.stock-movements.reverse');
-    Route::post('stock-receipts', [StockController::class, 'receive'])->name('v1.stock-receipts.store');
-    Route::post('stock-counts', [StockController::class, 'count'])->name('v1.stock-counts.store');
+    Route::post('stock-receipts', [StockController::class, 'receive'])->name('v1.stock-receipts.store')->middleware(Idempotent::class);
+    Route::post('stock-counts', [StockController::class, 'count'])->name('v1.stock-counts.store')->middleware(Idempotent::class);
     Route::post('stock-adjustments', [StockController::class, 'adjust'])->name('v1.stock-adjustments.store');
 });

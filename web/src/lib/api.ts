@@ -34,8 +34,22 @@ export async function csrfCookie(): Promise<void> {
   await fetch('/sanctum/csrf-cookie', { credentials: 'same-origin' });
 }
 
-async function send(method: Method, path: string, body?: unknown): Promise<Response> {
+/**
+ * A random UUID (v4). crypto.randomUUID exists only on HTTPS and localhost; getRandomValues
+ * works everywhere.
+ */
+export function uuid(): string {
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  b[6] = ((b[6] ?? 0) & 0x0f) | 0x40;
+  b[8] = ((b[8] ?? 0) & 0x3f) | 0x80;
+  const hex = Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+async function send(method: Method, path: string, body?: unknown, key?: string): Promise<Response> {
   const headers: Record<string, string> = { Accept: 'application/json' };
+  // Warehouse POSTs need one (docs/API.md, "Idempotency"); the rest ignore it.
+  if (key !== undefined) headers['Idempotency-Key'] = key;
   // A FormData body (a file upload) sets its own multipart Content-Type.
   if (body !== undefined && !(body instanceof FormData)) headers['Content-Type'] = 'application/json';
   const token = xsrfToken();
@@ -96,13 +110,15 @@ export async function download(path: string, fileName: string): Promise<void> {
 async function request(method: Method, path: string, body?: unknown): Promise<Response> {
   if (method !== 'GET' && xsrfToken() === undefined) await csrfCookie();
 
+  // One key per action: a retry of the same request sends the same key.
+  const key = method === 'POST' ? uuid() : undefined;
   let response: Response;
   try {
-    response = await send(method, path, body);
+    response = await send(method, path, body, key);
     if (response.status === 419) {
       // The CSRF token expired with the session cookie: fetch a new one and try once more.
       await csrfCookie();
-      response = await send(method, path, body);
+      response = await send(method, path, body, key);
     }
   } catch {
     throw new ApiProblem(

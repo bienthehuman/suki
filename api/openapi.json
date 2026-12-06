@@ -2,7 +2,7 @@
     "openapi": "3.1.2",
     "info": {
         "title": "Suki API reference",
-        "version": "0.21.0",
+        "version": "0.22.0",
         "description": "B2B ordering and inventory API. Every error is an RFC 9457 problem: `{type, title, status, detail, errors}`. Lists use cursor pagination: `?cursor=&limit=` returns `{data, meta: {next_cursor, prev_cursor, limit}}`. See docs/API.md in the repository."
     },
     "servers": [
@@ -2128,6 +2128,16 @@
                         "schema": {
                             "type": "integer"
                         }
+                    },
+                    {
+                        "name": "Idempotency-Key",
+                        "in": "header",
+                        "required": true,
+                        "description": "A UUID, new for each action and the same for its retries. A retry replays the first response, with `Idempotent-Replayed: true`.",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
                     }
                 ],
                 "responses": {
@@ -2182,6 +2192,16 @@
                         "schema": {
                             "type": "integer"
                         }
+                    },
+                    {
+                        "name": "Idempotency-Key",
+                        "in": "header",
+                        "required": true,
+                        "description": "A UUID, new for each action and the same for its retries. A retry replays the first response, with `Idempotent-Replayed: true`.",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
                     }
                 ],
                 "responses": {
@@ -2232,6 +2252,16 @@
                         "required": true,
                         "schema": {
                             "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "Idempotency-Key",
+                        "in": "header",
+                        "required": true,
+                        "description": "A UUID, new for each action and the same for its retries. A retry replays the first response, with `Idempotent-Replayed: true`.",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
                         }
                     }
                 ],
@@ -2436,6 +2466,16 @@
                         "schema": {
                             "type": "integer"
                         }
+                    },
+                    {
+                        "name": "Idempotency-Key",
+                        "in": "header",
+                        "required": true,
+                        "description": "A UUID, new for each action and the same for its retries. A retry replays the first response, with `Idempotent-Replayed: true`.",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
                     }
                 ],
                 "responses": {
@@ -2623,6 +2663,16 @@
                         "schema": {
                             "type": "integer"
                         }
+                    },
+                    {
+                        "name": "Idempotency-Key",
+                        "in": "header",
+                        "required": true,
+                        "description": "A UUID, new for each action and the same for its retries. A retry replays the first response, with `Idempotent-Replayed: true`.",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
                     }
                 ],
                 "requestBody": {
@@ -2694,6 +2744,16 @@
                         "required": true,
                         "schema": {
                             "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "Idempotency-Key",
+                        "in": "header",
+                        "required": true,
+                        "description": "A UUID, new for each action and the same for its retries. A retry replays the first response, with `Idempotent-Replayed: true`.",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
                         }
                     }
                 ],
@@ -3955,6 +4015,16 @@
                         "schema": {
                             "type": "integer"
                         }
+                    },
+                    {
+                        "name": "Idempotency-Key",
+                        "in": "header",
+                        "required": true,
+                        "description": "A UUID, new for each action and the same for its retries. A retry replays the first response, with `Idempotent-Replayed: true`.",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
                     }
                 ],
                 "requestBody": {
@@ -4701,6 +4771,18 @@
                 "tags": [
                     "Stock"
                 ],
+                "parameters": [
+                    {
+                        "name": "Idempotency-Key",
+                        "in": "header",
+                        "required": true,
+                        "description": "A UUID, new for each action and the same for its retries. A retry replays the first response, with `Idempotent-Replayed: true`.",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
                 "requestBody": {
                     "required": true,
                     "content": {
@@ -4752,6 +4834,18 @@
                 "summary": "Record a cycle count in your warehouse",
                 "tags": [
                     "Stock"
+                ],
+                "parameters": [
+                    {
+                        "name": "Idempotency-Key",
+                        "in": "header",
+                        "required": true,
+                        "description": "A UUID, new for each action and the same for its retries. A retry replays the first response, with `Idempotent-Replayed: true`.",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
                 ],
                 "requestBody": {
                     "required": true,
@@ -5078,6 +5172,16 @@
                         "schema": {
                             "type": "integer"
                         }
+                    },
+                    {
+                        "name": "Idempotency-Key",
+                        "in": "header",
+                        "required": true,
+                        "description": "A UUID, new for each action and the same for its retries. A retry replays the first response, with `Idempotent-Replayed: true`.",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
                     }
                 ],
                 "responses": {
@@ -5139,6 +5243,16 @@
                         "required": true,
                         "schema": {
                             "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "Idempotency-Key",
+                        "in": "header",
+                        "required": true,
+                        "description": "A UUID, new for each action and the same for its retries. A retry replays the first response, with `Idempotent-Replayed: true`.",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
                         }
                     }
                 ],
@@ -8287,7 +8401,7 @@
                 }
             },
             "Problem.conflict": {
-                "description": "Conflict. The `type` says which: `insufficient-stock`, `invalid-transition`, `stale-draft`, `count-below-reserved`, `already-claimed`, `already-reversed`, `already-invoiced`.",
+                "description": "Conflict. The `type` says which: `insufficient-stock`, `invalid-transition`, `stale-draft`, `count-below-reserved`, `already-claimed`, `already-reversed`, `already-invoiced`, `idempotency-key-in-use`.",
                 "content": {
                     "application/problem+json": {
                         "schema": {

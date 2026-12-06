@@ -19,6 +19,7 @@ use App\Models\Product;
 use App\Models\User;
 use App\Support\Stock\StockReconciler;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Tests\Concurrency\Parallel;
 
 beforeEach(function () {
@@ -72,6 +73,28 @@ it('ships an order once when 10 people try', function () {
 
     expect(($this->race)(array_fill(0, 10, ($this->job)('Orders\\ShipOrder', $order, $this->picker))))->toEqual(['ok' => 1, 'InvalidTransition' => 9])
         ->and(($this->level)($p))->toBe(['on_hand' => 95, 'reserved' => 50])
+        ->and(DB::table('stock_movements')->where('type', 'shipment')->count())->toBe(1);
+});
+
+// Test 9, at the same moment: a phone that retries a ship before the first answer. The first
+// request ships; the others wait on its key, then get its response.
+it('ships once, and answers every retry the same, when 10 copies of one request race', function () {
+    $p = ($this->product)();
+    $order = ($this->order)('packed', [$p->id => 5]);
+    $token = $this->picker->createToken('race')->plainTextToken;
+    $key = (string) Str::uuid();
+
+    $outcomes = ($this->race)(array_fill(0, 10, ['shipOverHttp', [$order->id, $token, $key]]));
+    $hashes = array_unique(array_map(fn (string $o): string => explode(' ', $o)[2], array_keys($outcomes)));
+    $kinds = [];
+    foreach ($outcomes as $outcome => $n) {
+        $kinds[implode(' ', array_slice(explode(' ', $outcome), 0, 2))] = $n;
+    }
+    ksort($kinds);
+
+    expect($kinds)->toBe(['200 first' => 1, '200 replayed' => 9])
+        ->and($hashes)->toHaveCount(1)
+        ->and(($this->level)($p))->toBe(['on_hand' => 95, 'reserved' => 0])
         ->and(DB::table('stock_movements')->where('type', 'shipment')->count())->toBe(1);
 });
 
