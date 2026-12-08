@@ -93,7 +93,7 @@ Small changes the [MAUI warehouse app](https://github.com/bienthehuman/suki-app)
 | Slice | Scope | Done when |
 |---|---|---|
 | 3.1 Device tokens last a shift ✓ (S1) | Tokens expire 12 hours after issue (`SANCTUM_EXPIRATION`), `expires_at` in the token response, expired tokens pruned daily (D32) | A token works at 11h59m of steady use and is refused at 12h01m |
-| 3.2 Dropped-response switch (S3) | Test-only middleware that breaks the response after the request has run, in `local` and `demo` only | A pick through it is recorded once, the client sees a broken response, and a retry with the same key replays the answer |
+| 3.2 Dropped-response switch ✓ (S3) | Test-only middleware that breaks the response after the request has run, in `local` and `demo` only | A pick through it is recorded once, the client sees a broken response, and a retry with the same key replays the answer |
 | 3.3 Request IDs (S2) | `X-Request-Id` on every response, `instance` on 5xx problems, in the log context | Later, before the app's slice 2C |
 | 3.4 Scan source on picks (S4) | Optional `source` on the pick body, stored and audited | Later, before the app's slice 2B.2 |
 
@@ -154,6 +154,7 @@ Calls made in these docs. All accepted as written on 2026-11-28.
 | D30 | React Aria Components for behaviour and accessibility, unstyled | DESIGN_SYSTEM, ARCHITECTURE | Keyboard and ARIA for tables, comboboxes, menus and dialogs without a visual style to fight |
 | D31 | Tagline "Ordering and stock for wholesale suppliers" | DESIGN_SYSTEM | Says what it is in one line |
 | D32 | Device tokens expire 12 hours after they're issued, not after 30 days without use | RBAC, API | A shift is the natural session for a handheld, and the warehouse app needs expiry to really happen (its decision W3). Accepted in [suki-app](https://github.com/bienthehuman/suki-app/blob/main/docs/BUILD_PLAN.md) on 2026-12-08 |
+| D33 | A test-only switch that cuts off a response after the request has committed, live in `local` and `demo` (Codespaces) but inert elsewhere | API | Lets the warehouse app's retry be shown and tested against a real server on demand. `demo` is the Codespaces environment, which holds only seeded data |
 
 ## Phase 0 baseline checklist
 
