@@ -4,6 +4,10 @@ Every change to the published contract (`api/openapi.json`) gets an entry here. 
 
 Until v1 ships, minor versions may break. After that, `/api/v1` only grows.
 
+## 0.23.0 (2026-12-08)
+
+- `POST /auth/tokens` also answers `expires_at`. Device tokens now expire 12 hours after they're issued (one shift), however much they're used, instead of after 30 days without use (D32).
+
 ## 0.22.0 (2026-12-05)
 
 - Warehouse POSTs (pick-list claim, pick and unpick; order pack, unpack, ship and returns; transfer ship and receive; stock receipts and counts) require an `Idempotency-Key` header (a UUID). A retry with the same key replays the first response with `Idempotent-Replayed: true`.

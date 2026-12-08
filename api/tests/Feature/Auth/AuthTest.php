@@ -134,14 +134,31 @@ it('keeps one token per device and revokes only the current one', function () {
     expect(DB::table('audit_logs')->pluck('after')->implode(''))->not->toContain($new);
 });
 
-it('expires a device token after 30 days without use, not 30 days of age', function () {
-    $token = deviceToken($this, User::factory()->role(Role::Warehouse)->create());
+it('expires a device token 12 hours after it was issued, however much it is used', function () {
+    $this->freezeTime();
+    $user = User::factory()->role(Role::Warehouse)->create();
+    $response = $this->postJson('/api/v1/auth/tokens', ['email' => $user->email, 'password' => 'password', 'device_name' => 'scanner-1'])
+        ->assertCreated();
 
-    $this->travel(29)->days();
+    expect($response->json('expires_at'))->toBe(now()->addHours(12)->toIso8601ZuluString());
+    $token = $response->json('token');
+
+    foreach (range(1, 11) as $hour) {
+        $this->travel(1)->hours();
+        meWith($this, $token)->assertOk();
+    }
+    $this->travel(59)->minutes();
     meWith($this, $token)->assertOk();
-    $this->travel(29)->days();
+    $this->travel(2)->minutes();
+    meWith($this, $token)->assertUnauthorized();
+});
+
+it('expires a token with no expires_at by its age too', function () {
+    $user = User::factory()->role(Role::Warehouse)->create();
+    $token = $user->createToken('legacy')->plainTextToken;
+
     meWith($this, $token)->assertOk();
-    $this->travel(31)->days();
+    $this->travel(721)->minutes();
     meWith($this, $token)->assertUnauthorized();
 });
 

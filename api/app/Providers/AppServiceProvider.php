@@ -23,8 +23,6 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
-use Laravel\Sanctum\PersonalAccessToken;
-use Laravel\Sanctum\Sanctum;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -83,11 +81,5 @@ class AppServiceProvider extends ServiceProvider
 
             return Limit::perMinute(5)->by(Str::lower(trim(is_string($email) ? $email : '')).'|'.$request->ip());
         });
-
-        // Device tokens die after 30 days without use.
-        Sanctum::authenticateAccessTokensUsing(
-            fn (PersonalAccessToken $token, bool $valid): bool => $valid
-                && ($token->last_used_at ?? $token->created_at)?->isAfter(now()->subDays(30)) === true,
-        );
     }
 }

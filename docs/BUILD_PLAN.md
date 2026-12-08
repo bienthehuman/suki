@@ -86,6 +86,17 @@ Agreed in the PoC review (2026-12-02): orders go to a chosen warehouse, and stoc
 
 **Afterwards:** the MAUI warehouse app, as a separate repo generating its client from `api/openapi.json`.
 
+## Phase 3: for the warehouse app
+
+Small changes the [MAUI warehouse app](https://github.com/bienthehuman/suki-app) needs, listed there as S1–S4. One PR each.
+
+| Slice | Scope | Done when |
+|---|---|---|
+| 3.1 Device tokens last a shift ✓ (S1) | Tokens expire 12 hours after issue (`SANCTUM_EXPIRATION`), `expires_at` in the token response, expired tokens pruned daily (D32) | A token works at 11h59m of steady use and is refused at 12h01m |
+| 3.2 Dropped-response switch (S3) | Test-only middleware that breaks the response after the request has run, in `local` and `demo` only | A pick through it is recorded once, the client sees a broken response, and a retry with the same key replays the answer |
+| 3.3 Request IDs (S2) | `X-Request-Id` on every response, `instance` on 5xx problems, in the log context | Later, before the app's slice 2C |
+| 3.4 Scan source on picks (S4) | Optional `source` on the pick body, stored and audited | Later, before the app's slice 2B.2 |
+
 ## Acceptance tests
 
 | # | Scenario | Pass condition | Stage |
@@ -142,6 +153,7 @@ Calls made in these docs. All accepted as written on 2026-11-28.
 | D29 | Tailwind CSS v4 with its default theme cleared, so only Suki's tokens exist; lint fails on arbitrary values | DESIGN_SYSTEM, ARCHITECTURE | Enforces the design system rather than trusting it; themes switch variables, so no `dark:` variants; React Aria states map to variants through its plugin |
 | D30 | React Aria Components for behaviour and accessibility, unstyled | DESIGN_SYSTEM, ARCHITECTURE | Keyboard and ARIA for tables, comboboxes, menus and dialogs without a visual style to fight |
 | D31 | Tagline "Ordering and stock for wholesale suppliers" | DESIGN_SYSTEM | Says what it is in one line |
+| D32 | Device tokens expire 12 hours after they're issued, not after 30 days without use | RBAC, API | A shift is the natural session for a handheld, and the warehouse app needs expiry to really happen (its decision W3). Accepted in [suki-app](https://github.com/bienthehuman/suki-app/blob/main/docs/BUILD_PLAN.md) on 2026-12-08 |
 
 ## Phase 0 baseline checklist
 
@@ -205,4 +217,4 @@ Ideas that came up and don't belong in a current slice.
 | VAT line on orders and invoices | D12 | After v1 |
 | Automatic invoicing on ship (config flag) | D5 | After v1 |
 | Partial shipments and backorders, including one order filled from several warehouses | Lifecycle design, D26 | After v1 |
-| MAUI warehouse app | Kickoff | After v1, separate repo |
+| MAUI warehouse app | Kickoff | Started 2026-12-08 in [suki-app](https://github.com/bienthehuman/suki-app); its API changes are phase 3 |
