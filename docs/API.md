@@ -75,6 +75,8 @@ Every warehouse `POST` requires an `Idempotency-Key` header: a UUID, new for eac
 - **A 5xx or a 429:** not stored. A retry with the same key runs the action again, since the first didn't finish as far as the client can know.
 - **Two requests with the same key at once:** the first claims the key; the second waits up to 20 seconds for its response, then replays it. If the first is still running after that, the second gets 409 `idempotency-key-in-use`; retry later with the same key. A claim left with no response for 2 minutes belonged to a request that died, and the next retry takes it over.
 
+**Dropped-response switch (test-only).** In the `local` and `demo` environments only, a request with `X-Test-Drop-Response: 1` runs and commits as usual, but its response is cut off: the server promises one byte more than it sends and closes the connection, so the client sees a network failure (curl error 18; .NET "response ended prematurely"). The warehouse app's retry test and demo use it to show a pick replayed, not repeated (D33). `App\Http\Middleware\DropResponse`, in the `api` group, so `Idempotent` stores the response first. Anywhere else the header is ignored.
+
 Keys are scoped per user, so two users' keys never meet, and an upper-case UUID is the same key. They are kept for 7 days (`idempotency:prune`, nightly). The web client sends a key with every `POST`; the API ignores it on routes that don't need one.
 
 ### Other rules
