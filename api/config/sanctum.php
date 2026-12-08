@@ -52,7 +52,9 @@ return [
     |
     */
 
-    'expiration' => null,
+    // Device tokens last one shift (12 hours) from when they're issued, however
+    // much they're used. Cookie sessions aren't affected.
+    'expiration' => (int) env('SANCTUM_EXPIRATION', 720),
 
     /*
     |--------------------------------------------------------------------------

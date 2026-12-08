@@ -92,7 +92,7 @@ Keys are scoped per user, so two users' keys never meet, and an upper-case UUID 
 | `POST /api/v1/auth/login` **(new)** | Web | Cookie session login (after `GET /sanctum/csrf-cookie`) |
 | `POST /api/v1/auth/logout` **(new)** | Web | |
 | `GET /api/v1/me` **(new)** | All | Current user, role and permissions, which the web app uses to show or hide UI |
-| `POST /api/v1/auth/tokens` | Warehouse app | Issue a device token (`email`, `password`, `device_name`) |
+| `POST /api/v1/auth/tokens` | Warehouse app | Issue a device token (`email`, `password`, `device_name`). Answers `{token, expires_at}`; the token expires 12 hours after it's issued (D32) |
 | `DELETE /api/v1/auth/tokens/current` | Warehouse app | Log this device out |
 
 ### Catalog and stock

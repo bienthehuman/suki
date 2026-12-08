@@ -21,6 +21,9 @@ final class DeviceTokenController extends Controller
     /**
      * Issue a device token.
      *
+     * The token expires 12 hours after it is issued (one shift), at `expires_at`. After that
+     * every request gets 401 and the device logs in again.
+     *
      * @unauthenticated
      *
      * @throws AuthorizationException
@@ -33,7 +36,12 @@ final class DeviceTokenController extends Controller
             $request->string('device_name')->toString(),
         );
 
-        return response()->json(['token' => $token], 201);
+        return response()->json([
+            /** @var string */
+            'token' => $token->plainTextToken,
+            /** @var string ISO 8601 UTC. */
+            'expires_at' => $token->accessToken->expires_at?->toIso8601ZuluString(),
+        ], 201);
     }
 
     /** Log this device out. */
