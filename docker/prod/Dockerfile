@@ -2,7 +2,7 @@
 # over HTTPS, from one origin (docker/prod/Caddyfile).
 
 # The web client, built without the style guide. pnpm comes from packageManager.
-FROM node:24-bookworm-slim AS web
+FROM node:25-bookworm-slim AS web
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 RUN corepack enable
 WORKDIR /web
