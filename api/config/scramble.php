@@ -57,7 +57,7 @@ return [
          * API version.
          */
         // Bump together with an entry in docs/API_CHANGELOG.md (CI checks it).
-        'version' => '0.22.0',
+        'version' => '0.23.0',
 
         /*
          * Description rendered on the home page of the API documentation (`/docs/api`).

@@ -10,7 +10,9 @@ use App\Actions\PickLists\ClaimPickList;
 use App\Actions\Stock\ReceiveStock;
 use App\Auth\Role;
 use App\Domain\Money;
+use App\Http\Middleware\DropResponse;
 use App\Http\Middleware\Idempotent;
+use App\Http\Testing\TruncatedResponse;
 use App\Models\Customer;
 use App\Models\PickList;
 use App\Models\Product;
@@ -146,3 +148,38 @@ it('forgets keys after 7 days', function () {
     $this->artisan('idempotency:prune')->assertSuccessful();
     expect(DB::table('idempotency_keys')->pluck('idempotency_key')->all())->toBe(['recent']);
 });
+
+// The warehouse app's test 6 (suki-app docs/BUILD_PLAN.md): the pick is committed, the
+// response is lost on the way back, and the app's retry with the same key is replayed.
+it('drops the response after a pick is committed, and replays it to the retry', function () {
+    app()->instance('env', 'demo');
+    $key = (string) Str::uuid();
+    app('auth')->forgetGuards();
+
+    $dropped = $this->actingAs($this->picker, 'sanctum')->postJson(
+        "/api/v1/pick-lists/{$this->list->id}/lines/{$this->line->id}/pick",
+        ['barcode' => 'idem-1', 'qty' => 2],
+        ['Idempotency-Key' => $key, DropResponse::HEADER => '1'],
+    );
+
+    expect($dropped->baseResponse)->toBeInstanceOf(TruncatedResponse::class)
+        ->and((int) $dropped->headers->get('Content-Length'))->toBeGreaterThan(strlen($dropped->baseResponse->sentContent()))
+        ->and(($this->picked)())->toBe(2);
+
+    $retry = ($this->pick)(2, $key)->assertOk()->assertHeader('Idempotent-Replayed', 'true');
+    expect($retry->json())->toEqual(json_decode((string) $dropped->baseResponse->getContent(), true))
+        ->and(($this->picked)())->toBe(2);
+});
+
+it('ignores the drop header outside local and demo', function (string $env) {
+    app()->instance('env', $env);
+    app('auth')->forgetGuards();
+
+    $response = $this->actingAs($this->picker, 'sanctum')->postJson(
+        "/api/v1/pick-lists/{$this->list->id}/lines/{$this->line->id}/pick",
+        ['barcode' => 'idem-1', 'qty' => 1],
+        ['Idempotency-Key' => (string) Str::uuid(), DropResponse::HEADER => '1'],
+    )->assertOk();
+
+    expect($response->baseResponse)->not->toBeInstanceOf(TruncatedResponse::class);
+})->with(['production', 'testing', 'staging']);

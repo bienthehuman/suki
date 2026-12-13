@@ -126,7 +126,7 @@ Playbook rule: walk every role through every step during design. ✓ = does it, 
 | Client | Mechanism | Notes |
 |---|---|---|
 | React web app | Sanctum SPA cookie auth on the same site | CSRF via `/sanctum/csrf-cookie`. Secure, HttpOnly, SameSite=Lax cookies |
-| Warehouse app | Sanctum personal access token, one per device | `POST /auth/tokens` with `device_name`. Only `warehouse` users can mint tokens (decision). Tokens expire after 30 days of non-use |
+| Warehouse app | Sanctum personal access token, one per device | `POST /auth/tokens` with `device_name`. Only `warehouse` users can mint tokens (decision). Tokens expire 12 hours after they're issued, one shift, however much they're used (D32). `SANCTUM_EXPIRATION` sets it in minutes; expired tokens are deleted a day later |
 
 - Login and token minting share a limit of 5 attempts per minute per email and IP.
 - A wrong password, an unknown email and an inactive account give the same answer, and an unknown email still costs a hash, so accounts can't be enumerated.
