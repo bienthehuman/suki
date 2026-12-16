@@ -4,6 +4,10 @@ Every change to the published contract (`api/openapi.json`) gets an entry here. 
 
 Until v1 ships, minor versions may break. After that, `/api/v1` only grows.
 
+## 0.24.0 (2026-12-16)
+
+- `POST /pick-lists/{id}/lines/{line}/pick` takes an optional `source`: `camera` (the default), `wedge` or `manual`. Pick list lines answer `pick_source`, how the last pick was scanned, or null (D34).
+
 ## 0.23.0 (2026-12-08)
 
 - `POST /auth/tokens` also answers `expires_at`. Device tokens now expire 12 hours after they're issued (one shift), however much they're used, instead of after 30 days without use (D32).

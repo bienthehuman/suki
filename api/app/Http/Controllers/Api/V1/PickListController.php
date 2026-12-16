@@ -13,6 +13,7 @@ use App\Auth\Role;
 use App\Domain\Orders\AlreadyClaimed;
 use App\Domain\Orders\BarcodeMismatch;
 use App\Domain\Orders\InvalidTransition;
+use App\Domain\Orders\PickSource;
 use App\Http\Controllers\Controller;
 use App\Http\Pagination\CursorPage;
 use App\Http\Requests\PickLists\AssignRequest;
@@ -122,7 +123,7 @@ final class PickListController extends Controller
      */
     public function pick(PickRequest $request, int $list, int $line, RecordPick $pick): PickListResource
     {
-        return new PickListResource($pick->handle($list, $line, $request->string('barcode')->toString(), $request->integer('qty'), $this->actor($request)));
+        return new PickListResource($pick->handle($list, $line, $request->string('barcode')->toString(), $request->integer('qty'), $this->actor($request), $request->enum('source', PickSource::class) ?? PickSource::Camera));
     }
 
     /**

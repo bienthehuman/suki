@@ -168,7 +168,7 @@ Keys are scoped per user, so two users' keys never meet, and an upper-case UUID 
 | `POST /api/v1/pick-lists/{id}/claim` **(new)** | Warehouse | Assign an unassigned list to yourself |
 | `GET /api/v1/pick-lists/{id}/pickers` **(new)** | Sales manager, admin | Who the list can be given to: the active warehouse staff of its warehouse, by name |
 | `POST /api/v1/pick-lists/{id}/assign` **(new)** | Sales manager, admin | Assign to a named picker |
-| `POST /api/v1/pick-lists/{id}/lines/{line}/pick` | Warehouse | Body `{barcode, qty}`, added to what was picked before. Only the assigned picker; 422 `barcode-mismatch` if the barcode isn't the line's product |
+| `POST /api/v1/pick-lists/{id}/lines/{line}/pick` | Warehouse | Body `{barcode, qty, source}`, added to what was picked before. `source` says how the barcode was scanned: `camera` (the default), `wedge` or `manual`; the line answers its last as `pick_source`, and the audit row keeps each (D34). Only the assigned picker; 422 `barcode-mismatch` if the barcode isn't the line's product |
 | `POST /api/v1/pick-lists/{id}/lines/{line}/unpick` **(new)** | Warehouse | Correction: reset the line before packing |
 
 ### Customers, invoices, admin
