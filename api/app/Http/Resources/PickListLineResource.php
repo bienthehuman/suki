@@ -23,6 +23,8 @@ final class PickListLineResource extends JsonResource
             'unit' => $this->orderLine->product->unit,
             'qty_to_pick' => $this->qty_to_pick,
             'qty_picked' => $this->qty_picked,
+            // How the last pick was scanned: camera, wedge or manual (S4). Null until picked.
+            'pick_source' => $this->pick_source?->value,
         ];
     }
 }

@@ -233,6 +233,24 @@ it('never picks more than the line needs', function () {
     ($this->problem)(($this->pick)($o, $this->a, 1), 422, 'validation');
 });
 
+it('keeps how each pick was scanned: on the line its last, in the audit row each, camera when left out (S4)', function () {
+    $o = ($this->order)('approved');
+    $list = ($this->list)($o)->id;
+    $line = ($this->lineId)($o, $this->a);
+    $path = "pick-lists/{$list}/lines/{$line}/pick";
+    ($this->as)($this->picker, 'POST', "pick-lists/{$list}/claim")->assertOk();
+
+    ($this->pick)($o, $this->a, 1)->assertOk()->assertJsonPath('data.lines.0.pick_source', 'camera')->assertJsonPath('data.lines.1.pick_source', null);
+    ($this->as)($this->picker, 'POST', $path, ['barcode' => $this->a->barcode, 'qty' => 1, 'source' => 'wedge'])->assertOk()->assertJsonPath('data.lines.0.pick_source', 'wedge');
+    ($this->as)($this->picker, 'POST', $path, ['barcode' => $this->a->barcode, 'qty' => 1, 'source' => 'manual'])->assertOk()->assertJsonPath('data.lines.0.pick_source', 'manual');
+    ($this->problem)(($this->as)($this->picker, 'POST', $path, ['barcode' => $this->a->barcode, 'qty' => 1, 'source' => 'radio']), 422, 'validation');
+
+    $sources = DB::table('audit_logs')->where('action', 'pick_list.picked')->orderBy('id')->pluck('after')->map(fn (string $after): mixed => json_decode($after, true)['source'])->all();
+    expect($sources)->toBe(['camera', 'wedge', 'manual'])->and(DB::table('pick_list_lines')->where('id', $line)->value('qty_picked'))->toEqual(3);
+
+    ($this->unpick)($o, $this->a)->assertOk()->assertJsonPath('data.lines.0.pick_source', null);
+});
+
 it('puts a line back, and then the order cannot be packed', function () {
     $o = ($this->order)('picking');
     ($this->unpick)($o, $this->a)->assertOk()->assertJsonPath('data.lines.0.qty_picked', 0)->assertJsonPath('data.lines.1.qty_picked', 2)->assertJsonPath('data.order_status', 'picking');

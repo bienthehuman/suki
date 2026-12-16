@@ -31,7 +31,7 @@ final class UnpickLine
             /** @var PickListLine $line */
             $line = $list->lines()->findOrFail($lineId);
             $before = $line->qty_picked;
-            $line->forceFill(['qty_picked' => 0, 'picked_by' => null, 'picked_at' => null])->save();
+            $line->forceFill(['qty_picked' => 0, 'picked_by' => null, 'picked_at' => null, 'pick_source' => null])->save();
             $this->audit->record('pick_list.unpicked', $list, $actor, ['line_id' => $line->id, 'qty_picked' => $before], ['line_id' => $line->id, 'qty_picked' => 0]);
 
             return $list;

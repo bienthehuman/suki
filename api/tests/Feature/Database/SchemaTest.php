@@ -81,6 +81,7 @@ function checkViolations(): array
         'pick_lists_voided_check' => [['pick_lists', ['status' => 'voided']], ['pick_lists', ['voided_at' => '2026-01-01 00:00:00']]],
         'pick_list_lines_qty_to_pick_check' => [['pick_list_lines', ['qty_to_pick' => 0]]],
         'pick_list_lines_qty_picked_check' => [['pick_list_lines', ['qty_picked' => 2]], ['pick_list_lines', ['qty_picked' => -1]]],
+        'pick_list_lines_pick_source_check' => [['pick_list_lines', ['pick_source' => 'radio']]],
         'invoices_amount_check' => [['invoices', ['amount' => -1]]],
         'invoices_paid_check' => [['invoices', ['paid_at' => '2026-01-01 00:00:00']], ['invoices', ['paid_recorded_by' => $user]]],
         'invoices_voided_check' => [['invoices', ['voided_at' => '2026-01-01 00:00:00']], ['invoices', ['void_reason' => 'x']]],
