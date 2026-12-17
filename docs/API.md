@@ -53,6 +53,8 @@ Each `type` is a URI ending in the slug below (`https://<app>/problems/<slug>`) 
 | `service-unavailable` | 503 | Service unavailable | Maintenance mode, or a service the request needs is down (the PDF renderer) |
 <!-- problem-types:end -->
 
+**Request IDs.** Every response carries `X-Request-Id`, a UUID (v7) made by Suki for that request; one sent by the client is ignored. It is in the log context, so every log line for the request has it as `request_id`, the report of an unhandled exception included. A server error (5xx) also names it in its problem body as `instance`, `urn:uuid:<id>`, so a client can show it ("error ID") and support can find the request in the log. A replayed idempotent response carries the ID of the retry, not the first request. `App\Http\Middleware\RequestId`, first in the global middleware; the header is exposed to the web client through CORS (D35).
+
 The slugs are a closed list in `App\Http\Problems\ProblemType`, and `tests/Unit/Docs/ProblemTypesDocTest.php` asserts this table matches it. Business-rule failures are subclasses of `App\Http\Problems\ProblemException` that name their type, so the OpenAPI spec documents them with the same shape.
 
 ### Pagination

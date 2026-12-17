@@ -24,7 +24,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * Documents errors in the spec the way ProblemRenderer actually sends them:
- * application/problem+json with {type, title, status, detail, errors}.
+ * application/problem+json with {type, title, status, detail, errors}, and
+ * instance on server errors.
  * Registered after Scramble's own extensions, so it wins for these types.
  */
 final class ProblemResponses extends ExceptionToResponseExtension
@@ -57,6 +58,7 @@ final class ProblemResponses extends ExceptionToResponseExtension
             ->addProperty('status', (new OpenApi\IntegerType)->example($problem->status()))
             ->addProperty('detail', (new OpenApi\StringType)->setDescription('What went wrong, for this request.'))
             ->addProperty('errors', $errors)
+            ->addProperty('instance', (new OpenApi\StringType)->format('uri')->setDescription('Server errors (5xx) only: this request, as `urn:uuid:` and its `X-Request-Id`. Show it so the error can be found in the log.')->example('urn:uuid:019b2a4e-7c1d-7f3a-9b2e-5d8c4f1a6e20'))
             ->setRequired(['type', 'title', 'status', 'detail', 'errors']);
 
         // An endpoint can answer several kinds of conflict, and a spec has one entry per status.

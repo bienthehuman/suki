@@ -94,7 +94,7 @@ Small changes the [MAUI warehouse app](https://github.com/bienthehuman/suki-app)
 |---|---|---|
 | 3.1 Device tokens last a shift ✓ (S1) | Tokens expire 12 hours after issue (`SANCTUM_EXPIRATION`), `expires_at` in the token response, expired tokens pruned daily (D32) | A token works at 11h59m of steady use and is refused at 12h01m |
 | 3.2 Dropped-response switch ✓ (S3) | Test-only middleware that breaks the response after the request has run, in `local` and `demo` only | A pick through it is recorded once, the client sees a broken response, and a retry with the same key replays the answer |
-| 3.3 Request IDs (S2) | `X-Request-Id` on every response, `instance` on 5xx problems, in the log context | Later, before the app's slice 2C |
+| 3.3 Request IDs ✓ (S2) | `X-Request-Id` on every response, `instance` on 5xx problems, in the log context (D35) | Every response has a fresh ID, a 500's `instance` names it, and the log lines for the request carry it, the exception report included |
 | 3.4 Scan source on picks ✓ (S4) | Optional `source` on the pick body (`camera`, `wedge`, `manual`), stored on the line and in the audit row (D34) | A pick without it is recorded as `camera`; each pick's source is in its audit row, the line's last in the response; an unknown source is a 422 |
 
 ## Acceptance tests
@@ -156,6 +156,7 @@ Calls made in these docs. All accepted as written on 2026-11-28.
 | D32 | Device tokens expire 12 hours after they're issued, not after 30 days without use | RBAC, API | A shift is the natural session for a handheld, and the warehouse app needs expiry to really happen (its decision W3). Accepted in [suki-app](https://github.com/bienthehuman/suki-app/blob/main/docs/BUILD_PLAN.md) on 2026-12-08 |
 | D33 | A test-only switch that cuts off a response after the request has committed, live in `local` and `demo` (Codespaces) but inert elsewhere | API | Lets the warehouse app's retry be shown and tested against a real server on demand. `demo` is the Codespaces environment, which holds only seeded data |
 | D34 | A pick's `source` defaults to `camera`; the line keeps only its last, the audit row every one | API, DATA_MODEL | The warehouse app's camera is its usual input, and older clients send nothing. Supervisors count hand-keyed labels from the audit log (its decision W19); the line shows how it was last scanned |
+| D35 | Request IDs are UUIDv7s made by Suki, never taken from the client, and named in the body only on 5xx | API | The warehouse app shows the ID on a server error and sends it with its crash report, to find the log line. A client's ID can't be trusted to be unique, and a 4xx's detail already says what went wrong |
 
 ## Phase 0 baseline checklist
 

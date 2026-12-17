@@ -38,7 +38,7 @@ function assertProblem(TestResponse $response, ProblemType $type, int $status): 
     return $response
         ->assertStatus($status)
         ->assertHeader('Content-Type', 'application/problem+json')
-        ->assertExactJsonStructure(['type', 'title', 'status', 'detail', 'errors'])
+        ->assertExactJsonStructure(['type', 'title', 'status', 'detail', 'errors', ...($status >= 500 ? ['instance'] : [])])
         ->assertJson(['type' => $type->uri(), 'title' => $type->title(), 'status' => $status]);
 }
 

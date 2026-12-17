@@ -47,6 +47,15 @@ beforeEach(function () {
     $this->picked = fn (): int => (int) DB::table('pick_list_lines')->where('id', $this->line->id)->value('qty_picked');
 });
 
+it('gives a replayed response its own request ID', function () {
+    $key = (string) Str::uuid();
+    $first = ($this->pick)(2, $key)->assertOk();
+    $again = ($this->pick)(2, $key)->assertHeader('Idempotent-Replayed', 'true');
+
+    expect($again->headers->get('X-Request-Id'))->not->toBeNull()
+        ->not->toBe($first->headers->get('X-Request-Id'));
+});
+
 // Test 9 (docs/BUILD_PLAN.md).
 it('records a pick replayed with the same key once, and returns the same response', function () {
     $key = (string) Str::uuid();

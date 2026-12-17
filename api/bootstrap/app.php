@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Middleware\DropResponse;
+use App\Http\Middleware\RequestId;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Problems\ProblemRenderer;
 use Illuminate\Foundation\Application;
@@ -23,6 +24,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // API only: there is no login page to redirect guests to.
         $middleware->redirectGuestsTo(fn () => null);
         $middleware->append(SecurityHeaders::class);
+        // First in, last out: the ID is in the log context for everything after it, errors included.
+        $middleware->prepend(RequestId::class);
         // Test-only switch, inert outside local and demo (docs/API.md). Outside the route
         // middleware, so Idempotent stores the response before this breaks it.
         $middleware->api(append: [DropResponse::class]);
