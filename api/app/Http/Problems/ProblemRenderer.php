@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Problems;
 
+use App\Http\Middleware\RequestId;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\RecordsNotFoundException;
@@ -50,6 +51,11 @@ final class ProblemRenderer
             'detail' => $detail,
             'errors' => $errors === [] ? (object) [] : $errors,
         ];
+
+        // A server error names its request, so a client can show it and it can be found in the log (D35).
+        if ($status >= 500 && ($id = RequestId::current()) !== null) {
+            $body['instance'] = 'urn:uuid:'.$id;
+        }
 
         if ($status >= 500 && config()->boolean('app.debug')) {
             $body['debug'] = ['exception' => $e::class, 'message' => $e->getMessage(), 'file' => $e->getFile(), 'line' => $e->getLine()];

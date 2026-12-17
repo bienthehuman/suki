@@ -4,6 +4,10 @@ Every change to the published contract (`api/openapi.json`) gets an entry here. 
 
 Until v1 ships, minor versions may break. After that, `/api/v1` only grows.
 
+## 0.25.0 (2026-12-17)
+
+- Every response carries an `X-Request-Id` header, a UUID made for that request and written on its log lines. Server errors (5xx) also name it in the problem body as `instance` (`urn:uuid:<id>`) (D35).
+
 ## 0.24.0 (2026-12-16)
 
 - `POST /pick-lists/{id}/lines/{line}/pick` takes an optional `source`: `camera` (the default), `wedge` or `manual`. Pick list lines answer `pick_source`, how the last pick was scanned, or null (D34).
